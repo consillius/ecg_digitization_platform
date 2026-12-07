@@ -34,6 +34,24 @@ from .output import (
     save_summary,
 )
 from .provenance import Provenance, check_provenance, current_code_commit
+from .shards import ShardEntry, ShardManifest, SkippedRegion, load_shard_manifest, save_shard_manifest
 from .splits import SplitFile, load_splits, save_splits, split_hash
-from .tables import LabelRow, PredictionRow, load_labels, load_predictions, save_labels, save_predictions
+from .tables import (
+    IndexReject,
+    IndexRow,
+    LabelDiagRow,
+    LabelRow,
+    PredictionRow,
+    load_index,
+    load_index_rejects,
+    load_label_diag,
+    load_labels,
+    load_predictions,
+    read_provenance,
+    save_index,
+    save_index_rejects,
+    save_label_diag,
+    save_labels,
+    save_predictions,
+)
 from .versions import *  # noqa: F401,F403  (names and constants shared by all formats)

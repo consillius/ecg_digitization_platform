@@ -12,6 +12,7 @@ __all__ = [
     "SCHEMA_VERSIONS", "LEADS", "LIMB_LEADS", "CHEST_LEADS", "RHYTHM_KEY", "SIGNAL_KEYS", "RHYTHM_TILE_IDS",
     "STANDARD_REGION_IDS", "STANDARD_LAYOUT_ID", "OTHER_LAYOUT_ID", "LAYOUT_IDS", "FS", "RECORD_SECONDS",
     "N_SAMPLES", "LEAD_INPUT_SHAPE", "ERROR_MAP_LEN", "FAILURE_REASONS", "SPLITS", "LEAD_STATUSES",
+    "LABEL_SOURCES", "ACQUISITIONS", "INDEX_REJECT_REASONS",
     "region_lead", "region_signal_key",
 ]
 
@@ -25,6 +26,11 @@ SCHEMA_VERSIONS: Final[dict[str, str]] = {
     "bundle_manifest": "1.0",
     "image_summary": "1.0",
     "run_report": "1.0",
+    # build-plane formats added with plane B (ADR-022)
+    "index_row": "1.0",
+    "index_reject": "1.0",
+    "label_diag": "1.0",
+    "shard_manifest": "1.0",
 }
 
 # Lead names, in the digitizer's canonical channel order.
@@ -54,6 +60,14 @@ FAILURE_REASONS: Final[tuple[str, ...]] = (
 )
 SPLITS: Final[tuple[str, ...]] = ("train", "val", "calib", "test")
 LEAD_STATUSES: Final[tuple[str, ...]] = ("accepted", "repaired", "flagged")
+
+LABEL_SOURCES: Final[tuple[str, ...]] = ("ptbxl", "emory")          # LabelRow.source (section 4.3)
+ACQUISITIONS: Final[tuple[str, ...]] = ("scan", "photo", "other")   # LabelRow.acquisition
+# Why B1 leaves a dataset file out of the index (index_rejects.parquet).
+INDEX_REJECT_REASONS: Final[tuple[str, ...]] = (
+    "EXCLUDED_SOURCE", "NOT_RASTER", "UNKNOWN_VARIANT", "UNEXPECTED_FILE", "UNREADABLE_IMAGE",
+    "LOW_RESOLUTION", "DUPLICATE_IMAGE", "NO_GROUND_TRUTH", "TRUTH_UNREADABLE", "TRUTH_INVALID",
+)
 
 
 def region_lead(region_id: str) -> str:

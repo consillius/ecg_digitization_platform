@@ -25,3 +25,9 @@ def fixture_result():
     from fixtures import make_result
 
     return make_result(0)
+
+
+@pytest.fixture(autouse=True)
+def _service_logs(tmp_path, monkeypatch):
+    """Build-plane services log to logs/<service>/; keep test runs out of the repository."""
+    monkeypatch.setenv("ECGQG_LOGS", str(tmp_path / "logs"))

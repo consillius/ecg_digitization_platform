@@ -1,8 +1,9 @@
 """`ecgqg` command line. One subcommand per service (design contract, section 10).
 
-Plane A (shared core) is a library with no subcommand of its own. One diagnostic
-subcommand, `digitize-one`, runs the adapter and renderer on one image. The other
-subcommands belong to later planes and say so until they are built.
+Plane A (shared core) is a library with no subcommand of its own; `digitize-one` is a
+diagnostic that runs the adapter and renderer on one image. Plane B (build plane) has
+index, split, digitize-all, labels and shards. The other subcommands belong to later
+planes and say so until they are built.
 """
 
 from __future__ import annotations
@@ -12,7 +13,6 @@ import json
 import sys
 
 PLANNED = {
-    "index": "B1", "split": "B2", "digitize-all": "B3", "labels": "B4", "shards": "B5",
     "train": "C1", "score": "C2", "calibrate": "C3", "bundle": "C4",
     "run": "D1", "baselines": "E1", "evaluate": "E2",
 }
@@ -72,6 +72,92 @@ def _fetch_dataset(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ plane B
+def _index(a: argparse.Namespace) -> int:
+    from ecgqg.build import index
+
+    return index.run(a.dataset, a.out, a.variants, a.workers, a.force)
+
+
+def _split(a: argparse.Namespace) -> int:
+    from ecgqg.build import split
+
+    return split.run(a.index, a.out, a.seed, a.train_only, a.force)
+
+
+def _digitize_all(a: argparse.Namespace) -> int:
+    from ecgqg.build import engine
+
+    return engine.run(a.index, a.splits, a.cache, a.workers, a.device, a.dataset, a.timeout, a.grace, a.gpu_slots,
+                      a.only, a.max_train_images, a.limit, a.retry_failed, a.force, a.adapter)
+
+
+def _labels(a: argparse.Namespace) -> int:
+    from ecgqg.build import labels
+
+    return labels.run(a.cache, a.index, a.splits, a.out, a.workers, a.force)
+
+
+def _shards(a: argparse.Namespace) -> int:
+    from ecgqg.build import shards
+
+    return shards.run(a.split, a.labels, a.splits, a.cache, a.out, a.shard_mb, a.workers, a.force)
+
+
+BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards}
+
+
+def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
+    p = sub.add_parser("index", help="B1: index every dataset image, or reject it with a reason")
+    p.add_argument("--dataset", required=True)
+    p.add_argument("--out", required=True, help="index.parquet; rejects and report are written beside it")
+    p.add_argument("--variants", help="variant table (default configs/variants.yaml)")
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("split", help="B2: assign records to train/val/calib/test")
+    p.add_argument("--index", required=True)
+    p.add_argument("--seed", type=int, default=17)
+    p.add_argument("--out", required=True)
+    p.add_argument("--train-only", help="file of record ids that may only go to train")
+    p.add_argument("--force", action="store_true", help="replace an existing, different split")
+
+    p = sub.add_parser("digitize-all", help="B3: digitize every indexed image into the cache")
+    p.add_argument("--index", required=True)
+    p.add_argument("--splits", required=True)
+    p.add_argument("--cache", required=True)
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--device", default="cpu", help="cpu, mps or cuda")
+    p.add_argument("--dataset", help="dataset root (default: the one recorded by ecgqg index)")
+    p.add_argument("--timeout", type=float, default=60.0, help="adapter timeout per image, seconds")
+    p.add_argument("--grace", type=float, default=30.0, help="supervisor hard kill after timeout + grace")
+    p.add_argument("--gpu-slots", type=int, help="workers allowed in the U-Nets at once (default 1 on a GPU)")
+    p.add_argument("--only", help="comma-separated splits to process (default all, in priority order)")
+    p.add_argument("--max-train-images", type=int)
+    p.add_argument("--limit", type=int, help="digitize at most this many images in this run")
+    p.add_argument("--retry-failed", action="store_true")
+    p.add_argument("--force", action="store_true", help="allow a cache made on another device class")
+    p.add_argument("--adapter", default="ecgqg.core.adapter:DigitizerAdapter", help=argparse.SUPPRESS)
+
+    p = sub.add_parser("labels", help="B4: training targets for every lead region")
+    p.add_argument("--cache", required=True)
+    p.add_argument("--index", required=True)
+    p.add_argument("--splits", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("shards", help="B5: render and pack labelled regions into shards")
+    p.add_argument("--split", required=True, choices=["train", "val", "calib", "test", "all"])
+    p.add_argument("--labels", required=True)
+    p.add_argument("--splits", required=True)
+    p.add_argument("--cache", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--shard-mb", type=float, default=1000)
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--force", action="store_true")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ecgqg")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -86,6 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--seed", type=int, default=0)
     f.add_argument("--per-file", action="store_true", help="all mode: per-file downloads instead of the archive")
     f.add_argument("--refresh", action="store_true", help="re-list the files even if an index is stored")
+    _build_parsers(sub)
     for name, sid in PLANNED.items():
         sub.add_parser(name, help=f"service {sid} (not built yet)")
     args = ap.parse_args(argv)
@@ -93,7 +180,9 @@ def main(argv: list[str] | None = None) -> int:
         return _digitize_one(args)
     if args.cmd == "fetch-dataset":
         return _fetch_dataset(args)
-    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (plane A only).", file=sys.stderr)
+    if args.cmd in BUILD:
+        return BUILD[args.cmd](args)
+    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A and B only).", file=sys.stderr)
     return 2
 
 

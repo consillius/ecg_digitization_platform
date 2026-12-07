@@ -210,7 +210,7 @@ All of these except `px_per_mm` are listed under `derived_fields`.
 
 ### ADR-018. The released dataset differs from the design's assumptions; D2 handling is an open decision
 
-**Status:** proposed. Plane B (B1/B2) must close it.
+**Status:** closed by ADR-021 (items 1–3) and ADR-025 (item 4).
 
 **Context.** The validated release differs from section 6.9 and section 4:
 - It holds 15,366 raster images over 2,243 records, not 35,595 images: D0 PTB-XL 977 × 10, D1 Emory 1,000 × 4 and D2 AHUS 266 × 6.
@@ -255,3 +255,99 @@ All of these except `px_per_mm` are listed under `derived_fields`.
 - (c) Also try 90° rotations on `NO_LAYOUT`.
 
 **Recommendation.** (b): it is deterministic, cheap, and keeps the geometry exact. Measure the share of flipped pages over the indexed dataset in B1 first.
+
+## Plane B: build plane (2026-12-07)
+
+### ADR-021. Variant table inferred from the images; D2 (AHUS) excluded at the index
+
+**Status:** accepted. It closes items 1–3 of ADR-018 and adds evidence to ADR-020.
+
+**Context.** B1 must record each image's acquisition type and artifact tags (section 4.3), and ADR-018 left D2 open. The dataset has no per-image metadata. Neither the dataset paper (arXiv 2409.16612, section 5) nor the Kaggle page maps file suffixes to variants, and the PhysioNet page returned 404. On D2, the vendored digitizer ships `inference_wrapper_ahus_testset.yml`, and its paper validates on "1,596 images derived from 266 unique ECGs", which is exactly D2's 266 × 6. Its two U-Nets were trained on synthetic ECG-Image-Kit renders (`unet.yml`, `lead_name_unet.yml`). No document says that D0 or D1 images were used in training.
+
+**Decision.**
+- `configs/variants.yaml` maps each `(group, suffix)` to acquisition, tags, printed layout and a paper section, and is marked `provenance: inferred_from_images`. The mapping was read off contact sheets of 26 records (`scripts/variant_sheets.py`). Every suffix showed the same kind of image in all 26: D0 `02`/`15` generated (red/green grid), `04`/`05` colour/greyscale scan, `06` phone photo, `07` photo of a monitor, `10` stained photo, `11` mould photo, `12`/`13` colour/B&W scan of mouldy paper; D1 `04`, `05`, `06`, `07` the same as D0's. PDFs (`01`, `14`) are rejected as `NOT_RASTER`.
+- D2 is **excluded** at the index (`EXCLUDED_SOURCE`). It is the digitizer's own test set, its layout and 5 s time base are non-standard (so it could never be labelled, per section 11), and keeping it would only cost digitization time. `LabelRow.source` stays `ptbxl | emory`.
+- No record is forced to train-only (B2 `--train-only` exists for that purpose). Nothing ties D0/D1 to the digitizer's training data. One residual risk is recorded: the digitizer's synthetic training renders may have used PTB-XL waveforms, which nobody has documented.
+- The tag `rotation` marks variants whose photos are sometimes turned 90° or 180°: D1/06 in 8 of 13 sampled records, D0/06 in 2, D0/10 in 1.
+
+**Consequences.** The per-acquisition and per-tag breakdowns of section 8 can be computed. They rest on an inference that a reader can check against the contact sheets. Rotation is common enough in D1/06 that ADR-020 should be decided with these numbers (results.md, plane B).
+
+### ADR-022. Contract amendment: four build-plane formats
+
+**Status:** accepted.
+
+**Context.** Section 4 lists seven formats as the only coupling between services. In practice B1's index, B4's diagnostics and B5's shard manifest are also read by other services: the index by B2–B5, the manifest by C1 and C2. Section 3 (A1) says no service proceeds on a malformed artifact.
+
+**Decision.** Four formats are added to the contracts, each at schema 1.0 in the version registry and validated on every read and write:
+- `IndexRow` (`index.parquet`): image id, record, group, source, variant, relative paths, acquisition, tags, layout, size, and the truth's sampling rate, duration and limb-relation deviation;
+- `IndexReject` (`index_rejects.parquet`), with a closed list of reasons;
+- `LabelDiagRow` (`label_diagnostics.parquet`): gap fraction, flat-line error, Pearson r, compared samples and limb deviation per region;
+- `ShardManifest` (`manifest.json`): provenance, codec version, label-table hash, counts, per-shard size and sha256, samples-table hash, and skipped regions. With `verify_files`, it checks every shard against its hash.
+
+Tables keep their provenance in the parquet metadata, as plane A's do. An empty table now round-trips with its schema.
+
+**Consequences.** The seven section-4 formats are unchanged. B1–B5 consume each other's outputs only through validated loaders.
+
+### ADR-023. Split assignment: hash-ranked exact quotas per source
+
+**Status:** accepted.
+
+**Context.** B2 needs a 70/15/15 split stratified by source, plus a 10 % val slice of train, and it must be reproducible from the seed.
+
+**Decision.** Within each source, records are sorted by `sha256("<seed>:<record_id>")`. The first `round(0.15 n)` go to test, the next `round(0.15 n)` to calib and the rest to train. Val is the first `round(0.10 n_train)` train records in `sha256("<seed>:val:<record_id>")` order, so val is also stratified by source. The result depends only on the seed and the set of records, not on file or index order. Re-running with an identical result is a no-op. A different result is refused while a split file exists (exit 3), and the refusal names the downstream artifacts that recorded the old hash. `--force` replaces the file.
+
+**Consequences.** Quotas are exact. On the full listing (seed 17) they give train/val/calib/test = 615/68/147/147 PTB-XL and 630/70/150/150 Emory records, i.e. 8,670/960/2,070/2,070 raster images. Adding records moves the cut points, so the split is computed once on the full index, as section 3 (B2) says. Splits made on a downloaded sample are for validation only.
+
+### ADR-024. Data engine: supervised workers on private pipes, atomic cache entries, split-agnostic cache
+
+**Status:** accepted. It implements ADR-011 and the ADR-008 amendment for B3.
+
+**Decision.**
+- **Workers.** K spawned processes each load the digitizer once. The parent talks to each over its own `Pipe`, never a shared queue, because a process killed while writing to a shared `multiprocessing.Queue` can corrupt it for everyone.
+- **Supervision.** A worker that overruns the adapter timeout plus a grace period (default 60 + 30 s) is SIGKILLed, and its image is recorded as `TIMEOUT` by the supervisor. A worker that dies is recorded as `DIGITIZER_ERROR` ("worker process died"). Either way a fresh worker is started (at most 50 restarts). Workers ignore SIGINT; on SIGINT or SIGTERM the parent finishes the images in progress and stops. A worker whose parent is gone finishes its image, then exits on the broken pipe.
+- **GPU semaphore.** `DigitizerAdapter(gpu_lock=…)` holds a cross-process semaphore around each U-Net call (`_Locked`, placement only), so at most `--gpu-slots` workers are in a U-Net at once while the others do CPU geometry. The default is 1 on a GPU when K > 1, because of the ~17 GB activation peak per photo.
+- **Cache entries.** An entry is a directory per `image_id` holding either a `DigitizerResult` or `failure.json` (an `ImageFailure`). It is written under `.tmp/` and renamed into place, so it is complete or absent. A crashed run's `.tmp/` is deleted at start.
+- **Ledger.** The ledger is append-only and fsync'd: one `run` line per invocation and one `image` line per finished image. On restart, done and failed images are skipped. An entry on disk that the ledger lacks (a crash between rename and ledger write) is recovered without being digitized again. `--retry-failed` re-queues failures.
+- **Order.** Test, then calib, then val, then train; within a split, by `image_id`, which is a hash, so a partly digitized train split covers many records.
+- **Cache keying.** The cache is keyed by image and does not depend on the split. The split hash is recorded in each run line, but a new split does not invalidate cached results. B4 and B5 take the split from `splits.json` and record its hash.
+- **Device class.** A cache refuses to mix device classes or digitizer commits (`--force` overrides), because MPS, CUDA and CPU numerics differ (ADR-008).
+
+**Consequences.** A crash costs at most the images in flight. The `$!` of a backgrounded shell command can be a wrapper shell rather than the engine; scripts that must kill the engine should use the PID from the ledger's run line.
+
+### ADR-025. Label builder conventions: gaps score as 0 mV, deterministic shift choice
+
+**Status:** accepted. It also closes ADR-018 item 4.
+
+**Context.** Section 6.2 defines the error over samples "where both signals are defined", yet requires that "gaps … remain in e". Taken literally, the first part removes the digitizer's NaN gaps from the error, and an all-NaN lead (plane A saw them) would have no label at all.
+
+**Decision.**
+- A window sample the digitizer left NaN is scored as 0 mV, i.e. as a flat line at the baseline. Only truth availability (a shift past the record's ends) limits T_δ. An all-gap region therefore scores the error of a flat line at the best shift.
+- Shifts are searched in order of |δ| and the first minimum wins, so ties go to the smaller shift and the result is deterministic. A shift must compare at least half the window, otherwise the region is `too_few_pairs`.
+- The diagnostics: `offset_mv` is the error's own best c; `gain` is the least-squares slope of x̂ on x at the best shift; `best_shift_ms` = 2 δ.
+- The map uses slice boundaries `round(k·n/24)`. Its mean-square average over slices equals e² (tested).
+- Every digitized image yields one row per region. An `ImageFailure` gives 16 rows `image_failed:<REASON>`; a non-standard layout gives `non_standard_layout`; a region window that disagrees with lead algebra by more than one sample gives `window_mismatch`. Images not yet digitized are counted as `pending` in `labels_summary.json` and get no rows.
+- The record's limb-relation deviation, computed by B1, is copied into the diagnostics so that E2 can restrict the repair evaluation to records whose truth obeys the relations.
+
+**Consequences.** The 10 % gain and 30 ms shift tests of section 10 pass exactly. Labels equal plane A's independent oracle to within 1e-9 on gap-free regions (results.md).
+
+### ADR-026. The model input is the codec round trip of the render
+
+**Status:** accepted. It binds C1, C2 and D4.
+
+**Context.** Section 3 (B5) stores RGB as JPEG. The calibrator works on scores of shard inputs, while the runtime inspector (D4) would score raw renders. The two inputs differ by JPEG loss, so the calibrated threshold would not describe the live system exactly. That breaks the promise of "exactly the same rendering and model as the calibration run".
+
+**Decision.** `ecgqg.core.codec` (version 1.0) is shared code. RGB is stored as JPEG at quality 95 with 4:4:4 chroma; channels 3–5 are stored as one lossless 3-channel PNG. The model input is defined as `canonical(render) = decode(encode(render))`. B5 stores `encode(render)`, C1 and C2 decode it, and **D4 must feed `canonical(render)`**. Both paths give byte-identical tensors (tested). The shard manifest records the codec version.
+
+**Consequences.** The model sees one extra mild JPEG step, identically everywhere. Measured shard cost on real data is in results.md. JPEG output can differ between libjpeg builds, so the OpenCV build belongs to the device class just as the digitizer's numerics do. Changing the codec means a new codec version and re-sharding.
+
+### ADR-027. Skipping a build step whose inputs have not changed
+
+**Status:** accepted.
+
+**Decision.** Section 5.1 skips a step when its output exists with matching input hashes. Each step does this as follows:
+- `index` and `labels` write `<output>.stamp.json` with the hashes of their inputs: the dataset file list with sizes and mtimes plus the variant table; or the index hash, the split hash and a fingerprint of the cache entries' states.
+- `split` compares the split hash.
+- `digitize-all` is incremental through its ledger.
+- `shards` compares its manifest with the label table's sha256, the split hash, the renderer version and the codec version, after verifying every shard file.
+
+`--force` rebuilds. Tar members carry no times or owners, so a rebuild from the same inputs is byte-identical (tested).

@@ -1,0 +1,55 @@
+# ECG-Image-Database (Kaggle physionet/ecg-image-database v2): what each file suffix is.
+#
+# The dataset ships no per-image acquisition or artifact metadata (ADR-018), and neither the
+# dataset paper (arXiv 2409.16612, section 5) nor the Kaggle page maps suffixes to variants.
+# This table is INFERRED: each suffix was matched to a paper section by looking at the images
+# of 26 downloaded records, 13 D0 and 13 D1 (contact sheets: scripts/variant_sheets.py, ADR-021).
+# Every suffix looked the same across all 26 records. The paper section is given so that the
+# inference can be checked.
+#
+# Tag "rotation": the page orientation varies inside this variant (photos taken with the page
+# turned 90 or 180 degrees): D1/06 8 of 13 records, D0/06 2 of 13, D0/10 1 of 13 (ADR-020).
+#
+# acquisition: scan | photo | other  (LabelRow.acquisition; "other" = rendered by software)
+# layout:      the printed layout. standard = 3 rows x 4 leads + lead II rhythm strip, 25 mm/s,
+#              10 mm/mV (section 2). Anything else is never used for calibration or test.
+# raster:      false for PDFs, which the digitizer cannot take (they are indexed as rejects).
+
+version: 1
+provenance: inferred_from_images
+
+groups:
+  D0: {source: ptbxl, include: true}
+  D1: {source: emory, include: true}
+  # Akershus (AHUS): the digitizer authors' own test set (their repo ships
+  # inference_wrapper_ahus_testset.yml; their paper validates on these 266 ECGs). Schiller
+  # printouts at 50 mm/s, 6 rows in Cabrera order, 5 s at 1000 Hz. Excluded (ADR-021).
+  D2: {source: ahus, include: false, reason: "digitizer authors' test set; non-standard layout and time base"}
+
+variants:
+  D0:
+    "01": {raster: false, acquisition: other, tags: [], layout: standard, paper: "5.2.1 generated PDF"}
+    "02": {acquisition: other, tags: [generated], layout: standard, paper: "5.2.1 generated, red grid"}
+    "04": {acquisition: scan, tags: [], layout: standard, paper: "5.4.1 colour scan of a clean print"}
+    "05": {acquisition: scan, tags: [grayscale], layout: standard, paper: "5.4.2 greyscale scan of a clean print"}
+    "06": {acquisition: photo, tags: [perspective, rotation], layout: standard, paper: "5.4.3 phone photo of a clean print"}
+    "07": {acquisition: photo, tags: [screen, perspective], layout: standard, paper: "5.4.9 phone photo of a monitor"}
+    "10": {acquisition: photo, tags: [stain, wrinkle, perspective, rotation], layout: standard, paper: "5.4.4-5 photo of a soaked, stained paper"}
+    "11": {acquisition: photo, tags: [mould, perspective], layout: standard, paper: "5.4.8 photo of a mouldy paper"}
+    "12": {acquisition: scan, tags: [mould], layout: standard, paper: "5.4.7 colour scan of a mouldy paper"}
+    "13": {acquisition: scan, tags: [mould, grayscale], layout: standard, paper: "5.4.7 black-and-white scan of a mouldy paper"}
+    "14": {raster: false, acquisition: other, tags: [], layout: standard, paper: "PDF"}
+    "15": {acquisition: other, tags: [generated, green_grid], layout: standard, paper: "5.2.2 generated, green grid"}
+  D1:
+    "01": {raster: false, acquisition: other, tags: [], layout: standard, paper: "5.2.1 generated PDF"}
+    "04": {acquisition: scan, tags: [], layout: standard, paper: "5.4.1 colour scan of a clean print"}
+    "05": {acquisition: scan, tags: [grayscale], layout: standard, paper: "5.4.2 greyscale scan of a clean print"}
+    "06": {acquisition: photo, tags: [perspective, rotation], layout: standard, paper: "5.4.3 phone photo of a clean print"}
+    "07": {acquisition: photo, tags: [screen, perspective], layout: standard, paper: "5.4.9 phone photo of a monitor"}
+  D2:
+    "l00": {acquisition: scan, tags: [], layout: ahus_limb_6x1_50mm, paper: "AHUS limb page"}
+    "l01": {acquisition: photo, tags: [perspective], layout: ahus_limb_6x1_50mm, paper: "AHUS limb page"}
+    "l02": {acquisition: photo, tags: [perspective], layout: ahus_limb_6x1_50mm, paper: "AHUS limb page"}
+    "p00": {acquisition: scan, tags: [], layout: ahus_precordial_6x1_50mm, paper: "AHUS precordial page"}
+    "p01": {acquisition: photo, tags: [perspective], layout: ahus_precordial_6x1_50mm, paper: "AHUS precordial page"}
+    "p02": {acquisition: photo, tags: [perspective], layout: ahus_precordial_6x1_50mm, paper: "AHUS precordial page"}

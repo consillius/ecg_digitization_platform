@@ -1,6 +1,7 @@
 PY := .venv/bin/python
 
-.PHONY: setup vendor test test-fast lint check-plane-a golden fetch-sample validate-sample fetch-all
+.PHONY: setup vendor test test-fast lint check-plane-a golden fetch-sample validate-sample fetch-all \
+        build-all index split digitize-all labels shards check-plane-b variant-sheets
 RECORDS ?= 3
 
 setup:
@@ -37,4 +38,37 @@ validate-sample:    # check downloaded files and records -> data/ecg-image-datab
 fetch-all:          # the whole dataset (35.5 GB archive, resumable, then extracted): run on the build machine
 	$(PY) -m ecgqg.cli fetch-dataset all
 
-# build-all: chained in plane B onwards (index, split, digitize-all, labels, shards, ...)
+# ---------------------------------------------------------------- plane B: build plane
+# Each step skips itself when its output is up to date with its inputs (ADR-027).
+DATASET ?= data/ecg-image-database
+WORK    ?= data/build
+DEVICE  ?= mps
+WORKERS ?= 2
+JOBS    ?= 8
+ECGQG   := $(PY) -m ecgqg.cli
+
+build-all: index split digitize-all labels shards     # plane B end to end (planes C+ extend it)
+
+index:
+	$(ECGQG) index --dataset $(DATASET) --out $(WORK)/index.parquet --workers $(JOBS)
+
+split:
+	$(ECGQG) split --index $(WORK)/index.parquet --seed 17 --out $(WORK)/splits.json
+
+digitize-all:
+	$(ECGQG) digitize-all --index $(WORK)/index.parquet --splits $(WORK)/splits.json --cache $(WORK)/cache \
+		--workers $(WORKERS) --device $(DEVICE)
+
+labels:
+	$(ECGQG) labels --cache $(WORK)/cache --index $(WORK)/index.parquet --splits $(WORK)/splits.json \
+		--out $(WORK)/labels.parquet --workers $(JOBS)
+
+shards:
+	$(ECGQG) shards --split all --labels $(WORK)/labels.parquet --splits $(WORK)/splits.json \
+		--cache $(WORK)/cache --out $(WORK)/shards --workers $(JOBS)
+
+check-plane-b:      # verify every plane B guarantee on a finished build -> $(WORK)/plane_b_report.json
+	$(PY) scripts/plane_b_check.py --work $(WORK)
+
+variant-sheets:     # contact sheets for checking configs/variants.yaml
+	$(PY) scripts/variant_sheets.py --dataset $(DATASET) --out $(WORK)/variants

@@ -188,7 +188,10 @@ class DigitizerAdapter:
     """Holds one loaded digitizer (weights loaded once per process)."""
 
     def __init__(self, device: str = "cpu", timeout_s: float | None = DEFAULT_TIMEOUT_S,
-                 verify: bool = True) -> None:
+                 verify: bool = True, gpu_lock: Any = None) -> None:
+        """gpu_lock: an optional lock or semaphore shared between processes (B3, ADR-024).
+        Each U-Net call holds it, so K worker processes never run the U-Nets' memory peak at
+        the same time while their CPU geometry still overlaps. Placement only."""
         if verify:
             self._verify_vendor()
         self.device = device
@@ -211,6 +214,9 @@ class DigitizerAdapter:
         if device == "mps":
             self.wrapper.segmentation_model = _DeviceShim(self.wrapper.segmentation_model, "mps")
             self.wrapper.identifier.unet = _DeviceShim(self.wrapper.identifier.unet, "mps")
+        if gpu_lock is not None:
+            self.wrapper.segmentation_model = _Locked(self.wrapper.segmentation_model, gpu_lock)
+            self.wrapper.identifier.unet = _Locked(self.wrapper.identifier.unet, gpu_lock)
         self._trace = _Trace()
         self._install_hooks()
 
@@ -455,6 +461,22 @@ def _DeviceShim(model, device: str):  # type: ignore[no-untyped-def]
             return y
 
     return Shim().eval()
+
+
+def _Locked(model, lock):  # type: ignore[no-untyped-def]
+    """Hold `lock` for the duration of every forward call of `model`. Numerics unchanged."""
+    import torch
+
+    class Locked(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.inner = model
+
+        def forward(self, x):  # type: ignore[no-untyped-def]
+            with lock:
+                return self.inner(x)
+
+    return Locked().eval()
 
 
 class _Failure(Exception):

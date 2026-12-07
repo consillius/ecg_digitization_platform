@@ -214,3 +214,125 @@ D2 is scored on the page's own time base: the 5,000 samples are drawn across the
 .venv/bin/python scripts/plane_a_check.py --dataset data/ecg-image-database --out data/plane_a_real
 .venv/bin/python scripts/plane_a_figures.py
 ```
+
+## Plane B: Build plane (2026-12-07)
+
+**Verdict.** Plane B is built and verified on real ECG-Image-Database images. All five services do their jobs and meet their stated guarantees: `scripts/plane_b_check.py` passes 17 of 17 checks on a 26-record sample. The automated suite passes in full (97 tests in 23 s, 20 of them new).
+
+The sample is 13 PTB-XL records and 13 Emory records, 182 raster images, plus 12 AHUS records that are rejected by design. A real run went through every command in order: index, split, digitize-all (killed hard midway and restarted), labels, shards.
+
+Three limits apply:
+- The variant table (acquisition type and artifacts per file suffix) is inferred from the images. The dataset documents no such mapping (ADR-021).
+- The sample is too small for the error statistics to stand in for the full dataset.
+- Throughput was measured on the Mac (MPS), not on the RTX 5090.
+
+### What was built
+
+| Service | Module / command | Contents |
+|---|---|---|
+| B1 Dataset indexer | `build/index.py`, `ecgqg index` | One `IndexRow` per raster image, with the adapter's own `image_id` and decoder, acquisition, tags, layout, image size and ground-truth facts (sampling rate, duration, limb-relation deviation). An `IndexReject` with a reason for every other file. `index_report.json` compares the files on disk with the Kaggle listing. Variant table: `configs/variants.yaml` |
+| B2 Split manager | `build/split.py`, `ecgqg split` | Hash-ranked exact quotas, stratified by source, with val taken from train per source (ADR-023). `--train-only` hook. A different split is refused without `--force`, and the refusal names the downstream artifacts |
+| B3 Data engine | `build/engine.py`, `ecgqg digitize-all` | K supervised worker processes on private pipes, with a hard kill after timeout + grace and restart after a death. Optional GPU semaphore around the U-Nets (new `gpu_lock` hook in the adapter). Atomic per-image cache directories, a fsync'd ledger, recovery after a crash, and a device-class lock (ADR-024) |
+| B4 Label builder | `build/labels.py`, `ecgqg labels` | The section 6.2 error, evaluated for all 41 shifts at once, plus the 24-slice map and the diagnostics. Gaps score as 0 mV (ADR-025). Writes `labels.parquet`, `label_diagnostics.parquet` and `labels_summary.json` (error distribution by split, source, acquisition, variant and lead) |
+| B5 Shard writer | `build/shards.py`, `ecgqg shards` | Renders with A3, then encodes with the new shared codec `core/codec.py` (ADR-026). Deterministic tar shards, a `samples.parquet` table of byte offsets for random access, and a hash-checked `ShardManifest`. Readers: `iter_shard`, `read_sample` |
+
+Supporting changes:
+- Four new contract formats: `IndexRow`, `IndexReject`, `LabelDiagRow` and `ShardManifest` (ADR-022).
+- `build/common.py` holds the JSON-lines service logs under `logs/<service>/` and the input stamps that let a step skip itself when its inputs are unchanged (ADR-027).
+- The Makefile gains `build-all`, one target per step, `check-plane-b` and `variant-sheets`.
+- `tests/fake_adapter.py` stands in for the digitizer, so that hangs, crashes and failures can be injected into the engine's real worker processes.
+
+### How it was verified
+
+1. **Unit tests** (20 new):
+   - indexer: a defect for every reject reason, and skipping when the inputs are unchanged;
+   - split: the quotas on the full record list, independence from input order, refusal and `--force`;
+   - engine: priority order, supervisor TIMEOUT on a hang that ignores the alarm, a worker that kills itself, recovery of entries missing from the ledger, `--retry-failed`, the device-class lock, and a SIGKILL of the whole engine mid-run followed by a restart;
+   - labels: the section 10 cases (a 10 % gain error, a 30 ms shift) and more;
+   - shards: shard contents equal the canonical render, random access, byte-identical rebuilds, tamper detection.
+2. **Real run** in `data/plane_b_real/`. `ecgqg fetch-dataset sample --records 36 --seed 1` added 36 records to the 3 already present. Then `index`, `split`, and `digitize-all --workers 2 --device mps`, killed with SIGKILL partway through calibration and restarted. A second cache was made with `--workers 1` for comparison. Finally `labels` and `shards --split all`.
+3. **`scripts/plane_b_check.py`** re-derives every guarantee from the artifacts and writes `plane_b_report.json` and `label_examples.jpg`. Labels are compared with plane A's independent error oracle, and shard samples with fresh renders.
+
+### Guarantees and results
+
+| Service | Guarantee (design contract) | How checked | Result |
+|---|---|---|---|
+| B1 | Every image is indexed or rejected with a reason; nothing dropped silently | 293 files of 38 records on disk, against both tables; unit test with every defect type | **Met.** 182 indexed, 111 rejected (39 `NOT_RASTER` PDFs, 72 `EXCLUDED_SOURCE` D2 files), 0 unaccounted, none counted twice. The report also sees that 22,437 of the 22,806 listed files are not downloaded |
+| B1 | (A1) the index agrees with what the engine reads | Re-hash of every indexed file | **Met.** 0 of 182 `image_id` mismatches |
+| B2 | No record in two splits; every image follows its record | The split file maps records; every downstream step looks images up by record | **Met.** 26 records, each assigned once |
+| B2 | 70/15/15, stratified by source; val = 10 % of train | Assignment applied to the full 1,977-record listing | **Met.** PTB-XL 615/68/147/147, Emory 630/70/150/150 (train/val/calib/test); 8,670/960/2,070/2,070 images |
+| B2 | Re-running is refused without `--force`; split hash in every downstream artifact | Unit test; provenance of the label table and the shard manifests | **Met.** Exit 3 with a list of the downstream artifacts. The labels and all 4 manifests carry hash `c9d759481650…` |
+| B3 | Test, then calib, then train processed first | Start order from the ledger | **Met.** 0 inversions (test → calib → val → train) |
+| B3 | Per-image failures never stop the job | Real run; unit tests | **Met.** 3 `NO_LAYOUT` failures written as typed `failure.json` and the run continued. Supervisor hard kill and worker death were exercised in tests |
+| B3 | Zero rework after a crash | SIGKILL of the engine during calibration, then a restart | **Met.** At the kill, 42 complete entries existed and the ledger had 40 lines: the two orphaned workers finished their images and then exited on the broken pipe. The restart skipped 40, recovered 2 without digitizing them again, and did the other 140. No image was digitized twice; no half-written entry existed |
+| B3 | Output is the digitizer's, unchanged | Against plane A's direct adapter runs; 1-worker cache against 2-worker cache | **Met.** 13 of 13 and 28 of 28 byte-identical (straightened JPEG, regions, signals) |
+| B4 | Deterministic, exactly reproducible labels | `--force` rebuild; independent oracle (`tests/checks.region_error`) | **Met.** Identical rows. Maximum difference from the oracle on 600 gap-free regions: 5.6e-17 mV |
+| B4 | Section 10 test cases | Unit tests on a true signal | **Met.** A 10 % gain error gives exactly 0.1·σ(x) with gain 1.10; a 30 ms shift gives e = 0 at δ = 15 samples; a 60 ms shift stays wrong |
+| B4 | An unlabelable region gets a row and a reason | Real run | **Met.** 2,848 rows: 2,768 `ok`, 48 `image_failed:NO_LAYOUT` (3 images × 16), 32 `non_standard_layout` (below) |
+| B4 | ≥ 95 % of standard-layout regions labelled (Stage 0) | Real run | **Met.** 100 % |
+| B4 | Label values match visual inspection (Stage 0) | `label_examples.jpg`: 12 regions at error quantiles, true signal drawn over the digitizer's trace | **Met.** Below 0.04 mV the two lines coincide; at 0.07–0.09 mV they differ in QRS amplitude; the worst labels (0.15 mV and 0.67 mV) are upside-down photos digitized as upright |
+| B5 | Every labelled region packed with its label, or logged and skipped | Manifest counts against the `ok` label rows, per split | **Met.** 1,696 train, 208 val, 416 calib, 448 test; 0 skipped |
+| B5 | Inputs identical to the runtime's (A3 promise, extended by ADR-026) | 60 random samples decoded against `codec.canonical(render(...))` of the cached result | **Met.** 60 of 60 byte-identical |
+| B5 | Manifest with counts, hashes, split hash and renderer version; the loader stays fed | `load_shard_manifest(verify_files=True)`; sequential decode on one core | **Met.** Every hash verified. 188 kB per sample; 390–455 samples/s decoded per core |
+
+### Real-data measurements
+
+**Digitizer throughput (MPS, M5 Pro).** These numbers replace the compute plan's estimates for the Mac.
+
+| Setting | Images / hour | Per image (median) |
+|---|---|---|
+| 1 worker, test split (28 images) | **815** | 4.4 s |
+| 2 workers, 1 GPU slot, same test split | 644 | 9.2 s per worker (scans 5.2 s, photos 11.1 s) |
+| 2 workers, calib + val + train (140 images) | 942 | — |
+
+On this 24 GB machine a second worker does not pay: the two contend for unified memory and the GPU slot, and the same 28 test images go faster with K = 1. Use `--workers 1` on the Mac. At 815 images/h the 13,770 D0+D1 images take about 17 h, close to the compute plan's 15 h estimate. K must be swept on the 5090 in Stage 0.
+
+**Storage.** The cache takes 371 MB for 182 images, about 2 MB per image, or about 28 GB for the full dataset. Shards take 188 kB per region, or about 41 GB for the full dataset's 220,000 regions, inside the plan's 40–80 GB. Decoding runs at 450 regions/s per core, so 2–3 loader workers keep a 5090 at its 500–900 regions/s; the plan assumed 8–12.
+
+**Label error distribution** (2,768 labelled regions; section 6.2 error, mV). The τ discussion of section 1 needs these numbers.
+
+| Group | n | Median | p90 | > 0.05 | > 0.1 | > 0.2 |
+|---|---|---|---|---|---|---|
+| All | 2,768 | 0.057 | 0.207 | 54 % | 31 % | 11 % |
+| Generated (02, 15) | 416 | 0.017 | 0.080 | 13 % | 9 % | 5 % |
+| Scans | 1,248 | 0.064 | 0.197 | 60 % | 32 % | 10 % |
+| Photos | 1,104 | 0.068 | 0.230 | 63 % | 38 % | 14 % |
+| D1/07 monitor photos (the 8 of 13 with a full page) | 128 | 0.034 | 0.119 | 35 % | 12 % | 1 % |
+| D1/06 photos (8 of 13 rotated) | 208 | 0.142 | 0.281 | 91 % | 77 % | 31 % |
+
+**Error by page column.** Error rises towards the right edge of the page. Column 3 (7.5–10 s) has 48 % (PTB-XL) and 57 % (Emory) of regions above 0.1 mV; column 1 has 14 % and 21 %. Between 8 % and 22 % of regions per column reach the 40 ms shift limit. Section 11 names exactly this as the signal of window-timing label noise.
+
+**Rotation (ADR-020).** Share of regions above 0.1 mV:
+
+| Variant | Upright | Turned 90° | Turned 180° |
+|---|---|---|---|
+| D1/06 | 51 % | 95 % (5 images) | 90 % (3 images) |
+| D0/10 | 21 % | 100 % (1 image) | — |
+
+D0/06's two 90° photos were no worse than upright ones (median 0.059 mV), so the digitizer's `rotate_on_resample` seems to handle some quarter turns.
+
+**Ground truth.** PTB-XL obeys the limb relations exactly (0.0015 mV, the quantisation step). All 13 Emory records break them, entirely in aVL and aVF: median 0.39 and 0.42 mV, maximum 1.08 mV; III and aVR are exact. The pages print the stored signals, and Emory's aVL/aVF labels are its lowest of any lead (0.018 mV on scans), so the labels are sound. Repair of Emory aVL/aVF, however, would rebuild signals the page does not show.
+
+### Problems found while building, and their fixes
+
+1. **Shard byte offsets were wrong.** `TarInfo.offset_data` is filled in only when a tar is read. The writer now computes each data offset from the header length. Caught by the random-access test.
+2. **Test expectations corrected, not code.** An all-gap region scores the flat-line error at the best shift, which is the minimum over ±40 ms windows, not the window's own spread. A partial-layout image has fewer than 16 regions, so it has fewer than 16 label rows.
+3. **The first kill missed the engine.** In the crash test, `$!` was the PID of a wrapper shell, and the engine kept running until the real PID was killed. That second kill also produced the recovery case the restart then handled (ADR-024 consequence).
+
+### Findings handed to later planes
+
+- **Partial layouts on monitor photos (C3, D5).** 6 of 26 monitor photos matched a 1- or 2-row layout (`other`, 4 or 8 regions), and 3 more failed with `NO_LAYOUT`. In all, 9 of 26 monitor photos (35 %) yield no usable standard page. `other` regions are never labelled, so the calibrated guarantee does not cover them. The gate must flag every region of a non-standard result, and treat leads the result lacks as flagged.
+- **D4 must call `codec.canonical(render(...))`** before scoring (ADR-026), and the bundle must record the codec version.
+- **τ and window timing (Stage 1).** At τ = 0.1 mV, 31 % of labelled regions are bad, and the right-hand column is the worst. The full-dataset error review in Stage 1 should look at the shift-limit share and the column effect before τ is fixed.
+- **Rotation (ADR-020)** is frequent in D1/06 and nearly always fatal there. Option (b), retrying with a 180° rotation, plus a 90° retry for `NO_LAYOUT`, now has a measured payoff.
+- **Repair evaluation (E2)** must exclude Emory aVL/aVF (or Emory records entirely), using `truth_limb_dev_mv` from the index and diagnostics.
+- **Mac runs use `--workers 1`.** Sweep K on the 5090 in Stage 0.
+
+### Reproduce
+
+```bash
+.venv/bin/ecgqg fetch-dataset sample --records 36 --seed 1        # 36 more records (D0, D1, D2)
+make build-all WORK=data/plane_b_real WORKERS=1 DEVICE=mps         # index, split, digitize-all, labels, shards
+make check-plane-b WORK=data/plane_b_real                          # -> plane_b_report.json, label_examples.jpg
+make variant-sheets WORK=data/plane_b_real                         # contact sheets behind configs/variants.yaml
+```
