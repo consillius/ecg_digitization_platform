@@ -1,0 +1,21 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# vendored digitizer: fetched at a pinned commit by scripts/fetch_digitizer.sh (ADR-002)
+vendor/
+
+# data and artifacts (section 10)
+data/
+runs/
+predictions/
+bundles/
+results/
+logs/
+
+# secrets
+.env

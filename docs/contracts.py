@@ -39,6 +39,7 @@ class DigitizerResult:
     px_per_mm: tuple[float, float]    # (x, y)
     mm_per_s: float                   # paper speed, 25.0 unless detected otherwise
     mm_per_mv: float                  # gain, 10.0 unless detected otherwise
+    grid_origin: tuple[float, float]  # (column, row) of one 5 mm grid crossing (ADR-005)
     regions: list[Region]             # 16 for the standard layout
     trace_prob: ndarray | None        # H x W, float16 in [0, 1]
     signals: dict[str, ndarray]       # 13 keys, mV, NaN outside the lead's window

@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ecgqg"
+version = "0.1.0"
+description = "Paper ECG digitization platform with learned error inspection"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # shared core (plane A)
+    "numpy>=2.0",
+    "pydantic>=2.7",
+    "opencv-python-headless>=4.10",
+    "pyyaml>=6.0",
+    "scipy>=1.13",
+    # Open-ECG-Digitizer runtime dependencies (imported only by ecgqg.core.adapter)
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "yacs>=0.1.8",
+    "scikit-image>=0.24",
+    "matplotlib>=3.9",
+    # data handling
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "wfdb>=4.1",
+]
+
+[project.optional-dependencies]
+learn = ["timm>=1.0", "lightgbm>=4.3"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+ecgqg = "ecgqg.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ecgqg"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "digitizer: needs the vendored Open-ECG-Digitizer and its weights",
+    "ptbxl: needs PTB-XL records under data/ptbxl",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E731"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/ecgqg/contracts/__init__.py" = ["F401", "F403"]

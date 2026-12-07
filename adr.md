@@ -1,0 +1,257 @@
+# Architecture decision records
+
+Each record states a technical decision taken while building the platform, why it was taken, and what it costs. Records refer to the design contract (`docs/Paper ECG Digitization Platform with Learned Error Inspection — Design Contract.md`) by section and service id. Records are append-only: a later decision that changes an earlier one is a new record that names the one it replaces.
+
+Status values: **accepted** (in force), **superseded** (replaced by a later record).
+
+---
+
+## Plane A: shared core (2026-12-06)
+
+### ADR-001. The repository root is the `ecgqg/` project root
+
+**Status:** accepted.
+
+**Context.** Section 10 lays out the code under an `ecgqg/` directory holding `pyproject.toml`, `configs/`, `vendor/`, `src/ecgqg/` and `tests/`. The git repository already exists as `ecg_digitilization/`, with the design documents in `docs/`.
+
+**Decision.** The repository root plays the role of `ecgqg/`. `pyproject.toml`, `Makefile`, `configs/`, `vendor/`, `src/ecgqg/…`, `tests/`, `scripts/` and `data/` sit at the root. `adr.md` and `results.md` also live at the root. The service-to-module mapping follows section 10 exactly: A1 is `src/ecgqg/contracts/`, A2 is `core/adapter.py`, A3 is `core/renderer.py` and A4 is `core/lead_algebra.py`.
+
+**Consequences.** There is no extra nesting level. Paths in the design contract read as relative to the repository root.
+
+### ADR-002. The digitizer is pinned by a fetch script, not a git submodule
+
+**Status:** accepted.
+
+**Context.** Section 10 asks for `vendor/open_ecg_digitizer/` to be a git submodule of a pinned fork. Adding a submodule was refused by this environment's permission policy. A fork would also need a GitHub repository under the user's account. The upstream weights are stored in Git LFS, and `git-lfs` is not installed.
+
+**Decision.** `scripts/fetch_digitizer.sh` clones upstream Open-ECG-Digitizer and checks out commit `345f44e3f94769be6c7eef43d30ec71a887d5fca` (v1.9.4, 2026-11-25) into `vendor/open_ecg_digitizer/`. The script refuses to continue if that clone has local modifications. It downloads the two weight files from GitHub's LFS media endpoint into `vendor/digitizer_weights/`, then checks each file's sha256 and size against the LFS pointer at the pinned commit. `vendor/` is git-ignored. Whenever the adapter loads, it checks the clone's HEAD commit and both weight hashes, and refuses to start on any mismatch.
+
+**Consequences.** The pin is as strict as a submodule's: a fixed commit plus content hashes for the weights. A fresh checkout runs `make vendor` (or `make setup`). No source file of the digitizer is modified (see ADR-003), so a fork is unnecessary. The weight hashes are the values the bundle manifest will record (`digitizer_weights_sha256`, section 4.6).
+
+### ADR-003. Read-only hooks are wrappers installed by the adapter, not patches to the vendored source
+
+**Status:** accepted.
+
+**Context.** Section 3 (A2) asks for read-only hooks where the digitizer computes each value. Most of what the contract needs is already in the digitizer's output dictionary: the straightened image, the trace and grid probability maps, the grid scale, the per-row lines and the layout name. Five quantities are computed internally and then discarded:
+
+- the column offset that `SignalExtractor.preprocess_lines` crops off;
+- the merged, top-to-bottom row order;
+- each row's baseline, which is its nanmean;
+- the column span `[first, last]` that `LeadIdentifier.normalize` resamples to 5000 samples;
+- the raw result of `_match_layout`, taken before it falls back to the first layout.
+
+**Decision.** The adapter wraps five bound methods on its own instances: `SignalExtractor.preprocess_lines`, `LeadIdentifier._merge_nonoverlapping_lines`, `.normalize`, `._match_layout` and `.detect_leads`. Each wrapper records the value exactly as the wrapped method computes it (the same expressions on the same tensors), calls the original, and returns the original's output unchanged. The vendored files stay byte-identical to upstream.
+
+**Consequences.** The hooks rely on private method names at the pinned commit. Upgrading the digitizer means re-checking them, and the tests catch drift: a missing hook value raises `DIGITIZER_ERROR`, and the trace-on-ink checks fail. The contract rule "never modifies the digitizer's signals" holds by construction.
+
+### ADR-004. The straightened image is passed through JPEG once, and its exact bytes travel with it
+
+**Status:** accepted.
+
+**Context.** Section 3 (A3) promises byte-identical renderer output at build time and at run time. Section 3 (B3) caches the straightened image as `straightened.jpg`. If the build plane rendered from a decoded cache JPEG while the runtime rendered from the in-memory array, the two inputs would differ and the guarantee would be broken. Storing the image losslessly would cost about 5–10× more disk across 35,595 images.
+
+**Decision.** The adapter encodes the straightened image to JPEG once (quality 95) and keeps the decoded array as `DigitizerResult.straightened`, so the runtime path sees exactly the pixels the cache holds. The exact JPEG bytes are carried privately on the result. `save_digitizer_result` writes those bytes rather than re-encoding them, so any number of cache round trips is lossless. Tests cover a double round trip with byte-identical JPEGs.
+
+**Consequences.** The renderer sees one mild compression step relative to the digitizer's internal image. Both planes see the same step, so the model and the calibration are unaffected.
+
+### ADR-005. Contract amendment: `DigitizerResult.grid_origin`
+
+**Status:** accepted.
+
+**Context.** Channel 4 of the lead input draws "the digitizer's grid" so that it lies on the printed grid when the digitizer is right (section 6.3). The digitizer's `PixelSizeFinder` estimates only the grid pitch (mm per pixel, from autocorrelation). It never estimates where the lines are, so section 4.1's `px_per_mm` alone cannot place a single line.
+
+**Decision.** `DigitizerResult` (schema 1.0) gains `grid_origin: (column, row)`, the straightened position of one 5 mm grid crossing. The adapter derives it from the digitizer's own outputs and lists it under `derived_fields`. The 1 mm phase is the one that maximises the digitizer's grid-probability map along lines spaced by its pitch. The 5 mm phase is then chosen among the five 1 mm phases as the one whose lines carry the most grid probability within ±1 px (ADR-016). The pitch is always the digitizer's own, so a wrong pitch still shows as drift between drawn and printed lines inside a crop. That drift is the scale-error signal the grid channel exists for.
+
+**Consequences.** This is a field addition in `docs/contracts.py` terms, made before any artifact existed, so the schema stays at 1.0. The rule that changing a field means bumping the version applies from now on.
+
+### ADR-006. The digitizer configuration is pinned in code
+
+**Status:** accepted.
+
+**Context.** The digitizer is driven by YAML configs with relative paths. ECG-Image-Database pages are printed in the PhysioNet Challenge 2024 style, and upstream ships `inference_wrapper_george-moody-2024.yml` and `lead_layouts_george-moody-2024.yml` for exactly that.
+
+**Decision.** `ecgqg.core.adapter._digitizer_config` reproduces that upstream config with absolute paths and two changes. `target_num_samples = 5000` gives 10 s at 500 Hz, the contract's `fs`. The device is the adapter's. Wrapper settings stay as upstream: `resample_size 3000`, `rotate_on_resample`, no dewarping, seed 42. The contract's standard layout is the digitizer's `3x4+1R` matched with at least four rows. Any other match is `other`.
+
+**Consequences.** The configuration is versioned together with the pinned commit, and the runtime needs no config file from the digitizer tree. Changing it changes digitizer outputs, so it is a new digitizer version for provenance purposes.
+
+### ADR-007. Provenance: `code_commit` is recorded on every artifact but enforced only on request
+
+**Status:** accepted.
+
+**Context.** Section 10 says every artifact records schema version, digitizer commit, renderer version, split hash and code commit, and that loaders refuse a mismatch. The code commit changes with every commit. Enforcing it everywhere would invalidate every cached artifact on any edit, including edits to documentation.
+
+**Decision.** `Provenance` carries all four non-schema values. Every parquet table stores them in its metadata. `check_provenance` compares only the fields the caller sets in `expect`: digitizer commit, renderer version and split hash in normal use, plus code commit where a caller explicitly asks for it. Schema versions are checked by every loader.
+
+**Consequences.** The guarantee stays tied to the calibrated system (digitizer, renderer, split), and the code commit stays auditable.
+
+### ADR-008. On Apple silicon, only the two U-Nets run on MPS; the MPS cache is emptied after every image
+
+**Status:** accepted.
+
+**Context.** The development machine is an Apple M5 Pro with 24 GB of unified memory and no CUDA. On CPU, segmentation takes 63 s per image, above the 60 s timeout. On MPS the full pipeline crashes, because the digitizer's cropper casts to float64, which MPS does not support. With MPS, the caching allocator grew to 23 GB after four pages and the machine started swapping, so per-image time rose from 5 s to 80 s. One run hung inside a Metal command-buffer submit.
+
+**Decision.** With `device="mps"` the digitizer pipeline runs on CPU, and the segmentation U-Net and the lead-name U-Net are wrapped to run on MPS, taking and returning CPU float32 tensors. This changes where they run, not what they compute. After every image the adapter calls `torch.mps.empty_cache()`. On CUDA (the RTX 5090 of section 10) the digitizer runs unchanged on the GPU.
+
+**Consequences.** It takes 1.4–6.8 s per page, and MPS memory stays at 0.15 GB. GPU numerics differ slightly between devices, so the build plane and the runtime must use the same device class. This becomes a bundle requirement in plane C.
+
+**Amendment (2026-12-07, real ECG-Image-Database photos).** On 12 MP phone photos (4032 × 3024) the per-image call took 46–80 s and 6 of 20 images timed out. Profiling found 38 s inside the lead-name U-Net. Its input is the straightened page, about 1983 × 3000 for these photos, and at that size it needs about 17 GB of MPS memory against a recommended maximum of 19.1 GB. Run alone it takes 0.9 s. Run after the segmentation U-Net, whose freed buffers were still held in the allocator cache, unified memory swapped. The shim now calls `torch.mps.empty_cache()` after each U-Net call as well as after each image. The same photo takes 8.3 s, and outputs are byte-identical to the earlier run (checked on 3 images and by the full test suite). **Consequences for CUDA:**
+- That 17 GB fp32 activation peak per straightened photo holds on any device.
+- On the RTX 5090 (32 GB), B3 cannot let K workers run this U-Net at the same time. It needs a GPU semaphore so that only one or two workers run the U-Nets at a time while the others do CPU geometry.
+- On a 12 GB card (RTX 5070) the U-Net does not fit in fp32 at all. It needs fp16 inference or a capped input size, either of which changes numerics and therefore the device class.
+
+### ADR-009. Signals are taken from the digitizer's per-row lines, not its `canonical_lines`
+
+**Status:** accepted.
+
+**Context.** For the `3x4+1R` layout, the digitizer's `_canonicalize_lines` writes the rhythm row into lead II after the 2.5 s lead II segment has been placed. For layouts with `rhythm_leads`, a cosine-similarity match overwrites a whole canonical lead with the rhythm strip. Either way the 2.5 s lead II segment is lost, while the contract needs both `II` and `II-rhythm`.
+
+**Decision.** The adapter cuts each printed row of the digitizer's normalised `lines` into its `cols` chunks, which is the digitizer's own chunking (`width // cols` = 1250 samples). It assigns each chunk to the lead named at that position in the matched layout. An all-II fourth row becomes `II-rhythm`. Values are divided by 1000 (µV to mV) and never otherwise altered. The digitizer's lead sign convention (`-aVR` in Cabrera layouts) is honoured.
+
+**Consequences.** Every digitizer sample reaches exactly one contract key. Nothing is invented and nothing is dropped for the standard layout.
+
+### ADR-010. Region geometry reproduces the digitizer's own pixel-to-signal mapping exactly
+
+**Status:** accepted.
+
+**Context.** Section 4.1 gives `x = x_at_t0 + (t − t0)·mm_per_s·px_per_mm[0]` and `y = baseline_row − v·mm_per_mv·px_per_mm[1]`. The digitizer, however, does not use its grid estimate for time. It assumes the traced span is 10 s. For voltage it uses the average of the x and y pitch.
+
+**Decision.** The adapter sets the contract fields so the formulas reproduce the digitizer's mapping exactly:
+
+- `px_per_mm` is the `PixelSizeFinder` estimate.
+- `mm_per_s = 500·(last − first)/4999 / px_per_mm[0]`, the paper speed the digitizer implicitly assumed.
+- `mm_per_mv = 10·avg_px_per_mm / px_per_mm[1]`.
+- `x_at_t0 = col_offset + first + 500·t0·(last − first)/4999`.
+- `baseline_row` is the row nanmean.
+- The box spans the region's time window horizontally. Vertically it runs to the midpoints between neighbouring row baselines.
+
+All of these except `px_per_mm` are listed under `derived_fields`.
+
+**Consequences.** The redrawn trace lies on the pixels the digitizer traced (trace-on-ink ≥ 0.96 on all 23 test pages). When the digitizer's implicit assumption is wrong, the channels disagree with the ink in a way the model can see. For example, on a 50 mm/s page the digitizer still claims 25 mm/s (`mm_per_s` = 24.95), which conflicts with the printed grid. `mm_per_s` and `mm_per_mv` close to 25 and 10 are also a cheap health check of the digitizer.
+
+### ADR-011. The timeout is enforced in-process; native hangs are left to process supervisors
+
+**Status:** accepted.
+
+**Context.** A2 must return `TIMEOUT` after 60 s. Python can interrupt only between bytecodes, and a native call such as a Metal or CUDA submit or an OpenCV loop cannot be interrupted from inside the process.
+
+**Decision.** The adapter arms `SIGALRM` (main thread) for the timeout and also checks elapsed time after the call. Either one yields `ImageFailure(TIMEOUT)`. Any exception yields `DIGITIZER_ERROR`. A result that fails its contract validation also yields `DIGITIZER_ERROR`, so a partial result is never returned.
+
+**Consequences.** A call that never returns from native code is not covered. The data engine (B3) and the runner (D1) must supervise adapter processes with a hard kill, which also covers crashes. That is planned for planes B and D.
+
+### ADR-012. Non-standard layouts expose only the 13 contract keys
+
+**Status:** accepted.
+
+**Context.** The digitizer can match layouts other than `3x4+1R`, such as `6x4` with three rhythm rows. The contract's signal keys are fixed at 12 leads plus `II-rhythm`.
+
+**Decision.** For `other` layouts, regions come from the matched layout's grid. Each lead is taken at its first position, and an all-II row from row 4 onward becomes `II-rhythm`. Rhythm rows of other leads (`V1`, `V5`) are not exposed. Lead algebra returns the digitizer-reported window and never repairs (section 3, A4).
+
+**Consequences.** Non-standard pages are digitized and inspected but carry less than the digitizer produced. This matches the contract's non-goals (section 1).
+
+### ADR-013. Renderer conventions not fixed by section 4.2
+
+**Status:** accepted.
+
+**Decision.**
+
+- **Channel 3** draws only the region's own signal over its own window. Neighbouring rows intruding into the enlarged crop are visible in RGB but not in the trace channel, so channel 3 is exactly "this region's claim".
+- **Drawing.** Overlays are drawn directly at 384 × 768 input resolution, with sub-pixel fixed-point coordinates, so the trace is exactly 2 px and anti-aliased.
+- **Grid.** Lines are 1 px wide. Where lines cross, the larger value wins, so a 5 mm line is never cut by a 1 mm line. This was a bug, caught by the grid test.
+- **Resizing.** RGB and trace probability are resized with `INTER_AREA`.
+- **Shape.** The 4.2 shape is enforced strictly. The 320 × 640 fallback of section 6.9 would be a schema change.
+- **Version.** `RENDERER_VERSION = "1.0"`. Golden hashes in `tests/golden/renders.json` pin the output, and any change to them requires a version bump.
+
+### ADR-014. Plane A is verified on synthetic pages printed from PTB-XL, plus the digitizer's real test scans
+
+**Status:** accepted.
+
+**Context.** ECG-Image-Database is distributed through Kaggle and needs an authenticated download. Its PhysioNet location could not be confirmed. Plane A needs pages with known truth now.
+
+**Decision.** `tests/synth_pages.py` prints PTB-XL records (downloaded from PhysioNet's open S3 mirror) in the standard layout, at 25 mm/s and 10 mm/mV on red ECG paper, as ECG-Image-Kit does. It then makes a scan-like variant (rotation, tint, noise, JPEG) and a photo-like variant (perspective, lighting, blur, noise, JPEG). The three real scans in the digitizer repository (Norwegian clinical pages, non-standard layouts) are added. There are 23 pages in total.
+
+**Consequences.** Geometry, contract and determinism checks are fully exercised. Error statistics on real ECG-Image-Database photos remain unmeasured until plane B downloads the dataset, which needs Kaggle credentials.
+
+### ADR-015. Contract models always raise `ContractError`
+
+**Status:** accepted.
+
+**Decision.** `ContractModel` converts pydantic's `ValidationError` into `ContractError(field, message, file)` however a model is built: through the constructor, `checked()`, a `load_*` function or `revalidate()` before a `save_*`. Writes are atomic: temp file, then rename.
+
+**Consequences.** Every service handles one exception type, which always names the field and, for files, the path.
+
+### ADR-016. The 5 mm grid phase is chosen by grid probability within ±1 px
+
+**Status:** accepted. It refines ADR-005.
+
+**Context.** The first version of `grid_origin` chose the 5 mm phase by grid-probability-weighted mean darkness per column of the straightened image. On the 23-page check it put the 5 mm phase on a 1 mm line on 8 pages: the 5 mm/1 mm redness ratio was 0.64–0.69 instead of about 3. The column mean is dominated by traces and text.
+
+**Decision.** Two candidates were prototyped on 7 pages: per-column median darkness of the image, and the digitizer's grid probability averaged along each line, taking its maximum within ±1 px. They agreed on every page and axis. The grid-probability score had much larger margins between the best and second-best phase (8–20×, against 1.1–3.4× for median darkness). It also uses only the digitizer's own map, so it works for any grid colour. It was adopted: the score of a phase is the mean over its lines of the ±1 px maximum of the line-averaged grid probability, and the highest score wins.
+
+**Consequences.** All 23 pages now get the right 5 mm phase: the ratio is 2.83–3.49 on synthetic pages and 1.53–3.10 on real ones (results.md). The 1 mm phase is unchanged.
+
+## Dataset access (2026-12-07)
+
+### ADR-017. ECG-Image-Database is fetched from Kaggle by a small REST client, archive-first and resumable
+
+**Status:** accepted.
+
+**Context.** The dataset (physionet/ecg-image-database, version 2) is on Kaggle only, behind an account. Access uses a Kaggle `KGAT_` access token, kept as `KAGGLE_KEY` in a git-ignored `.env` file. The full release is 22,806 files and 36.44 GB. The real run happens on another machine, so the download path had to be proven here without fetching it all. The official `kaggle` CLI adds a dependency and hides retries and resume.
+
+**Decision.** `src/ecgqg/build/fetch.py` talks to the Kaggle v1 REST API with the standard library, and `ecgqg fetch-dataset list|probe|sample|all` drives it. These rules apply:
+- **Credentials.** `KAGGLE_API_TOKEN` or `KAGGLE_KEY` holding a `KGAT_` token is sent as `Bearer`. `KAGGLE_USERNAME` + `KAGGLE_KEY` falls back to basic auth. Values are read from the environment or the repository-root `.env`, and are never logged or echoed in errors. `.env` was moved out of `vendor/open_ecg_digitizer/` to the repository root (chmod 600) and is gitignored.
+- **The token never leaves kaggle.com.** Download requests are made without following redirects. The 302 `Location` (a signed storage URL) is then fetched without the `Authorization` header.
+- **Retries.** HTTP 429, 5xx and network errors are retried up to 8 times, honouring `Retry-After`, otherwise with exponential backoff to 120 s. Other 4xx statuses fail immediately.
+- **Per-file paths.** A file path is one URL path segment, `quote(name, safe='')`. An unencoded `/` returns 404.
+- **Whole-dataset mode.** `all` downloads the single 35.5 GB archive into `_fetch/ecg-image-database.zip.part` with HTTP Range resume, then extracts it. `--per-file` (22,806 requests) is the alternative if the archive endpoint misbehaves.
+- **Integrity.** Every file is checked against the listed size. A single file served zipped is unwrapped. Each result goes to `_fetch/ledger.jsonl`, and existing files are skipped on re-runs.
+- **Validation without the full dataset.** `probe` reads the first 64 KiB of the archive through a Range request. `sample --records N` downloads every file of N whole records, chosen round-robin across D0/D1/D2. `scripts/validate_dataset_sample.py` checks them.
+
+**Consequences.** The full download is one resumable command on the target machine: `ecgqg fetch-dataset all`. It needs about 72 GB for the archive plus the extracted copy. The listing is cached in `_fetch/files.json` and is what B1 compares against. The probe and the sample run passed here (results.md).
+
+### ADR-018. The released dataset differs from the design's assumptions; D2 handling is an open decision
+
+**Status:** proposed. Plane B (B1/B2) must close it.
+
+**Context.** The validated release differs from section 6.9 and section 4:
+- It holds 15,366 raster images over 2,243 records, not 35,595 images: D0 PTB-XL 977 × 10, D1 Emory 1,000 × 4 and D2 AHUS 266 × 6.
+- The headers carry no acquisition or artifact metadata. D1 headers have only Age, Sex and Labels.
+- D2 (Akershus) is 1000 Hz × 5 s, with each record split over a limb image (`l00–l02`) and a precordial image (`p00–p02`). Akershus is the Open-ECG-Digitizer authors' own data, so it is likely in the digitizer's training or development set.
+- The `LabelRow.source` validator admits only `ptbxl` and `emory`.
+- On the Emory sample record, the ground-truth aVL and aVF deviate from the limb relations by up to 0.23 mV, while III and aVR are exact.
+
+**Decision (proposed).**
+1. D2 goes to the train split only, or is excluded entirely, pending the Stage 0 check of the digitizer's training data. Calibration and test hold D0 and D1 only.
+2. The variant → acquisition / artifact table is transcribed from the dataset paper into `configs/variants.yaml`, and B1 joins on it.
+3. `source` gains `ahus` only if D2 is kept.
+4. B4 records the limb-relation deviation per record, so E2 evaluates repair only on records where the truth satisfies the relations.
+
+**Consequences.** The workload shrinks about 2.3 times, which changes the compute plan (`docs/compute-plan-mac-vs-5090.md`). Until the variant table exists, the per-acquisition breakdown of section 8 cannot be computed.
+
+### ADR-019. One codebase for both machines; the machine is chosen by config files
+
+**Status:** proposed. It takes effect when C1 and B3 are built.
+
+**Context.** Development happens on an Apple M5 Pro (MPS, 24 GB unified memory). The build run happens on an RTX 5090 (CUDA, 32 GB); an RTX 5070 (12 GB) or a DGX Spark (aarch64, 128 GB unified) are the alternatives. They differ in precision support, compile support, memory and the timeout mechanism (`docs/compute-plan-mac-vs-5090.md`).
+
+**Decision.** There are no device branches outside a small device-profile module.
+- `configs/model.yaml` (design defaults) and `configs/model_mac.yaml` (320 × 640 downsampled in the loader, 60k-region epochs, ≤ 8 epochs, 3 members) hold what changes results.
+- `configs/machine/{cuda,cuda_12gb,spark,mps}.yaml` hold what changes only speed: device, micro-batch / accumulation split with a fixed effective batch, worker counts, compile, AMP dtype.
+- The renderer contract stays at 384 × 768. Any downsampling is the model's, and the bundle records the model input size and the device class.
+- The 5090 runs Linux or WSL2, so the SIGALRM timeout works, with a PyTorch CUDA 12.8+ build.
+
+**Consequences.** A Mac-trained bundle is a different, reportable config. Scores used for calibration and scores at runtime must come from the same device class.
+
+### ADR-020. Upside-down and rotated pages are not handled by plane A today
+
+**Status:** proposed. To be decided before B3 runs on the full dataset.
+
+**Context.** The real-data check (results.md) found two orientation cases:
+- D1_000339_06 is an upside-down photo. The digitizer runs with `possibly_flipped: false`, the upstream default in all three of its configs, and the adapter rejects a layout that matches only when flipped (ADR-010 geometry assumes an upright page). So the page is digitized as if upright and returns a valid-looking result whose signals are inverted, time-reversed and assigned to the wrong leads: median r = 0.04 against the truth. Nothing is flagged as failed.
+- D1_000339_07 is a photo of a monitor. It returns a typed `NO_LAYOUT` failure, which is correct contract behaviour.
+
+**Options.**
+- (a) Leave it to the learned inspector, which should score such pages as very wrong.
+- (b) Enable `possibly_flipped`. When the match is flipped, rotate the input 180° and re-run the digitizer, so the ADR-010 geometry stays exact. The extra cost falls only on flipped pages.
+- (c) Also try 90° rotations on `NO_LAYOUT`.
+
+**Recommendation.** (b): it is deterministic, cheap, and keeps the geometry exact. Measure the share of flipped pages over the indexed dataset in B1 first.
