@@ -553,6 +553,12 @@ def stage_machine(a: argparse.Namespace) -> int:
               "cuda": torch.version.cuda})
     load = _gpu_load() if cuda else {}
     r.data["gpu_load_at_start"] = load
+    if cuda and a.headroom_gb >= 0 and load.get("free_gb"):
+        # shared GPU: never take the memory other jobs may still need (their OOM, not ours)
+        cap_gb = max(load["free_gb"] - a.headroom_gb, 1.0)
+        torch.cuda.set_per_process_memory_fraction(min(cap_gb / load["total_gb"], 1.0))
+        r.add("PASS", "this process is capped below the free GPU memory", {"cap_gb": round(cap_gb, 1),
+              "free_gb": load["free_gb"], "headroom_gb": a.headroom_gb})
     r.ok(not load.get("other_processes"), "GPU not shared during this check (timings and memory are biased if it is)",
          load, fail="WARN")
     model = ROOT / "configs" / a.model
@@ -666,6 +672,8 @@ def main() -> int:
     mm.add_argument("--bf16-tol", type=float, default=0.02, help="relative loss difference allowed at step 1")
     mm.add_argument("--resume-tol", type=float, default=0.02, help="relative step-loss difference allowed")
     mm.add_argument("--keep", action="store_true", help="keep the resume check's run directories")
+    mm.add_argument("--headroom-gb", type=float, default=3.0,
+                    help="GPU memory left free for other jobs on a shared card (-1: no cap)")
     mm.add_argument("--allow-non-cuda", action="store_true", help="run on MPS/CPU too (to test this script)")
     a = ap.parse_args()
     return {"env": stage_env, "digitizer": stage_digitizer, "train": stage_train,
