@@ -44,8 +44,9 @@ BASELINES_VERSION = "1.1"
 FEATURES = ("b1_entropy", "b1_gap", "b1_jump_mm", "b1_pad")
 B2_EPS = 1e-3
 B2_FAR_PX = 2.0
-LGBM_PARAMS = {"n_estimators": 400, "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 50,
-               "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 1.0, "random_state": 0,
+LGBM_ROUNDS = 400
+LGBM_PARAMS = {"objective": "regression", "learning_rate": 0.05, "num_leaves": 31, "min_data_in_leaf": 50,
+               "bagging_fraction": 0.8, "bagging_freq": 1, "feature_fraction": 1.0, "seed": 0,
                "deterministic": True, "force_row_wise": True, "verbose": -1}
 
 
@@ -209,12 +210,13 @@ def compute_features(labels_path: str | Path, cache: str | Path, out: str | Path
 
 
 def fit_baseline1(train: dict[str, np.ndarray], workers: int = 4) -> Any:
+    """LightGBM's own API (its scikit-learn wrapper would need scikit-learn). Deterministic for a
+    given thread count; the returned booster's predict() takes the FEATURES columns in order."""
     import lightgbm as lgb
 
     x = np.stack([train[f] for f in FEATURES], axis=1)
-    model = lgb.LGBMRegressor(**LGBM_PARAMS, n_jobs=workers)
-    model.fit(x, train["log_error"])
-    return model
+    data = lgb.Dataset(x, label=train["log_error"], feature_name=list(FEATURES), free_raw_data=True)
+    return lgb.train({**LGBM_PARAMS, "num_threads": workers}, data, num_boost_round=LGBM_ROUNDS)
 
 
 def run(labels_path: str | Path, cache: str | Path, out: str | Path, splits: tuple[str, ...] = ("val", "calib", "test"),
@@ -249,7 +251,7 @@ def run(labels_path: str | Path, cache: str | Path, out: str | Path, splits: tup
     if b1_problem:
         log.info(f"ERROR: baseline 1 is not written ({b1_problem})")
 
-    report: dict[str, Any] = {"baselines_version": BASELINES_VERSION, "lgbm": LGBM_PARAMS,
+    report: dict[str, Any] = {"baselines_version": BASELINES_VERSION, "lgbm": {**LGBM_PARAMS, "rounds": LGBM_ROUNDS},
                               "baseline1_problem": b1_problem, "splits": {}}
     for split in splits:
         m = split_col == split
