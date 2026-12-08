@@ -120,3 +120,76 @@ The Mac does 815 pages/hour. The two failures at 4 workers were not about the pa
 of memory. They would have been cached as page failures, so out of memory is now retried in the adapter
 and never final in the engine (ADR-038). **Chosen: 2 workers**: 3 % slower than 3, with memory headroom
 left for the other jobs on the card.
+
+### The pilot: 200 images digitized, labelled and sharded (`data/pilot`)
+
+`make digitize-all WORK=data/pilot DEVICE=cuda PLACEMENT=gpu WORKERS=2`: 200 images in 215 s,
+**3,356 pages/hour**, 5 failed (all `NO_LAYOUT`). `make labels shards`: 3,148 regions, 3,024 labelled,
+median error 0.055 mV, 27.9 % above 0.1 mV.
+
+**Shards were 30 times too slow, now fixed.** The first shard build took 718 s for 3,024 regions
+(4 regions/s with 8 workers; load average 81 on 24 cores). The exact area resize of renderer 1.1 used
+dense float64 matrix products, and on Linux every shard worker started an OpenBLAS pool of 24 threads.
+The resize now uses sparse products (each output pixel overlaps only 1–3 input pixels): the same exact
+integer sums, the golden renders unchanged, no BLAS threads. The same shards then took **24 s**
+(125 regions/s; one process renders 76 regions/s). The full dataset's ~220,000 regions: about 30 min.
+
+### Does the RTX digitizer behave like the Mac's? (`scripts/compare_device_classes.py`)
+
+The 182 pages digitized on both machines (Mac: MPS, `hybrid` by necessity; RTX: CUDA, `gpu`):
+
+| | Mac | RTX | Check |
+|---|---|---|---|
+| Failed pages | 3 (NO_LAYOUT) | 4 (NO_LAYOUT) | pass (≤ 2 apart) |
+| Median error, labelled regions | 0.0536 mV | 0.0535 mV | pass (ratio 0.998) |
+| 90th percentile | 0.191 mV | 0.191 mV | |
+| Share above 0.05 / 0.1 / 0.2 mV | 52.3 / 27.7 / 8.8 % | 52.3 / 27.7 / 8.8 % | pass |
+| Pages turned 180° | 11 | the same 11 | pass |
+| Paired over 2,752 regions labelled on both | | mean difference 0.0007 mV; 704 identical; 5 regions cross 0.1 mV | pass |
+
+The RTX is worse on 57 % of the regions that differ (statistically detectable, z = 6.6) but by a mean
+of 0.0007 mV: no systematic shift that matters. One page changed outcome: `D0_002809_07`, a photo of a
+screen at an angle. The Mac matched a non-standard layout (4 regions, all unlabelable); the RTX found
+no layout. It gives no labels either way.
+
+**Verdict: the `gpu` placement's outputs are as good as the validated Mac digitizer's.** It stays
+chosen.
+
+### Training on this machine
+
+`make preflight-train WORK=data/pilot` (shared GPU, eager mode): micro-batch 32 is fastest, 228
+regions/s, 12.5 GB; channels_last makes no difference here; micro-batch 64 does not fit beside the
+other jobs. The shard loader alone: **531 regions/s** with 10 workers.
+
+`torch.compile`, measured back to back on the same GPU: 339 against 273 regions/s (+24 %), 11.1
+against 12.5 GB. The overfit run with compile converged like the eager one; the resume check passes
+with compile. **Turned on in `configs/machine/cuda.yaml`.** The machine check then measured 354
+regions/s at micro-batch 32.
+
+**Overfit test** (`configs/overfit.yaml`, 64 fixed train regions, augmentation and dropout off,
+30 epochs): train loss 1.153 → **0.0001**, val Spearman (same 64) **0.9999**, 2.4 min. The model
+learns under CUDA and bf16.
+
+**Short real run** (`configs/model.yaml`, 2 epochs of 9,600 regions on the pilot shards,
+augmentation on, compile on): 306–392 regions/s after compilation, peak 12.5 GB. `nvidia-smi pmon`:
+our trainer used 54 % of the GPU's compute and the other job's trainer 39 %. The loader keeps up
+(531 regions/s against 392 needed).
+
+### Stage 2 result: **passed**
+
+| Hands on | Value |
+|---|---|
+| Digitizer placement | `gpu` (2.7× faster than `hybrid`; outputs match the Mac's) |
+| Digitizer processes | 2 workers |
+| Loader workers | 10 (531 regions/s); raise if the GPU becomes free (see below) |
+| Micro-batch | 32 × 2, `torch.compile` on |
+| Digitizer speed | 3,356 pages/h (pilot, 2 workers, shared GPU) |
+| Training speed | 350–390 regions/s (compiled, shared GPU, our share about 54 %) |
+| Loader speed | 531 regions/s (10 workers) |
+| Peak training memory | 12.5 GB (11.1 GB in the compiled step benchmark) |
+
+**Caveat for Stage 3.** Every speed above was measured beside another person's training job that took
+about 40 % of the GPU. On a free GPU, training should run up to about twice as fast; the loader
+(531 regions/s with 10 workers) would then be the limit, and its workers should be raised, which
+RAM (30 GB, shared) allows only within limits. The digitizer and training must not share the GPU:
+digitizer peak 13 GB + training 12.5 GB + the other jobs' 9.4 GB exceeds the card's 32 GB.
