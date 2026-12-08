@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+.cache/
 *.egg-info/
 
 # vendored digitizer: fetched at a pinned commit by scripts/fetch_digitizer.sh (ADR-002)

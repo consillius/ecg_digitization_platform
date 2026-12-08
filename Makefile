@@ -2,7 +2,7 @@ PY := .venv/bin/python
 
 .PHONY: setup vendor test test-fast lint check-plane-a golden fetch-sample validate-sample fetch-all \
         build-all index split digitize-all labels shards check-plane-b variant-sheets \
-        train train-ensemble bench-train check-plane-c1 lock preflight preflight-digitizer preflight-train
+        train train-ensemble bench-train check-plane-c1 lock preflight preflight-machine preflight-digitizer preflight-train
 RECORDS ?= 3
 
 # Exact versions, the same on both platforms (requirements/*.txt, made by `make lock` from the tested
@@ -117,6 +117,9 @@ check-plane-c1:     # verify the C1 guarantees on the runs in data/plane_c_real 
 # ---------------------------------------------------------------- preflight (docs/runbook-rtx5090.md)
 preflight:          # machine, packages, GPU, driver, digitizer, disk, weights, dataset -> data/preflight/env.json
 	$(PY) scripts/preflight.py env --work $(WORK) --dataset $(DATASET)
+
+preflight-machine:  # GPU stage 1: bf16 vs fp32 step, largest micro-batch, CUDA resume, offline weights -> data/preflight/machine.json
+	$(PY) scripts/preflight.py machine
 
 preflight-digitizer: # after index + split: time both placements, sweep workers -> data/preflight/digitizer.json
 	$(PY) scripts/preflight.py digitizer --index $(WORK)/index.parquet --splits $(WORK)/splits.json \
