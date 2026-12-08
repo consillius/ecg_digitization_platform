@@ -59,6 +59,17 @@ _ROOT = Path(__file__).resolve().parents[3]
 DIGITIZER_DIR = Path(os.environ.get("ECGQG_DIGITIZER_DIR", _ROOT / "vendor" / "open_ecg_digitizer"))
 WEIGHTS_DIR = Path(os.environ.get("ECGQG_DIGITIZER_WEIGHTS", _ROOT / "vendor" / "digitizer_weights"))
 
+# The adapter's own behaviour, recorded with every cache (B3) next to the digitizer commit, so a
+# cache made by an older adapter is never extended by a newer one.
+#   1.0  plane A
+#   1.1  an upside-down page is digitized again turned 180 degrees (ADR-032)
+ADAPTER_VERSION = "1.1"
+
+# Where the digitizer runs (ADR-033). "gpu": the whole pipeline on the device. "hybrid": the
+# pipeline (float64 geometry) on the CPU, only the two U-Nets on the device. "auto": hybrid on
+# MPS (no float64 there, ADR-008), gpu on CUDA, cpu on the CPU.
+PLACEMENTS = ("auto", "gpu", "hybrid")
+
 DEFAULT_TIMEOUT_S = 60.0
 DIGITIZER_SEED = 42                     # the digitizer's own default per-image seed
 MV_PER_MM = 0.1                         # LeadIdentifier default: 10 mm/mV
@@ -91,7 +102,7 @@ def _digitizer_config(device: str) -> dict[str, Any]:
             "config_path": str(d / "src/config/lead_layouts_george-moody-2024.yml"),
             "unet_config_path": str(d / "src/config/lead_name_unet.yml"),
             "unet_weight_path": str(WEIGHTS_DIR / "lead_name_unet_weights_07072025.pt"),
-            "KWARGS": {"debug": False, "device": device, "possibly_flipped": False,
+            "KWARGS": {"debug": False, "device": device, "possibly_flipped": True,
                        "target_num_samples": N_SAMPLES, "required_valid_samples": 2},
         },
     }
@@ -99,6 +110,26 @@ def _digitizer_config(device: str) -> dict[str, Any]:
 
 WRAPPER_KWARGS = {"resample_size": 3000, "rotate_on_resample": True, "enable_timing": False,
                   "apply_dewarping": False}
+
+
+def resolve_placement(device: str, placement: str = "auto") -> str:
+    kind = device.split(":")[0]
+    if placement not in PLACEMENTS:
+        raise ValueError(f"placement must be one of {PLACEMENTS}, not {placement!r}")
+    if kind == "cpu":
+        return "cpu"
+    if kind == "mps":
+        if placement == "gpu":
+            raise ValueError("placement 'gpu' is impossible on MPS: the digitizer's geometry needs float64 (ADR-008)")
+        return "hybrid"
+    return "gpu" if placement == "auto" else placement
+
+
+def device_class(device: str, placement: str = "auto") -> str:
+    """The numerics class of a digitizer run: one per cache (ADR-008, ADR-024). Geometry on the
+    CPU and geometry on the GPU give different floats, so CUDA has two classes."""
+    kind = device.split(":")[0]
+    return "cuda-hybrid" if kind == "cuda" and resolve_placement(device, placement) == "hybrid" else kind
 
 
 # ------------------------------------------------------------------ input image
@@ -188,15 +219,18 @@ class DigitizerAdapter:
     """Holds one loaded digitizer (weights loaded once per process)."""
 
     def __init__(self, device: str = "cpu", timeout_s: float | None = DEFAULT_TIMEOUT_S,
-                 verify: bool = True, gpu_lock: Any = None) -> None:
+                 verify: bool = True, gpu_lock: Any = None, placement: str = "auto") -> None:
         """gpu_lock: an optional lock or semaphore shared between processes (B3, ADR-024).
         Each U-Net call holds it, so K worker processes never run the U-Nets' memory peak at
         the same time while their CPU geometry still overlaps. Placement only."""
         if verify:
             self._verify_vendor()
         self.device = device
+        self.placement = resolve_placement(device, placement)
+        self.device_class = device_class(device, placement)
         self.timeout_s = timeout_s
         self.commit = DIGITIZER_COMMIT
+        self.last_info: dict[str, Any] = {}
         if str(DIGITIZER_DIR) not in sys.path:
             sys.path.insert(0, str(DIGITIZER_DIR))
         import torch
@@ -204,19 +238,19 @@ class DigitizerAdapter:
         from yacs.config import CfgNode
 
         self._torch = torch
-        # On Apple silicon the digitizer's geometry code needs float64, which MPS lacks, so the
-        # pipeline runs on CPU and only its two U-Nets run on MPS (ADR-008).
-        pipeline_device = "cpu" if device == "mps" else device
+        # Hybrid placement: the pipeline (float64 geometry) on the CPU, only the two U-Nets on the
+        # device. Forced on MPS, which lacks float64 (ADR-008); a choice on CUDA (ADR-033).
+        pipeline_device = "cpu" if self.placement == "hybrid" else device
         cfg = CfgNode(_digitizer_config(pipeline_device), new_allowed=True)
         with contextlib.redirect_stdout(io.StringIO()):
             self.wrapper = InferenceWrapper(config=cfg, device=pipeline_device, seed=DIGITIZER_SEED,
                                             **WRAPPER_KWARGS)
-        if device == "mps":
-            self.wrapper.segmentation_model = _DeviceShim(self.wrapper.segmentation_model, "mps")
-            self.wrapper.identifier.unet = _DeviceShim(self.wrapper.identifier.unet, "mps")
+        if self.placement == "hybrid":
+            self.wrapper.segmentation_model = _DeviceShim(self.wrapper.segmentation_model, device)
+            self.wrapper.identifier.unet = _DeviceShim(self.wrapper.identifier.unet, device)
         if gpu_lock is not None:
-            self.wrapper.segmentation_model = _Locked(self.wrapper.segmentation_model, gpu_lock)
-            self.wrapper.identifier.unet = _Locked(self.wrapper.identifier.unet, gpu_lock)
+            self.wrapper.segmentation_model = _Locked(self.wrapper.segmentation_model, gpu_lock, device)
+            self.wrapper.identifier.unet = _Locked(self.wrapper.identifier.unet, gpu_lock, device)
         self._trace = _Trace()
         self._install_hooks()
 
@@ -289,21 +323,21 @@ class DigitizerAdapter:
 
     # -- public --------------------------------------------------------------
     def digitize(self, image: InputImage) -> DigitizerResult | ImageFailure:
+        """One image -> one result. `last_info` then says how it went: the page orientation
+        used (0 or 180 degrees), the number of digitizer passes, and the seconds taken."""
         iid = image.image_id
         self._trace = _Trace()
+        self.last_info = {"orientation_deg": 0, "passes": 0}
         t_start = time.monotonic()
         try:
             with _deadline(self.timeout_s):
-                out = self._forward(image.rgb)
+                out = self._forward_upright(image.rgb)
         except _Timeout:
             return ImageFailure(image_id=iid, reason="TIMEOUT", message=f"digitizer exceeded {self.timeout_s:.0f} s")
         except Exception as exc:  # noqa: BLE001 - any digitizer exception is a per-image failure
             return ImageFailure(image_id=iid, reason="DIGITIZER_ERROR", message=f"{type(exc).__name__}: {exc}")
         finally:
-            if self.device == "mps":
-                # The MPS caching allocator otherwise grows to most of unified memory and the
-                # machine starts swapping (measured: 23 GB held after four pages).
-                self._torch.mps.empty_cache()
+            _release_cache(self._torch, self.device)
         if self.timeout_s and time.monotonic() - t_start > self.timeout_s:
             return ImageFailure(image_id=iid, reason="TIMEOUT", message=f"digitizer exceeded {self.timeout_s:.0f} s")
         try:
@@ -313,7 +347,30 @@ class DigitizerAdapter:
         except ContractError as exc:
             return ImageFailure(image_id=iid, reason="DIGITIZER_ERROR", message=f"result failed contract: {exc}")
 
+    def _forward_upright(self, rgb: np.ndarray) -> dict[str, Any]:
+        """ADR-032. The digitizer may match the layout upside down, but then only flips its signal
+        lines; the page geometry the renderer draws on would still be upside down. So a page
+        whose best match is flipped is digitized again turned 180 degrees, where it matches
+        upright and every field describes the straightened image exactly. A page that looks
+        flipped both ways is digitized as before ADR-032 (flip candidates off)."""
+        ident = self.wrapper.identifier
+        out = self._forward(rgb)
+        if not _flipped(out):
+            return out
+        self._trace = _Trace()
+        turned = self._forward(np.ascontiguousarray(rgb[::-1, ::-1]))
+        if not _flipped(turned):
+            self.last_info["orientation_deg"] = 180
+            return turned
+        self._trace = _Trace()
+        ident.possibly_flipped = False
+        try:
+            return self._forward(rgb)
+        finally:
+            ident.possibly_flipped = True
+
     def _forward(self, rgb: np.ndarray) -> dict[str, Any]:
+        self.last_info["passes"] = self.last_info.get("passes", 0) + 1
         torch = self._torch
         tensor = torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1))).unsqueeze(0)
         buf = io.StringIO()
@@ -440,6 +497,21 @@ class DigitizerAdapter:
         return result
 
 
+def _flipped(out: dict[str, Any]) -> bool:
+    return str(out.get("signal", {}).get("layout_is_flipped")) == "True"
+
+
+def _release_cache(torch: Any, device: str) -> None:
+    """Hand cached accelerator memory back. On MPS the caching allocator otherwise grows to most
+    of unified memory and the machine swaps (measured: 23 GB held after four pages). On CUDA,
+    K worker processes share one GPU, and each would keep its own U-Net peak cached (ADR-033)."""
+    kind = device.split(":")[0]
+    if kind == "mps":
+        torch.mps.empty_cache()
+    elif kind == "cuda":
+        torch.cuda.empty_cache()
+
+
 def _DeviceShim(model, device: str):  # type: ignore[no-untyped-def]
     """Run `model` on `device`, taking and returning CPU tensors. Placement only.
 
@@ -463,8 +535,9 @@ def _DeviceShim(model, device: str):  # type: ignore[no-untyped-def]
     return Shim().eval()
 
 
-def _Locked(model, lock):  # type: ignore[no-untyped-def]
-    """Hold `lock` for the duration of every forward call of `model`. Numerics unchanged."""
+def _Locked(model, lock, device: str = "cpu"):  # type: ignore[no-untyped-def]
+    """Hold `lock` for the duration of every forward call of `model`, and release the cached
+    accelerator memory before letting go, so the next process finds it free. Numerics unchanged."""
     import torch
 
     class Locked(torch.nn.Module):
@@ -474,7 +547,11 @@ def _Locked(model, lock):  # type: ignore[no-untyped-def]
 
         def forward(self, x):  # type: ignore[no-untyped-def]
             with lock:
-                return self.inner(x)
+                y = self.inner(x)
+                if device.split(":")[0] == "cuda":
+                    torch.cuda.synchronize()
+                _release_cache(torch, device)
+                return y
 
     return Locked().eval()
 
@@ -518,8 +595,9 @@ def _grid_origin(grid_prob: np.ndarray, ppx: float, ppy: float) -> tuple[float, 
 _ADAPTERS: dict[str, DigitizerAdapter] = {}
 
 
-def digitize(image: InputImage, device: str = "cpu") -> DigitizerResult | ImageFailure:
+def digitize(image: InputImage, device: str = "cpu", placement: str = "auto") -> DigitizerResult | ImageFailure:
     """`digitize(image, device) -> DigitizerResult | ImageFailure` (design contract A2)."""
-    if device not in _ADAPTERS:
-        _ADAPTERS[device] = DigitizerAdapter(device=device)
-    return _ADAPTERS[device].digitize(image)
+    key = f"{device}/{resolve_placement(device, placement)}"
+    if key not in _ADAPTERS:
+        _ADAPTERS[key] = DigitizerAdapter(device=device, placement=placement)
+    return _ADAPTERS[key].digitize(image)

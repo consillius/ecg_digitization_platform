@@ -48,7 +48,7 @@ from ecgqg.core import codec
 from ecgqg.core.renderer import RENDERER_VERSION
 
 from .config import TrainConfig, dump, load_train_config
-from .data import EpochSampler, EvalDataset, ShardSplit, TrainDataset
+from .data import EpochSampler, EvalDataset, ShardSplit, TrainDataset, loader_options
 from .device import DeviceProfile
 from .metrics import validation_metrics
 from .model import Inspector, inspector_loss, param_groups
@@ -166,12 +166,10 @@ class Trainer:
                                                                            o.final_lr_fraction))
         self.scaler = self.prof.grad_scaler()
         self.forward = self.prof.maybe_compile(self.model)
-        w = m.loader_workers
         # Each loader draws its worker base seed from its own generator, never from the global RNG:
         # the global RNG drives dropout only, so a resumed run continues the same dropout stream.
         # (Augmentation does not use worker seeds; it is keyed by (seed, epoch, position).)
-        common = {"num_workers": w, "pin_memory": m.pin_memory, "persistent_workers": w > 0,
-                  **({"prefetch_factor": m.prefetch_factor} if w > 0 else {})}
+        common = loader_options(m)
         self.sampler = EpochSampler(self.train_split.error_mv, cfg.model.sampling,
                                     self.steps_per_epoch * o.batch, self.seed)
         self.train_loader = DataLoader(TrainDataset(self.train_split, cfg.model.input, cfg.model.augment, self.seed),

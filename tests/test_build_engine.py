@@ -129,6 +129,42 @@ def test_device_class_mismatch_is_refused(tmp_path: Path) -> None:
                   force=True) == 0
 
 
+def test_a_cache_from_another_adapter_version_is_refused(tmp_path: Path) -> None:
+    """ADR-032: a cache digitized by the plane-A adapter (no flip retry) is never extended."""
+    idx, spl, _ = _setup(tmp_path, {"test": ["a", "b"]})
+    cache = tmp_path / "cache"
+    assert B3.run(str(idx), str(spl), str(cache), dataset=str(tmp_path / "db"), adapter=FAKE, limit=1) == 0
+    lines = (cache / B3.LEDGER).read_text().splitlines()
+    runs = [i for i, ln in enumerate(lines) if json.loads(ln)["kind"] == "run"]
+    old = json.loads(lines[runs[0]])
+    old.pop("adapter_version")                        # what a plane-B (adapter 1.0) ledger holds
+    lines[runs[0]] = json.dumps(old)
+    (cache / B3.LEDGER).write_text("\n".join(lines) + "\n")
+    assert B3.run(str(idx), str(spl), str(cache), dataset=str(tmp_path / "db"), adapter=FAKE) == 3
+
+
+def test_cuda_placements_are_separate_device_classes(tmp_path: Path) -> None:
+    from ecgqg.core.adapter import device_class, resolve_placement
+
+    assert [device_class(d, p) for d, p in [("cuda", "auto"), ("cuda:0", "gpu"), ("cuda", "hybrid"),
+                                            ("mps", "auto"), ("cpu", "hybrid")]] == \
+        ["cuda", "cuda", "cuda-hybrid", "mps", "cpu"]
+    assert resolve_placement("mps") == "hybrid" and resolve_placement("cuda") == "gpu"
+    with pytest.raises(ValueError, match="float64"):
+        resolve_placement("mps", "gpu")
+
+
+def test_page_orientation_is_recorded_in_the_ledger(tmp_path: Path) -> None:
+    idx, spl, ids = _setup(tmp_path, {"test": ["a", "b_upside"]})
+    cache = tmp_path / "cache"
+    assert B3.run(str(idx), str(spl), str(cache), dataset=str(tmp_path / "db"), adapter=FAKE) == 0
+    rows = {r["image_id"]: r for r in _ledger(cache) if r["kind"] == "image"}
+    assert rows[ids["b_upside"]]["orientation_deg"] == 180 and rows[ids["b_upside"]]["passes"] == 2
+    assert rows[ids["a"]]["orientation_deg"] == 0
+    run = [r for r in _ledger(cache) if r["kind"] == "run"][-1]
+    assert run["adapter_version"] and run["placement"] == "auto" and run["device_class"] == "cpu"
+
+
 def test_hard_kill_of_the_engine_loses_no_finished_work(tmp_path: Path) -> None:
     """SIGKILL the engine mid-run, restart it: finished images are never digitized again."""
     stems = [f"s{i:02d}" for i in range(24)]

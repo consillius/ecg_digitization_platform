@@ -401,7 +401,7 @@ Three limits apply:
 | ConvNeXt-Tiny 320 × 640 | CPU fp32 / bf16, micro-batch 8 | 0.64 / 0.09 | |
 
 - **Precision.** bf16 and fp16 are equally fast on MPS, and fp32 is half as fast and uses 60 % more memory. `mps.yaml` uses bf16, which needs no loss scaling; fp16 would turn on the scaler. On the CPU, bf16 autocast is 7× slower than fp32, so `cpu.yaml` uses fp32.
-- **The loader keeps up.** One worker decodes and augments about 200 regions/s, so 5 workers give about 1,000 regions/s, 50× what the GPU consumes. The real run matched the synthetic benchmark.
+- **The loader keeps up on the Mac.** One process decodes and augments about 150 regions/s; 5 workers sustain about 320 regions/s at 320 × 640 (measured over 20 s after a warm-up; see the readiness section), 15× what the GPU consumes. The real run matched the synthetic benchmark.
 - **The bottleneck is ConvNeXt on MPS**, not the code: ResNet-34 runs 4.8× faster on the same GPU. One 60k-region epoch of the Mac plan takes about 48 min (ADR-031).
 
 **Learning on the small real set (best epoch, val):** ρ 0.575, AUROC@0.1 mV 0.837. Localisation hit rate at 0.1 mV: 0.93; a randomly chosen slice of a bad val region is bad only 36 % of the time. The train loss kept falling (0.65 → 0.11) while val ρ peaked at epoch 1: with 16 training records the model overfits quickly. The best-ρ epoch also had the *largest* val loss (MAE 0.94 in log-error, against 0.44 at epoch 2). Its ranking is right but its absolute level is off. That is acceptable here, because selection is by ρ and calibration works on ranks (C3), but C2's raw log-error output should not be read as calibrated millivolts. The val split (2 records) is 71 % hard against 28 % in train, so the figures depend heavily on its composition.
@@ -434,4 +434,63 @@ for m in cpu_log1 mps_fp32_log1 mps_bf16_log1; do  # stop each after 10 steps
 make check-plane-c1                          # -> data/plane_c_real/c1_report.json (11/11)
 # a real ensemble member on the full shards:
 make train MODEL_CFG=configs/model_mac.yaml SEED=0     # or configs/model.yaml on the 5090
+```
+
+## Readiness for the RTX 5090 (2026-12-08)
+
+**Verdict.** On our side everything is ready for the build and training on the remote RTX 5090 (Linux). The blockers found in the readiness review are fixed, the upside-down-page decision (ADR-020) is implemented and verified on real pages, and what can only be measured on the 5090 is now one command per stage (`make preflight`, `preflight-digitizer`, `preflight-train`) with go/no-go criteria in `docs/runbook-rtx5090.md`. Nothing has been run on the remote machine.
+
+### What the review found, and what was done
+
+| Finding | Risk | Fix |
+|---|---|---|
+| Upside-down pages (ADR-020) undecided; the cache lock could not tell adapter behaviours apart | About 600 garbage pages in the full build, or a silently mixed cache after a later fix | 180° retry implemented (ADR-032); `ADAPTER_VERSION` 1.1 joins the cache lock; verified below |
+| `make setup` installed only `.[dev]` | `ecgqg train` fails on `import timm` on a fresh machine | Setup installs the full lock |
+| No version pins, no lock file | The 5090 resolves different numpy/OpenCV/timm/torch versions than those tested | `requirements/linux-cuda.txt` and `macos.txt`, identical versions; Linux adds PyTorch's CUDA 13.2 libraries (ADR-034) |
+| The digitizer had never run on CUDA; float64 geometry on a GeForce card; the fallback was hard-coded to MPS | Slow digitization with no switch except a code edit on GPU day 1 | `--placement gpu|hybrid` (`make digitize-all PLACEMENT=`), separate device classes (ADR-033) |
+| K digitizer workers on one GPU each keep their cached U-Net memory (about 17 GB peak on a large photo) | Out of memory on 32 GB with 2+ workers | Cached memory released after every U-Net call under the semaphore, and after every image (ADR-033) |
+| `fetch_digitizer.sh` needs `shasum` (perl) | Fails on minimal Linux images | Uses `sha256sum` when present |
+| The remote PC is shared (another Python job runs there), had 194 GB free on 2026-12-08, and has 30 GB of RAM | Another job on the GPU distorts timings or exhausts memory; with the 36 GB dataset archive kept, the build peaks at about 146 GB | Preflight warns about other GPU processes; the runbook deletes the archive after a verified extraction (about 110 GB in use) and forbids touching others' processes |
+| The shard loader sustains about 320 regions/s with 5 workers on the Mac | Possibly too slow for a 5090 that needs 500–900 regions/s | `preflight-train` measures it on the remote; `loader_workers` and the new `loader_threads` machine settings are the levers |
+| Unknowns only the 5090 can answer: sm_120 kernels, driver ≥ 580, float64 rate, digitizer and training throughput, best micro-batch, disk, network | A long job started on a wrong assumption (the Mac's throughput estimate missed by 3–6×, ADR-031) | `scripts/preflight.py`, three stages, each writing `data/preflight/<stage>.json` |
+
+### ADR-032 verified on real pages
+
+All 182 images of the plane-B sample were digitized again with adapter 1.1 (MPS, 1 worker, `data/plane_b_real/cache_v11`), labelled, and compared with the plane-B cache (adapter 1.0) by `scripts/adr032_check.py`.
+
+| Check | Result |
+|---|---|
+| Pages not turned are unchanged | **169 of 169** pages done in both are **bit-identical** (straightened JPEG, regions, all 13 signals). One page that matched upside down in both orientations (D0_009380_07, a monitor photo) fell back to the pre-ADR-032 matching and is among them |
+| Upside-down pages are found | 11 pages turned 180°: **8 of the 13 D1/06 phone photos**, the same 8 that plane B found rotated by eye, plus D0_002442_10 and two monitor photos |
+| Turned pages are digitized better | All 9 turned pages labelled both times have a lower median region error. For example D0_002442_10: 0.258 → 0.041 mV; D1_000029_07: 0.137 → 0.031 mV; D1_000121_06: 0.304 → 0.123 mV |
+| Garbage no longer becomes a label | D1_000339_06 (median r = 0.04 against the truth before, ADR-020) now matches a non-standard layout, so its 16 regions are unlabelled and the gate will flag them, rather than labelled as 0.14 mV errors |
+| Failures unchanged | The same 3 images fail with `NO_LAYOUT` (monitor photos), before and after |
+| Effect on the label set | 2,752 labelled regions (16 fewer); share above 0.1 mV 30.6 % → **27.7 %**; median 0.057 → 0.054 mV |
+| Cost | A turned page takes two passes: median 17.6 s against about 8.7 s for an upright photo (MPS). Upright pages are not slower (test images, 1 worker: 1.93 s against 2.04 s before). The slowest page of any kind took 30.7 s, half the 60 s timeout |
+| An old cache cannot be extended | `digitize-all` on the plane-B cache: `REFUSED … {'adapter_version': (None, '1.1')}` |
+
+### Preflight tested on the Mac
+
+- `preflight env --allow-non-linux`: 16 pass, 6 warn (not Linux, no CUDA, LightGBM's OpenMP runtime missing, dataset is a sample, uncommitted code, RAM), 0 fail. Packages match `requirements/macos.txt` (85 pins).
+- A fresh `make setup`-style environment (`uv pip sync requirements/macos.txt` + editable install) imports everything and runs `ecgqg train --help`.
+- `preflight train` on MPS (`c1_check.yaml`): step rates as in the C1 section (21 regions/s at 320 × 640, micro-batch 8; channels_last makes no difference). The loader measurement first reported 55 regions/s because it timed worker start-up. With a 15–30 s warm-up, 5 workers sustain **about 320 regions/s** at 320 × 640 (716 in a 2 s burst from pre-filled queues), 15× what the Mac GPU consumes. One process alone does about 150 regions/s, so the workers scale sub-linearly. For the 5090 (500–900 regions/s needed) this is the item to watch: `preflight-train` measures it with `cuda.yaml`'s 10 workers. The new machine setting `loader_threads` (OpenCV threads per worker) and `loader_workers` are the levers.
+- `preflight digitizer` uses the same engine and adapter calls that `digitize-all` and the 182-image run above use; its CUDA placements can only run on the 5090.
+
+### Still open (not blocking the build or member 0)
+
+- ADR-031 (the Mac training plan) does not affect the 5090.
+- LightGBM needs `libomp` on this Mac (`brew install libomp`) before E1/C3 run here.
+- τ is reviewed at the Stage 1 exit, on the full error distribution, as planned.
+- The scorer (C2), calibrator (C3), baselines (E1) and the rest are separate work. If the 5090 is available only for a limited time, C2 must exist before it is released.
+
+### Reproduce
+
+```bash
+make test
+.venv/bin/ecgqg digitize-all --index data/plane_b_real/index.parquet --splits data/plane_b_real/splits.json \
+    --cache data/plane_b_real/cache_v11 --workers 1 --device mps
+.venv/bin/ecgqg labels --cache data/plane_b_real/cache_v11 --index data/plane_b_real/index.parquet \
+    --splits data/plane_b_real/splits.json --out data/plane_b_real/labels_v11.parquet
+.venv/bin/python scripts/adr032_check.py --work data/plane_b_real     # -> adr032_report.json
+.venv/bin/python scripts/preflight.py env --allow-non-linux
 ```

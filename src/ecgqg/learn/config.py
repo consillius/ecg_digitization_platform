@@ -146,6 +146,7 @@ class MachineConfig(_Strict):
     cudnn_benchmark: bool = False
     fused_optimizer: bool = False
     loader_workers: int = 4
+    loader_threads: int | None = None                   # OpenCV threads per loader worker; None: OpenCV default
     prefetch_factor: int = 2
     pin_memory: bool = False
     verify_shards: bool = True                          # hash every shard file at start

@@ -10,6 +10,7 @@ tf32: true
 cudnn_benchmark: true
 fused_optimizer: true
 loader_workers: 10
+loader_threads: null     # OpenCV threads per worker (null: default); tune with make preflight-train
 prefetch_factor: 4
 pin_memory: true
 verify_shards: true

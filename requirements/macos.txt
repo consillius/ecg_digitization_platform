@@ -1,0 +1,407 @@
+absl-py==2.5.1
+    # via
+    #   -c .lock-constraints.txt
+    #   tensorboard
+aiohappyeyeballs==2.7.1
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp
+aiohttp==3.14.5
+    # via
+    #   -c .lock-constraints.txt
+    #   wfdb
+aiosignal==1.4.0
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp
+annotated-types==0.8.0
+    # via
+    #   -c .lock-constraints.txt
+    #   pydantic
+anyio==4.16.0
+    # via
+    #   -c .lock-constraints.txt
+    #   httpx2
+attrs==26.1.0
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp
+boto3==1.44.19
+    # via
+    #   -c .lock-constraints.txt
+    #   physionet
+botocore==1.44.19
+    # via
+    #   -c .lock-constraints.txt
+    #   boto3
+    #   s3transfer
+certifi==2026.11.20
+    # via
+    #   -c .lock-constraints.txt
+    #   requests
+cffi==2.1.1
+    # via
+    #   -c .lock-constraints.txt
+    #   soundfile
+charset-normalizer==3.5.3
+    # via
+    #   -c .lock-constraints.txt
+    #   requests
+click==8.5.1
+    # via
+    #   -c .lock-constraints.txt
+    #   huggingface-hub
+contourpy==1.4.0
+    # via
+    #   -c .lock-constraints.txt
+    #   matplotlib
+cycler==0.12.1
+    # via
+    #   -c .lock-constraints.txt
+    #   matplotlib
+et-xmlfile==2.0.0
+    # via
+    #   -c .lock-constraints.txt
+    #   openpyxl
+filelock==4.3.3
+    # via
+    #   -c .lock-constraints.txt
+    #   huggingface-hub
+    #   torch
+fonttools==4.69.1
+    # via
+    #   -c .lock-constraints.txt
+    #   matplotlib
+frozenlist==1.8.0
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp
+    #   aiosignal
+fsspec==2026.9.0
+    # via
+    #   -c .lock-constraints.txt
+    #   huggingface-hub
+    #   physionet
+    #   torch
+    #   wfdb
+grpcio==1.86.0
+    # via
+    #   -c .lock-constraints.txt
+    #   tensorboard
+h11==0.16.0
+    # via
+    #   -c .lock-constraints.txt
+    #   httpcore2
+hf-xet==1.8.0
+    # via
+    #   -c .lock-constraints.txt
+    #   huggingface-hub
+httpcore2==2.18.1
+    # via
+    #   -c .lock-constraints.txt
+    #   httpx2
+httpx2==2.18.1
+    # via
+    #   -c .lock-constraints.txt
+    #   huggingface-hub
+huggingface-hub==2.6.0
+    # via
+    #   -c .lock-constraints.txt
+    #   timm
+idna==3.21
+    # via
+    #   -c .lock-constraints.txt
+    #   anyio
+    #   httpx2
+    #   requests
+    #   yarl
+imageio==2.38.2
+    # via
+    #   -c .lock-constraints.txt
+    #   scikit-image
+iniconfig==2.3.1
+    # via
+    #   -c .lock-constraints.txt
+    #   pytest
+jinja2==3.1.6
+    # via
+    #   -c .lock-constraints.txt
+    #   torch
+jmespath==1.1.0
+    # via
+    #   -c .lock-constraints.txt
+    #   boto3
+    #   botocore
+kiwisolver==1.5.1
+    # via
+    #   -c .lock-constraints.txt
+    #   matplotlib
+lazy-loader==0.6
+    # via
+    #   -c .lock-constraints.txt
+    #   scikit-image
+lightgbm==4.7.0
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+markdown==3.11.4
+    # via
+    #   -c .lock-constraints.txt
+    #   tensorboard
+markupsafe==3.0.4
+    # via
+    #   -c .lock-constraints.txt
+    #   jinja2
+    #   werkzeug
+matplotlib==3.11.2
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+    #   wfdb
+mpmath==1.3.0
+    # via
+    #   -c .lock-constraints.txt
+    #   sympy
+multidict==7.2.1
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp
+    #   yarl
+narwhals==2.30.0
+    # via
+    #   -c .lock-constraints.txt
+    #   lightgbm
+networkx==3.7
+    # via
+    #   -c .lock-constraints.txt
+    #   scikit-image
+    #   torch
+numpy==2.5.5
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+    #   contourpy
+    #   imageio
+    #   lightgbm
+    #   matplotlib
+    #   opencv-python-headless
+    #   pandas
+    #   physionet
+    #   scikit-image
+    #   scipy
+    #   soundfile
+    #   tensorboard
+    #   tifffile
+    #   torchvision
+    #   wfdb
+opencv-python-headless==5.1.0.95
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+openpyxl==3.1.5
+    # via
+    #   -c .lock-constraints.txt
+    #   physionet
+packaging==26.4
+    # via
+    #   -c .lock-constraints.txt
+    #   huggingface-hub
+    #   lazy-loader
+    #   matplotlib
+    #   pytest
+    #   scikit-image
+    #   tensorboard
+pandas==3.1.2
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+    #   physionet
+    #   wfdb
+physionet==0.11.0
+    # via
+    #   -c .lock-constraints.txt
+    #   wfdb
+pillow==13.0.0
+    # via
+    #   -c .lock-constraints.txt
+    #   imageio
+    #   matplotlib
+    #   scikit-image
+    #   tensorboard
+    #   torchvision
+pluggy==1.7.0
+    # via
+    #   -c .lock-constraints.txt
+    #   pytest
+propcache==0.5.4
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp
+    #   yarl
+protobuf==7.36.2
+    # via
+    #   -c .lock-constraints.txt
+    #   tensorboard
+pyarrow==26.0.1
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+pycparser==3.12
+    # via
+    #   -c .lock-constraints.txt
+    #   cffi
+pydantic==2.14.4
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+pydantic-core==2.50.5
+    # via
+    #   -c .lock-constraints.txt
+    #   pydantic
+pygments==2.21.0
+    # via
+    #   -c .lock-constraints.txt
+    #   pytest
+pyparsing==3.3.3
+    # via
+    #   -c .lock-constraints.txt
+    #   matplotlib
+pytest==9.2.0
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+python-dateutil==2.9.0.post0
+    # via
+    #   -c .lock-constraints.txt
+    #   botocore
+    #   matplotlib
+    #   pandas
+pyyaml==6.0.4
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+    #   huggingface-hub
+    #   timm
+    #   yacs
+requests==2.34.2
+    # via
+    #   -c .lock-constraints.txt
+    #   physionet
+    #   wfdb
+ruff==0.17.6
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+s3transfer==0.19.3
+    # via
+    #   -c .lock-constraints.txt
+    #   boto3
+safetensors==0.8.0
+    # via
+    #   -c .lock-constraints.txt
+    #   timm
+scikit-image==0.26.0
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+scipy==1.18.1
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+    #   lightgbm
+    #   scikit-image
+    #   wfdb
+setuptools==84.2.1
+    # via
+    #   -c .lock-constraints.txt
+    #   tensorboard
+    #   torch
+six==1.17.0
+    # via
+    #   -c .lock-constraints.txt
+    #   python-dateutil
+soundfile==0.14.0
+    # via
+    #   -c .lock-constraints.txt
+    #   wfdb
+sympy==1.14.0
+    # via
+    #   -c .lock-constraints.txt
+    #   torch
+tensorboard==2.22.0
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+tensorboard-data-server==0.7.2
+    # via
+    #   -c .lock-constraints.txt
+    #   tensorboard
+tifffile==2026.11.26
+    # via
+    #   -c .lock-constraints.txt
+    #   scikit-image
+timm==1.0.31
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+torch==2.15.0
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+    #   timm
+    #   torchvision
+torchvision==0.29.2
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+    #   timm
+tqdm==4.70.1
+    # via
+    #   -c .lock-constraints.txt
+    #   huggingface-hub
+    #   physionet
+truststore==0.10.5
+    # via
+    #   -c .lock-constraints.txt
+    #   httpcore2
+    #   httpx2
+typing-extensions==4.16.0
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp
+    #   aiosignal
+    #   anyio
+    #   grpcio
+    #   httpx2
+    #   huggingface-hub
+    #   pydantic
+    #   pydantic-core
+    #   soundfile
+    #   torch
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   -c .lock-constraints.txt
+    #   pydantic
+urllib3==2.8.0
+    # via
+    #   -c .lock-constraints.txt
+    #   botocore
+    #   physionet
+    #   requests
+werkzeug==3.1.9
+    # via
+    #   -c .lock-constraints.txt
+    #   tensorboard
+wfdb==6.1.0
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+yacs==0.1.8
+    # via
+    #   -c .lock-constraints.txt
+    #   ecgqg (pyproject.toml)
+yarl==1.25.1
+    # via
+    #   -c .lock-constraints.txt
+    #   aiohttp

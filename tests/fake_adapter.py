@@ -5,6 +5,7 @@
     *crash*  kills its own process (a segfault-like death)
     *fail*   returns ImageFailure(NO_GRID)
     *slow*   takes 0.4 s, then succeeds
+    *upside* succeeds after a second pass turned 180 degrees (reported in last_info, ADR-032)
     other    returns the hand-built fixture result with this image's id
 
 Every call is appended to $FAKE_ADAPTER_LOG (one image id per line) so tests can count work.
@@ -30,9 +31,12 @@ class FakeAdapter:
             _RESULT = make_result(0)[0]
         self.lock = gpu_lock
         self.delay = float(os.environ.get("FAKE_ADAPTER_DELAY", "0"))
+        self.last_info: dict = {}
 
     def digitize(self, image):  # type: ignore[no-untyped-def]
         name = Path(image.source_path).stem
+        self.last_info = {"orientation_deg": 180, "passes": 2} if "upside" in name else \
+            {"orientation_deg": 0, "passes": 1}
         log = os.environ.get("FAKE_ADAPTER_LOG")
         if log:
             with open(log, "a") as fh:

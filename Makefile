@@ -2,13 +2,26 @@ PY := .venv/bin/python
 
 .PHONY: setup vendor test test-fast lint check-plane-a golden fetch-sample validate-sample fetch-all \
         build-all index split digitize-all labels shards check-plane-b variant-sheets \
-        train train-ensemble bench-train check-plane-c1
+        train train-ensemble bench-train check-plane-c1 lock preflight preflight-digitizer preflight-train
 RECORDS ?= 3
+
+# Exact versions, the same on both platforms (requirements/*.txt, made by `make lock` from the tested
+# Mac environment). Linux x86_64 gets PyTorch's CUDA 13 build from PyPI (RTX 5090: driver >= 580).
+LOCK := $(if $(filter Linux,$(shell uname -s)),requirements/linux-cuda.txt,requirements/macos.txt)
 
 setup:
 	uv venv --python 3.12 .venv
-	uv pip install --python $(PY) -e ".[dev]"
+	uv pip sync --python $(PY) $(LOCK)
+	uv pip install --python $(PY) --no-deps -e .
 	./scripts/fetch_digitizer.sh
+
+lock:               # regenerate both locks after a dependency change, pinned to this environment's versions
+	uv pip freeze --python $(PY) | grep -v -e '^-e' -e '^ecgqg' > .lock-constraints.txt
+	uv pip compile pyproject.toml --extra learn --extra dev --python-version 3.12 --no-header \
+		--python-platform x86_64-manylinux_2_28 -c .lock-constraints.txt -o requirements/linux-cuda.txt
+	MACOSX_DEPLOYMENT_TARGET=15.0 uv pip compile pyproject.toml --extra learn --extra dev --python-version 3.12 \
+		--no-header --python-platform aarch64-apple-darwin -c .lock-constraints.txt -o requirements/macos.txt
+	rm .lock-constraints.txt
 
 vendor:
 	./scripts/fetch_digitizer.sh
@@ -44,6 +57,8 @@ fetch-all:          # the whole dataset (35.5 GB archive, resumable, then extrac
 DATASET ?= data/ecg-image-database
 WORK    ?= data/build
 DEVICE  ?= mps
+# PLACEMENT (cuda only): gpu | hybrid, as `make preflight-digitizer` recommends (ADR-033)
+PLACEMENT ?= auto
 WORKERS ?= 2
 JOBS    ?= 8
 ECGQG   := $(PY) -m ecgqg.cli
@@ -58,7 +73,7 @@ split:
 
 digitize-all:
 	$(ECGQG) digitize-all --index $(WORK)/index.parquet --splits $(WORK)/splits.json --cache $(WORK)/cache \
-		--workers $(WORKERS) --device $(DEVICE)
+		--workers $(WORKERS) --device $(DEVICE) --placement $(PLACEMENT)
 
 labels:
 	$(ECGQG) labels --cache $(WORK)/cache --index $(WORK)/index.parquet --splits $(WORK)/splits.json \
@@ -98,3 +113,14 @@ bench-train:        # Stage 0: training regions/s per precision and input size o
 
 check-plane-c1:     # verify the C1 guarantees on the runs in data/plane_c_real (see results.md)
 	$(PY) scripts/plane_c1_check.py --dir data/plane_c_real
+
+# ---------------------------------------------------------------- preflight (docs/runbook-rtx5090.md)
+preflight:          # machine, packages, GPU, driver, digitizer, disk, weights, dataset -> data/preflight/env.json
+	$(PY) scripts/preflight.py env --work $(WORK) --dataset $(DATASET)
+
+preflight-digitizer: # after index + split: time both placements, sweep workers -> data/preflight/digitizer.json
+	$(PY) scripts/preflight.py digitizer --index $(WORK)/index.parquet --splits $(WORK)/splits.json \
+		--device $(if $(filter mps,$(DEVICE)),mps,cuda)
+
+preflight-train:    # training step per micro-batch (+ the loader once shards exist) -> data/preflight/train.json
+	$(PY) scripts/preflight.py train $(if $(wildcard $(WORK)/shards/train/manifest.json),--shards $(WORK)/shards,)

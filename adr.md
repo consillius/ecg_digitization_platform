@@ -243,7 +243,7 @@ All of these except `px_per_mm` are listed under `derived_fields`.
 
 ### ADR-020. Upside-down and rotated pages are not handled by plane A today
 
-**Status:** proposed. To be decided before B3 runs on the full dataset.
+**Status:** decided: option (b), implemented by ADR-032 (2026-12-08).
 
 **Context.** The real-data check (results.md) found two orientation cases:
 - D1_000339_06 is an upside-down photo. The digitizer runs with `possibly_flipped: false`, the upstream default in all three of its configs, and the adapter rejects a layout that matches only when flipped (ADR-010 geometry assumes an upright page). So the page is digitized as if upright and returns a valid-looking result whose signals are inverted, time-reversed and assigned to the wrong leads: median r = 0.04 against the truth. Nothing is flagged as failed.
@@ -415,3 +415,54 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - (c) Keep ConvNeXt but shrink the plan further (for example 40k-region epochs, or 2 members).
 
 **Recommendation.** Decide after the full-size shards exist. Train one ConvNeXt member and one ResNet-34 member with the same config otherwise, compare validation ρ, and choose. For the RTX 5090, the plan's 300 regions/s minimum must be measured with `scripts/c1_bench.py --machine configs/machine/cuda.yaml` on GPU day 1, because the Mac estimate missed by this much.
+
+## Readiness for the RTX 5090 (2026-12-08)
+
+### ADR-032. An upside-down page is digitized again turned 180°
+
+**Status:** accepted (option (b) of ADR-020 was chosen).
+
+**Context.** Plane B found that 8 of 13 D1/06 phone photos were upside down. The adapter ran the digitizer with `possibly_flipped: false`, so these pages were matched as if upright. That gave valid-looking results whose signals were wrong (D1_000339_06: median r = 0.04 against the truth). Turning the flip check on is not enough: the digitizer then only flips its extracted signal lines (`_canonicalize_lines`), so the straightened image, regions and baselines that the renderer draws on would still be upside down.
+
+**Decision.**
+- The digitizer runs with `possibly_flipped: true`. If its best layout match is upright, the result is used as before. The flip option only adds candidate matches, so an upright winner gives exactly the earlier result.
+- If the best match is upside down, the adapter turns the input image 180° and runs the digitizer again. If that pass matches upright, its result is used, and every field describes the turned page's straightened image exactly.
+- If the turned page also matches upside down, the orientation is ambiguous. The adapter then runs the original page with flip candidates off, which is the behaviour before ADR-032.
+- One timeout covers all passes. `DigitizerAdapter.last_info` reports `orientation_deg` (0 or 180) and `passes`, and B3 writes both into each image's ledger line. The result contract is unchanged.
+- `ADAPTER_VERSION = "1.1"` is recorded with every B3 run and joins the digitizer commit and the device class in the cache lock. A cache made by adapter 1.0, such as the Mac's plane-B cache, is refused rather than extended.
+
+**Consequences.** Measured on the 182 plane-B images (results.md): 169 of 169 pages not turned are bit-identical to before. 11 pages were turned, including exactly the 8 rotated D1/06 photos, and each turned page that has labels has a lower error. The share of regions above 0.1 mV fell from 30.6 % to 27.7 %. A turned page costs a second pass, about +9 s per page on the Mac.
+
+### ADR-033. Digitizer placement on CUDA is a setting, and accelerator memory is released between workers
+
+**Status:** accepted. The placement value is chosen on the 5090 by `make preflight-digitizer`.
+
+**Context.** On MPS the adapter runs the digitizer's pipeline on the CPU and only its two U-Nets on the GPU, because MPS has no float64 (ADR-008). On CUDA it ran the whole pipeline on the GPU, which had never been measured. The geometry is float64, and GeForce cards run float64 at 1/64 of the float32 rate. If that turned out slow, switching to the Mac's arrangement meant editing code on GPU day 1. Separately, B3 runs K worker processes on one GPU. Each keeps PyTorch's cached memory after its U-Net calls, and the lead-name U-Net needed about 17 GB of activations on a large photo (ADR-008). Two workers could therefore exhaust 32 GB, even with the `--gpu-slots` semaphore.
+
+**Decision.**
+- `DigitizerAdapter(placement=...)` and `ecgqg digitize-all --placement auto|gpu|hybrid` (`make digitize-all PLACEMENT=...`):
+  - `gpu` runs the whole pipeline on the device;
+  - `hybrid` runs the pipeline on the CPU and only the U-Nets on the device;
+  - `auto` means hybrid on MPS (forced) and gpu on CUDA; `gpu` on MPS is refused.
+- Geometry on the CPU and on the GPU gives different floats, so they are different device classes: `cuda` and `cuda-hybrid`. One cache holds one device class (ADR-024), and a cache cannot be extended with the other placement.
+- After every U-Net call made under the GPU semaphore, the worker synchronises and releases cached CUDA memory before releasing the semaphore. After every image, the adapter releases cached memory on CUDA as well as on MPS.
+- `make preflight-digitizer` times both placements on real pages, compares their outputs and failures, sweeps 1–4 workers with the real engine, and recommends the faster placement and worker count.
+
+**Consequences.** On GPU day 1 the choice is a Make variable, made from a measurement. Releasing the cache costs some allocator work per call; it is part of the measured rate.
+
+### ADR-034. Exact package versions on both machines, and a measured preflight before long jobs
+
+**Status:** accepted.
+
+**Context.** `pyproject.toml` gave lower bounds only, and there was no lock file, so a fresh install on the 5090 would have pulled whatever versions were newest, not the ones tested on the Mac. `make setup` installed only the `dev` extra, so `ecgqg train` would have failed on `import timm`. Several facts can only be checked on the 5090 itself: whether the PyTorch build has kernels for sm_120, the driver version, the speed of float64, digitizer and training throughput, disk and network.
+
+**Decision.**
+- `requirements/linux-cuda.txt` (x86_64) and `requirements/macos.txt` pin every package to the version installed in the tested Mac environment (`make lock`). The two files agree on every package they share. Linux adds only PyTorch's CUDA 13.2 runtime libraries and triton (torch 2.15.0, the PyPI wheel, needs driver ≥ 580). `make setup` runs `uv pip sync` on the lock for the current OS, installs the project without dependencies, and fetches the digitizer.
+- `scripts/fetch_digitizer.sh` uses `sha256sum` when it exists (`shasum` needs perl, which minimal Linux images lack).
+- `scripts/preflight.py` has three stages, each writing `data/preflight/<stage>.json` and exiting 1 on any FAIL:
+  - `env`: OS and architecture, Python, SIGALRM, cores and RAM, installed versions against the lock, imports, CUDA, sm_120 in the build's architecture list, the driver, a bf16 convolution forward and backward, the float32 and float64 matmul rates, the digitizer commit and weights, every model config with `cuda.yaml`, free disk, pretrained weights, the Kaggle token, dataset completeness, and a clean commit;
+  - `digitizer`: the placements and the worker sweep (ADR-033);
+  - `train`: the training step at micro-batches 16, 32 and 64 with and without channels_last, against the plan's 300 regions/s, plus the shard loader's rate.
+- `docs/runbook-rtx5090.md` is the order of work on the remote machine, with go/no-go criteria and the files to send back.
+
+**Consequences.** The code and versions tested on the Mac are the code and versions that run on the 5090. LightGBM needs the system OpenMP runtime (`libomp` on macOS, `libgomp1` on Linux). It is missing on this Mac today, so the preflight warns about it; it is needed only for E1 and C3.

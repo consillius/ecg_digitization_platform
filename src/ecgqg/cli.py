@@ -27,7 +27,8 @@ def _digitize_one(args: argparse.Namespace) -> int:
     if not hasattr(img, "rgb"):
         print(json.dumps(img.model_dump()))
         return 1
-    res = DigitizerAdapter(device=args.device).digitize(img)
+    adapter = DigitizerAdapter(device=args.device, placement=args.placement)
+    res = adapter.digitize(img)
     if not hasattr(res, "regions"):
         if args.out:
             save_image_failure(res, f"{args.out}/failure.json")
@@ -39,7 +40,7 @@ def _digitize_one(args: argparse.Namespace) -> int:
     print(json.dumps({"image_id": res.image_id, "layout_id": res.layout_id, "regions": len(res.regions),
                       "px_per_mm": res.px_per_mm, "mm_per_s": round(res.mm_per_s, 3),
                       "mm_per_mv": round(res.mm_per_mv, 3), "lead_inputs": len(inputs),
-                      "derived_fields": res.derived_fields}))
+                      "derived_fields": res.derived_fields, **adapter.last_info}))
     return 0
 
 
@@ -89,7 +90,7 @@ def _digitize_all(a: argparse.Namespace) -> int:
     from ecgqg.build import engine
 
     return engine.run(a.index, a.splits, a.cache, a.workers, a.device, a.dataset, a.timeout, a.grace, a.gpu_slots,
-                      a.only, a.max_train_images, a.limit, a.retry_failed, a.force, a.adapter)
+                      a.only, a.max_train_images, a.limit, a.retry_failed, a.force, a.adapter, a.placement)
 
 
 def _labels(a: argparse.Namespace) -> int:
@@ -135,6 +136,9 @@ def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--cache", required=True)
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--device", default="cpu", help="cpu, mps or cuda")
+    p.add_argument("--placement", default="auto", choices=["auto", "gpu", "hybrid"],
+                   help="gpu: whole digitizer on the device; hybrid: U-Nets on the device, geometry on the CPU; "
+                        "auto: hybrid on mps, gpu on cuda (ADR-033)")
     p.add_argument("--dataset", help="dataset root (default: the one recorded by ecgqg index)")
     p.add_argument("--timeout", type=float, default=60.0, help="adapter timeout per image, seconds")
     p.add_argument("--grace", type=float, default=30.0, help="supervisor hard kill after timeout + grace")
@@ -180,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("digitize-one", help="diagnostic: run the adapter and renderer on one image")
     d.add_argument("image")
     d.add_argument("--device", default="cpu")
+    d.add_argument("--placement", default="auto", choices=["auto", "gpu", "hybrid"])
     d.add_argument("--out", help="write the digitizer result (cache format) to this directory")
     f = sub.add_parser("fetch-dataset", help="download ECG-Image-Database from Kaggle (runs before B1)")
     f.add_argument("mode", choices=["list", "probe", "sample", "all"])

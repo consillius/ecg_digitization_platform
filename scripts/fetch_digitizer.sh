@@ -32,18 +32,24 @@ if [ -n "$(git -C "$SRC_DIR" status --porcelain)" ]; then
 fi
 echo "digitizer source: $COMMIT (clean)"
 
+# sha256 of a file: shasum on macOS, sha256sum on Linux (shasum needs perl, absent on minimal images)
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
 mkdir -p "$W_DIR"
 for entry in "${WEIGHTS[@]}"; do
   read -r name sha size <<<"$entry"
   dest="$W_DIR/$name"
-  if [ -f "$dest" ] && [ "$(shasum -a 256 "$dest" | cut -d' ' -f1)" = "$sha" ]; then
+  if [ -f "$dest" ] && [ "$(sha256_of "$dest")" = "$sha" ]; then
     echo "weights ok: $name"
     continue
   fi
   # The pointer in the pinned tree must name the same object we expect.
   grep -q "oid sha256:$sha" "$SRC_DIR/weights/$name" || { echo "pointer mismatch for $name" >&2; exit 1; }
   curl -fsSL -o "$dest.part" "https://media.githubusercontent.com/media/Ahus-AIM/Open-ECG-Digitizer/$COMMIT/weights/$name"
-  got="$(shasum -a 256 "$dest.part" | cut -d' ' -f1)"
+  got="$(sha256_of "$dest.part")"
   [ "$got" = "$sha" ] || { echo "sha256 mismatch for $name: $got" >&2; rm -f "$dest.part"; exit 1; }
   [ "$(wc -c <"$dest.part" | tr -d ' ')" = "$size" ] || { echo "size mismatch for $name" >&2; exit 1; }
   mv "$dest.part" "$dest"

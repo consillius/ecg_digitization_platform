@@ -193,6 +193,7 @@ def _worker_main(wid: int, spec: str, kwargs: dict[str, Any], conn: Connection, 
                                message=f"image bytes changed since indexing (now {img.image_id})")
         else:
             res = adapter.digitize(img)
+        info = dict(getattr(adapter, "last_info", None) or {}) if hasattr(img, "rgb") else {}
         try:
             status = write_result(cache_p, image_id, res)
         except Exception as exc:  # noqa: BLE001 - a disk problem is systemic: stop the run
@@ -200,7 +201,7 @@ def _worker_main(wid: int, spec: str, kwargs: dict[str, Any], conn: Connection, 
             return
         reason = getattr(res, "reason", None)
         message = getattr(res, "message", None)
-        conn.send(("done", wid, image_id, status, reason, message, time.monotonic() - t))
+        conn.send(("done", wid, image_id, status, reason, message, time.monotonic() - t, info))
 
 
 # ------------------------------------------------------------------ supervisor
@@ -265,11 +266,11 @@ class Engine:
         self.workers.pop(w.wid, None)
 
     def _record(self, job: Job, status: str, reason: str | None, message: str | None, seconds: float,
-                w: _Worker | None, by: str = "worker") -> None:
+                w: _Worker | None, by: str = "worker", info: dict[str, Any] | None = None) -> None:
         rec = {"kind": "image", "run": self.run_id, "image_id": job.image_id, "split": job.split,
                "record_id": job.record_id, "status": status, "reason": reason, "message": message,
                "seconds": round(seconds, 3), "worker": w.wid if w else None, "pid": w.pid if w else None, "by": by,
-               "t": time.time()}
+               "t": time.time(), **(info or {})}
         self.ledger.append(rec)
         self.stats[f"{job.split}:{status}"] += 1
         self.stats[status] += 1
@@ -390,11 +391,11 @@ class Engine:
             self.log.info(f"FATAL: {msg[3]}")
             w.job = None
         elif kind == "done":
-            _, _, image_id, status, reason, message, seconds = msg
+            _, _, image_id, status, reason, message, seconds, info = msg
             job = w.job
             if job is None or job.image_id != image_id:
                 return
-            self._record(job, status, reason, message, seconds, w)
+            self._record(job, status, reason, message, seconds, w, info=info)
             w.job = None
 
     def _progress(self, total: int, pending: int, elapsed: float, final: bool = False) -> None:
@@ -411,14 +412,10 @@ class Engine:
 
 
 # ------------------------------------------------------------------ entry point
-def device_class(device: str) -> str:
-    return device.split(":")[0]
-
-
 def run(index: str, splits: str, cache: str, workers: int = 1, device: str = "cpu", dataset: str | None = None,
         timeout_s: float = 60.0, grace_s: float = 30.0, gpu_slots: int | None = None, only: str | None = None,
         max_train_images: int | None = None, limit: int | None = None, retry_failed: bool = False,
-        force: bool = False, adapter: str = DEFAULT_ADAPTER) -> int:
+        force: bool = False, adapter: str = DEFAULT_ADAPTER, placement: str = "auto") -> int:
     log = ServiceLog("digitize-all")
     cache_p = Path(cache)
     cache_p.mkdir(parents=True, exist_ok=True)
@@ -430,17 +427,17 @@ def run(index: str, splits: str, cache: str, workers: int = 1, device: str = "cp
     jobs = plan_jobs(rows, split.records, root, wanted, max_train_images)
 
     ledger = Ledger(cache_p / LEDGER)
-    from ecgqg.core.adapter import DIGITIZER_COMMIT
+    from ecgqg.core.adapter import ADAPTER_VERSION, DIGITIZER_COMMIT, device_class
 
-    dclass = device_class(device)
+    dclass = device_class(device, placement)
+    identity = (("digitizer_commit", DIGITIZER_COMMIT), ("adapter_version", ADAPTER_VERSION), ("device_class", dclass))
     for prev in ledger.runs:
         if prev.get("adapter") != adapter:
             continue
-        clash = {k: (prev.get(k), v) for k, v in (("digitizer_commit", DIGITIZER_COMMIT), ("device_class", dclass))
-                 if prev.get(k) != v}
+        clash = {k: (prev.get(k), v) for k, v in identity if prev.get(k) != v}
         if clash and not force:
-            log.info(f"REFUSED: the cache at {cache} was made with {clash} (ADR-008: one device class and one "
-                     f"digitizer per cache). Use another --cache, or --force.")
+            log.info(f"REFUSED: the cache at {cache} was made with {clash} (ADR-008, ADR-032: one device class, "
+                     f"one digitizer and one adapter version per cache). Use another --cache, or --force.")
             ledger.close()
             return 3
 
@@ -471,9 +468,10 @@ def run(index: str, splits: str, cache: str, workers: int = 1, device: str = "cp
     if limit is not None:
         todo = todo[:limit]
 
-    slots = gpu_slots if gpu_slots is not None else (1 if dclass in ("mps", "cuda") and workers > 1 else 0)
+    slots = gpu_slots if gpu_slots is not None else (1 if dclass != "cpu" and workers > 1 else 0)
     ledger.append({"kind": "run", "run_id": run_id, "t": time.time(), "adapter": adapter,
-                   "digitizer_commit": DIGITIZER_COMMIT, "device_class": dclass, "device": device,
+                   "digitizer_commit": DIGITIZER_COMMIT, "adapter_version": ADAPTER_VERSION,
+                   "device_class": dclass, "placement": placement, "device": device,
                    "workers": workers, "gpu_slots": slots, "timeout_s": timeout_s, "split_hash": split.hash,
                    "index_sha256": sha256_file(index), "code_commit": current_code_commit(), "only": list(wanted),
                    "jobs_planned": len(jobs), "jobs_todo": len(todo), "skipped": dict(skipped)})
@@ -482,7 +480,8 @@ def run(index: str, splits: str, cache: str, workers: int = 1, device: str = "cp
     if not todo:
         ledger.close()
         return 0
-    eng = Engine(EngineConfig(cache_p, workers, device, timeout_s, grace_s, slots, adapter), ledger, log, run_id)
+    eng = Engine(EngineConfig(cache_p, workers, device, timeout_s, grace_s, slots, adapter,
+                              {"placement": placement}), ledger, log, run_id)
     stats = eng.run(todo)
     ledger.close()
     log.event("done", echo=f"run {run_id}: {dict(stats)}", stats=dict(stats), restarts=eng.restarts, fatal=eng.fatal)

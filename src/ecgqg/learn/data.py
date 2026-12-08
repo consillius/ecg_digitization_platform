@@ -27,9 +27,27 @@ from ecgqg.contracts import Provenance, ShardManifest, load_shard_manifest
 from ecgqg.core import codec
 from ecgqg.core.renderer import RENDERER_VERSION
 
-from .config import AugmentSection, InputSection, SamplingSection
+from .config import AugmentSection, InputSection, MachineConfig, SamplingSection
 
 RGB_FILL, OVERLAY_FILL = 255, 0          # translation fill: white paper, empty overlay
+
+
+# ------------------------------------------------------------------ loader settings (machine config)
+def init_worker(threads: int | None, _worker_id: int) -> None:
+    """Loader worker start-up: OpenCV's thread count, if the machine config sets one. With many
+    workers, OpenCV's default (one thread per core in every worker) can oversubscribe the CPU."""
+    if threads is not None:
+        cv2.setNumThreads(threads)
+
+
+def loader_options(m: MachineConfig, persistent: bool = True) -> dict[str, Any]:
+    """DataLoader keyword arguments from the machine config: the same for training and benchmarks."""
+    from functools import partial
+
+    w = m.loader_workers
+    return {"num_workers": w, "pin_memory": m.pin_memory, "persistent_workers": persistent and w > 0,
+            **({"prefetch_factor": m.prefetch_factor, "worker_init_fn": partial(init_worker, m.loader_threads)}
+               if w > 0 else {})}
 
 
 # ------------------------------------------------------------------ the model's input

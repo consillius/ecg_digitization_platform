@@ -91,6 +91,17 @@ class DeviceProfile:
         elif self.device.type == "mps":
             torch.mps.empty_cache()
 
+    def release_memory(self) -> None:
+        """Return cached accelerator memory now, whatever empty_cache_after_eval says (benchmarks)."""
+        if self.device.type == "cuda":
+            torch.cuda.empty_cache()
+        elif self.device.type == "mps":
+            torch.mps.empty_cache()
+
+    def reset_peak_memory(self) -> None:
+        if self.device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(self.device)
+
     def peak_memory_gb(self) -> float | None:
         if self.device.type == "cuda":
             return torch.cuda.max_memory_allocated(self.device) / 1e9

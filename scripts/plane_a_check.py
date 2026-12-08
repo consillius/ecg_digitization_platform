@@ -89,6 +89,7 @@ def dataset_jobs(root: Path) -> list[tuple[str, Path, dict | None, str]]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--device", default="mps")
+    ap.add_argument("--placement", default="auto", choices=["auto", "gpu", "hybrid"])
     ap.add_argument("--out", default=str(ROOT / "data" / "plane_a_check"))
     ap.add_argument("--dataset", help="run on the downloaded ECG-Image-Database records under this root")
     args = ap.parse_args()
@@ -97,7 +98,7 @@ def main() -> None:
 
     jobs: list[tuple[str, Path, dict | None, str]] = []
     if args.dataset:
-        run(dataset_jobs(Path(args.dataset)), args.device, out, real=True)
+        run(dataset_jobs(Path(args.dataset)), args.device, out, real=True, placement=args.placement)
         return
     for i, rec in enumerate(RECORDS):
         variant = "scan" if i % 2 == 0 else "photo"
@@ -113,12 +114,12 @@ def main() -> None:
     for name in REAL:
         jobs.append((f"real_{name}", ROOT / "vendor/open_ecg_digitizer/test/test_data/data/ecg_data" / f"{name}.png",
                      None, "real_scan"))
-    run(jobs, args.device, out, real=False)
+    run(jobs, args.device, out, real=False, placement=args.placement)
 
 
-def run(jobs: list, device: str, out: Path, real: bool) -> None:
+def run(jobs: list, device: str, out: Path, real: bool, placement: str = "auto") -> None:
     t = time.time()
-    adapter = DigitizerAdapter(device=device)
+    adapter = DigitizerAdapter(device=device, placement=placement)
     load_s = time.time() - t
     pages = []
     for name, path, truth, variant in jobs:
