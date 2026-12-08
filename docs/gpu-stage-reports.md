@@ -230,3 +230,23 @@ about 125 regions/s with 8 CPU workers; training 350 regions/s (compiled, micro-
 **Tonight (session 1, deadline 08:45):** digitize all → labels → shards → plane-B check → train member
 0. Estimated 6.6 h. Meanwhile the E1 baselines, which Stage 4's check and Stage 5's go/no-go need, are
 built and tested on the Mac (CPU only).
+
+### E1 baselines, built during session 1 (ADR-039)
+
+`ecgqg baselines` writes both baselines per split in the prediction format. It was tested on the Mac
+(LightGBM's test is skipped there: no libomp) and on this machine (6 of 6 tests pass). Its first
+numbers come from the pilot (`data/pilot/baselines`, 1,584 train regions; few records per split, so
+these are a first look, not the bar):
+
+| Split (regions) | Baseline 1 Spearman | Baseline 1 AUROC@0.1 | Baseline 2 Spearman | Baseline 2 AUROC@0.1 |
+|---|---|---|---|---|
+| val (320) | 0.49 | 0.74 | 0.05 | 0.49 |
+| calib (912) | 0.69 | 0.80 | −0.14 | 0.47 |
+| test (208) | 0.54 | 0.78 | −0.36 | 0.40 |
+
+Baseline 1, the LightGBM model on digitizer internals, is a real bar. Its strongest inputs are the
+largest trace jump (Spearman 0.54 with log-error on train) and the trace-probability entropy (0.42).
+Baseline 2, render-and-compare, carries no signal on these pages: a redrawn trace usually sits on the
+printed ink even when the label error is large. The full build's baselines run automatically on the
+remote once the session's shards are done (tmux `ecg_e1`, log `logs/sessions/e1_baselines_build.log`,
+output `data/build/baselines`). The Stage 5 go/no-go compares member 0 against these.
