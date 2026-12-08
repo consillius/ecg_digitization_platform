@@ -31,10 +31,15 @@ steps in order. Each step says what must be true before you go on, and what to s
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh     # if uv is missing
 git clone https://github.com/consillius/ecg_digitization_platform.git && cd ecg_digitization_platform
+source scripts/remote_env.sh   # every shell: caches stay inside the checkout; git works in a shared folder
 make setup          # exact versions from requirements/linux-cuda.txt, then the digitizer at its pinned commit
 # put the Kaggle token in .env
 make preflight      # -> data/preflight/env.json
+make preflight-machine   # GPU stage 1: bf16 vs fp32, largest micro-batch, CUDA resume, offline weights
 ```
+
+On a shared GPU, `preflight-machine` and `preflight-train` cap their own memory at what is free minus
+3 GB (`--headroom-gb`), so a probe can never push someone else's job out of memory.
 
 **Go on when** `make preflight` reports **0 FAIL**. Expected WARNs at this point: the dataset
 is not downloaded yet; on a dirty checkout, the code is not a clean commit. If `import lightgbm`
@@ -61,6 +66,17 @@ make index split WORK=data/build
 ```
 
 **Go on when** both commands exit 0. `data/build/index_report.json` shows `unaccounted_files: []`.
+
+## 3b. Pilot slice (GPU stage 2)
+
+```bash
+.venv/bin/python scripts/pilot_slice.py --work data/build --out data/pilot   # the Mac's 182 images + 18 others
+```
+
+After step 4, digitize, label and shard `WORK=data/pilot` with the recommended placement, then compare
+with the Mac by digests (`scripts/compare_device_classes.py`), run `make preflight-train
+WORK=data/pilot` for the loader rate, and the overfit check (`make train MODEL_CFG=configs/overfit.yaml
+WORK=data/pilot`). See `docs/gpu-stage-reports.md`.
 
 ## 4. Digitizer preflight (GPU, about 15–30 min)
 
