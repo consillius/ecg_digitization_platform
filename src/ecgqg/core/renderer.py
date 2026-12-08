@@ -75,34 +75,44 @@ def _padded_crop(img: np.ndarray, box: tuple[int, int, int, int], fill: float | 
 
 
 @functools.lru_cache(maxsize=64)
-def _area_weights(n_in: int, n_out: int) -> np.ndarray:
+def _area_weights(n_in: int, n_out: int):  # type: ignore[no-untyped-def]
     """(n_out, n_in) integer overlaps between output and input pixels, in units where input
     pixel j spans [j * n_out, (j + 1) * n_out] and output pixel i spans [i * n_in, (i + 1) * n_in].
-    Each row sums to n_in. Stored as float64 (exact: every entry is <= max(n_in, n_out))."""
-    i = np.arange(n_out, dtype=np.int64)[:, None]
-    j = np.arange(n_in, dtype=np.int64)[None, :]
-    w = np.minimum((i + 1) * n_in, (j + 1) * n_out) - np.maximum(i * n_in, j * n_out)
-    out = np.clip(w, 0, None).astype(np.float64)
-    out.setflags(write=False)
-    return out
+    Each row sums to n_in and has only the 1-3 input pixels it overlaps: a sparse matrix (CSR),
+    float64 entries, exact (every entry is <= max(n_in, n_out))."""
+    import scipy.sparse as sp
+
+    i = np.arange(n_out, dtype=np.int64)
+    j0 = (i * n_in) // n_out                                   # first input pixel overlapped
+    j1 = np.minimum(((i + 1) * n_in - 1) // n_out, n_in - 1)   # last input pixel overlapped
+    rows, cols = [], []
+    for k in range(int((j1 - j0).max()) + 1):
+        m = j0 + k <= j1
+        rows.append(i[m])
+        cols.append(j0[m] + k)
+    r, c = np.concatenate(rows), np.concatenate(cols)
+    w = np.minimum((r + 1) * n_in, (c + 1) * n_out) - np.maximum(r * n_in, c * n_out)
+    keep = w > 0
+    return sp.csr_matrix((w[keep].astype(np.float64), (r[keep], c[keep])), shape=(n_out, n_in))
 
 
 def _area_resize(img: np.ndarray, out_w: int, out_h: int, vmax: int) -> np.ndarray:
     """Area-average resize of an integer image with values in [0, vmax] to uint8 in [0, 255],
-    rounding half up. Exact on every platform: the weighted sums are integers below 2**53,
-    which float64 BLAS adds exactly in any order (with or without FMA), and the final
-    rounding is integer division."""
+    rounding half up. Exact on every platform: every product and partial sum is an integer below
+    2**53, which float64 represents exactly whatever the order of addition, and the final
+    rounding is integer division. Sparse products: no BLAS, so no thread pool per process."""
     h, w = img.shape[:2]
     if h * w * vmax >= 2 ** 52:
         raise ValueError(f"crop {w} x {h} too large for an exact area resize")
     wy, wx = _area_weights(h, out_h), _area_weights(w, out_w)
-    planes = [img] if img.ndim == 2 else [img[..., c] for c in range(img.shape[2])]
-    out = []
-    for p in planes:
-        s = (wy @ p.astype(np.float64) @ wx.T).astype(np.int64)     # = sum of value x overlap, exact
-        d = h * w * vmax                                              # out = round(255 * s / d)
-        out.append(((510 * s + d) // (2 * d)).astype(np.uint8))
-    return out[0] if img.ndim == 2 else np.stack(out, axis=-1)
+    c = 1 if img.ndim == 2 else img.shape[2]
+    a = img.reshape(h, w * c).astype(np.float64)
+    rows = np.asarray(wy @ a).reshape(out_h, w, c)                       # (out_h, w, c)
+    cols = wx @ rows.transpose(1, 0, 2).reshape(w, out_h * c)            # (out_w, out_h * c)
+    s = np.asarray(cols).reshape(out_w, out_h, c).transpose(1, 0, 2).astype(np.int64)
+    d = h * w * vmax                                                     # out = round(255 * s / d)
+    out = ((510 * s + d) // (2 * d)).astype(np.uint8)
+    return out[..., 0] if img.ndim == 2 else out
 
 
 def _to_fixed(v: np.ndarray) -> np.ndarray:
