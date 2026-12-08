@@ -418,9 +418,25 @@ def _gpu_load() -> dict[str, Any]:
     return out
 
 
+def _golden_inputs(n: int, spec: Any) -> Any:
+    """n real model inputs: the renders of the golden pages in tests/golden (repeated if needed)."""
+    import numpy as np
+
+    from ecgqg.contracts import load_digitizer_result
+    from ecgqg.core.renderer import render_all
+    from ecgqg.learn.data import model_input
+
+    xs = [model_input(li.tensor, spec) for p in sorted((ROOT / "tests" / "golden" / "pages").glob("*"))
+          for li in render_all(load_digitizer_result(p))]
+    return np.stack([xs[i % len(xs)] for i in range(n)])
+
+
 def _bf16_vs_fp32(model_cfg: Path, machine_cfg: Path, micro: int, steps: int) -> dict[str, list[float]]:
     """The same training steps (same initial weights, same batch) in fp32 and in bf16 autocast.
-    TF32 is off in both, so the difference measured is bf16's alone."""
+    TF32 is off in both, so the difference measured is bf16's alone. Dropout and drop-path are
+    switched off: CUDA draws different dropout masks for bf16 and fp32 tensors (3 % loss
+    difference on the RTX from the masks alone). The batch is real lead inputs (the golden
+    pages' renders) through the configured (pretrained) backbone, as in training."""
     import torch
 
     from ecgqg.learn.bench import _config
@@ -433,12 +449,14 @@ def _bf16_vs_fp32(model_cfg: Path, machine_cfg: Path, micro: int, steps: int) ->
         cfg = _config(model_cfg, machine_cfg, {}, {"amp_dtype": amp, "micro_batch": micro, "tf32": False})
         prof = DeviceProfile.from_config(cfg.machine)
         torch.manual_seed(0)
-        model = Inspector(cfg.model, pretrained=False).to(prof.device, memory_format=prof.memory_format).train()
+        model = Inspector(cfg.model).to(prof.device, memory_format=prof.memory_format).train()
+        for mod in model.modules():
+            if "Dropout" in type(mod).__name__ or "DropPath" in type(mod).__name__:
+                mod.eval()
         o = cfg.model.optim
         opt = torch.optim.AdamW(param_groups(model, o.lr_backbone, o.lr_heads, o.weight_decay, False))
         gen.manual_seed(0)
-        x = torch.randint(0, 256, (micro, len(cfg.model.input.channels), *cfg.model.input.size), dtype=torch.uint8,
-                          generator=gen)
+        x = torch.from_numpy(_golden_inputs(micro, cfg.model.input))
         y, ym = torch.randn(micro, generator=gen), torch.randn(micro, cfg.model.model.map_len, generator=gen)
         x = prof.to_device(x).contiguous(memory_format=prof.memory_format)
         y, ym = prof.to_device(y), prof.to_device(ym)
@@ -571,7 +589,7 @@ def stage_machine(a: argparse.Namespace) -> int:
         r.data["bf16_vs_fp32"] = {**ls, "rel_diff": rel}
         finite = all(map(lambda v: v == v and abs(v) != float("inf"), ls["fp32"] + ls["bf16"]))
         r.ok(finite and rel[0] <= a.bf16_tol, f"bf16 training step loss within {a.bf16_tol:.0%} of fp32 (same "
-             f"weights, same batch, {a.bf16_micro} x 384 x 768)", {"fp32": round(ls["fp32"][0], 5),
+             f"weights, same real batch, {a.bf16_micro} x 384 x 768, dropout off)", {"fp32": round(ls["fp32"][0], 5),
              "bf16": round(ls["bf16"][0], 5), "rel_diff_step1": round(rel[0], 5),
              "rel_diff_max_over_steps": round(max(rel), 5)})
     except Exception as exc:  # noqa: BLE001
@@ -666,10 +684,11 @@ def main() -> int:
     mm = sub.add_parser("machine", help="GPU stage 1: bf16 vs fp32, largest micro-batch, resume, offline weights")
     mm.add_argument("--model", default="model.yaml")
     mm.add_argument("--machine", default="cuda.yaml")
-    mm.add_argument("--micro", default="8,16,24,32,40,48,64", help="micro-batch ladder, ascending")
+    mm.add_argument("--micro", default="8,16,32,64",
+                    help="micro-batch ladder, ascending (each must divide the effective batch 64)")
     mm.add_argument("--bf16-micro", type=int, default=8)
     mm.add_argument("--bf16-steps", type=int, default=5)
-    mm.add_argument("--bf16-tol", type=float, default=0.02, help="relative loss difference allowed at step 1")
+    mm.add_argument("--bf16-tol", type=float, default=0.01, help="relative loss difference allowed at step 1")
     mm.add_argument("--resume-tol", type=float, default=0.02, help="relative step-loss difference allowed")
     mm.add_argument("--keep", action="store_true", help="keep the resume check's run directories")
     mm.add_argument("--headroom-gb", type=float, default=3.0,
