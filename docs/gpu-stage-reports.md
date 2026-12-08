@@ -193,3 +193,40 @@ about 40 % of the GPU. On a free GPU, training should run up to about twice as f
 (531 regions/s with 10 workers) would then be the limit, and its workers should be raised, which
 RAM (30 GB, shared) allows only within limits. The digitizer and training must not share the GPU:
 digitizer peak 13 GB + training 12.5 GB + the other jobs' 9.4 GB exceeds the card's 32 GB.
+
+## Stage 3: Time plan (2026-12-09, 00:20)
+
+**Budget (the user's decision).** About 8 hours tonight, until 09:00, then further sessions during the
+week. Every job must therefore be resumable and stop cleanly at a set time, and the work is spread over
+sessions instead of done at once. `scripts/gpu_session.sh --until HH:MM` runs the steps in order, each
+resuming where it stopped; at the deadline the running step is asked to stop (the digitizer finishes
+its pages in progress; the trainer finishes its step and writes `last.pt`, then exits 5) and the next
+session continues. Tested on the pilot: stop at the deadline, then resumed and finished.
+
+**Measured rates used** (shared GPU, so conservative): digitizer 3,356 pages/h with 2 workers; shards
+about 125 regions/s with 8 CPU workers; training 350 regions/s (compiled, micro-batch 32 × 2).
+
+| Job | Size | Estimate |
+|---|---|---|
+| Digitize test, calib, val (must be complete) | 5,100 pages | 1.5 h |
+| Digitize train | 8,670 pages (all; the minimum is 5,000) | 2.6 h |
+| Labels, shards, plane-B check (CPU) | about 220,000 regions | about 45 min |
+| One ensemble member | 12 epochs × 150,000 regions | about 1.6 h (config cap 3 h) |
+| Remaining 4 members | | about 6.4 h |
+| 2 ablations (6 epochs each) | | about 1.6 h |
+| **Total** | | **about 14 h**, in several sessions |
+
+**Decisions.**
+
+| Setting | Decision | Why |
+|---|---|---|
+| Train pages digitized | all 8,670 | only 2.6 h; nothing to gain by cutting |
+| Epoch size | 150,000 regions (unchanged) | about 1.1 passes over the ~139,000 train regions per epoch |
+| Input resolution | 384 × 768 (unchanged) | the measured rate exceeds the plan's 300 regions/s |
+| Ensemble members | 5, trained one per session as time allows; member 0 tonight | the budget comes in sessions |
+| Ablations | both, after the members (image-only first) | 1.6 h; the first thing cut if time runs short |
+| Digitizer and training on the GPU at once | never: one after the other | 13 GB + 12.5 GB + the other jobs' 9.4 GB exceeds 32 GB |
+
+**Tonight (session 1, deadline 08:45):** digitize all → labels → shards → plane-B check → train member
+0. Estimated 6.6 h. Meanwhile the E1 baselines, which Stage 4's check and Stage 5's go/no-go need, are
+built and tested on the Mac (CPU only).
