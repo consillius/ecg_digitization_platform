@@ -14,7 +14,7 @@ import sys
 
 PLANNED = {
     "score": "C2", "calibrate": "C3", "bundle": "C4",
-    "run": "D1", "baselines": "E1", "evaluate": "E2",
+    "run": "D1", "evaluate": "E2",
 }
 
 
@@ -111,8 +111,14 @@ def _train(a: argparse.Namespace) -> int:
     return train.run(a.config, a.seed, a.out, a.machine, a.shards)
 
 
+def _baselines(a: argparse.Namespace) -> int:
+    from ecgqg.eval import baselines
+
+    return baselines.run(a.labels, a.cache, a.out, tuple(a.splits.split(",")), a.workers, a.force)
+
+
 BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards,
-         "train": _train}
+         "train": _train, "baselines": _baselines}
 
 
 def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
@@ -178,6 +184,16 @@ def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--shards", help="shard root (default: data.shards in the model config)")
 
 
+def _eval_parsers(sub) -> None:  # type: ignore[no-untyped-def]
+    p = sub.add_parser("baselines", help="E1: both baselines' scores in the prediction format")
+    p.add_argument("--labels", required=True)
+    p.add_argument("--cache", required=True)
+    p.add_argument("--out", required=True, help="predictions directory")
+    p.add_argument("--splits", default="val,calib,test", help="comma-separated splits to score")
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--force", action="store_true", help="recompute the features even if up to date")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ecgqg")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -194,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--per-file", action="store_true", help="all mode: per-file downloads instead of the archive")
     f.add_argument("--refresh", action="store_true", help="re-list the files even if an index is stored")
     _build_parsers(sub)
+    _eval_parsers(sub)
     for name, sid in PLANNED.items():
         sub.add_parser(name, help=f"service {sid} (not built yet)")
     args = ap.parse_args(argv)
@@ -203,7 +220,8 @@ def main(argv: list[str] | None = None) -> int:
         return _fetch_dataset(args)
     if args.cmd in BUILD:
         return BUILD[args.cmd](args)
-    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B and C1 only).", file=sys.stderr)
+    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B, C1, E1 only).",
+          file=sys.stderr)
     return 2
 
 

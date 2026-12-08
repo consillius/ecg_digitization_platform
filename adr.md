@@ -515,3 +515,18 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - The failure reasons of the contract are unchanged.
 
 **Consequences.** Contention changes how long a build takes, not what it contains. The worker count stays a speed setting: on the shared card the build uses 2 workers (2,508 pages/h, 3 % below 3 workers' 2,594) to keep memory headroom for the other jobs.
+
+### ADR-039. The E1 baselines, as built
+
+**Status:** accepted (GPU stage 4, 2026-12-09).
+
+**Context.** Design section 6.11 specifies two baselines that the learned inspector must beat (GPU stage 5's go/no-go): baseline 1, a LightGBM regressor on digitizer internals, and baseline 2, render-and-compare with no learning. Both are needed in the prediction format so the evaluator treats them like the model. Two details of the specification met the data in a form it did not foresee, and both were found on the Mac sample (`data/plane_b_real`) and judged on its train split only.
+
+**Decision.**
+- `ecgqg baselines` (`src/ecgqg/eval/baselines.py`) renders every labelled region once with the renderer (the same lead input the model sees) and stores its features in `<out>/baseline_features.parquet`, reused while the label table, the renderer and the module's own source hash are unchanged. It writes `<split>_baseline1.parquet` and `<split>_baseline2.parquet` (PredictionRow: sigma 0, no error map, `members = [u]`) and `baselines_report.json` (Spearman and AUROC at 0.05/0.1/0.2 mV, with the trainer's metric functions).
+- Baseline 1 features: mean binary entropy of the trace probability along the redrawn trace, gap share, largest column-to-column jump in mm, pad fraction. The adapter has no grid-fit residual, so that optional feature is absent. LightGBM settings are fixed and deterministic (400 trees, learning rate 0.05, 31 leaves, at least 50 samples a leaf, seed 0), fitted on the train split's labelled regions.
+- **Gap, relative.** The trace-probability channel is area-averaged down to input resolution, so a sharp 1-pixel trace arrives at 0.1–0.4. With the fixed 0.5 threshold, 90 % of columns were "gaps" in every region. A column is now a gap when its strongest probability within 1 mm of the trace is below half the region's median column strength. That gives a median gap of 0.003, and Spearman with log-error on train is 0.14.
+- **Ink for baseline 2.** Each lead-input crop also shows the neighbouring leads (it adds 50 % of the box height above and below), and photographed or photocopied grids are dark, not red. Ink is therefore the dark, non-reddish pixels of the crop that are not on a long straight run (a third of the crop's width or height, searched over dark and red pixels together, because the lines cross). The digitizer's own grid fit is deliberately not used, because baseline 2 judges the digitizer. Ink only counts within 3 mm of the redrawn trace's vertical extent in each column. The 3 mm was fixed in advance, not picked for the best score.
+- Without LightGBM (macOS needs `brew install libomp`), baseline 2 is still written, the report records the problem, and the command exits 1.
+
+**Consequences.** On the Mac sample (1,696 train regions), Spearman with log-error was 0.47 for jump, 0.39 for entropy, 0.14 for gap and −0.07 for pad. Baseline 2 is near zero (−0.10 to 0.04 over band widths of 1.5, 3 and 6 mm, and either term alone). On these pages most label error does not show as a redrawn trace off its ink: a trace can sit on the printed ink and still be wrong in calibration, timing or lead. Baseline 2 is kept as specified. It is the bar for "the model sees more than the overlay", not a strong competitor. The numbers that count are the full build's (GPU stage 4 report).
