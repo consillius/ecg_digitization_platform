@@ -413,6 +413,7 @@ def _gpu_load() -> dict[str, Any]:
         out["other_processes"] = subprocess.check_output(
             ["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader"],
             text=True).strip().splitlines()
+        out["other_processes"] = [p for p in out["other_processes"] if p.split(",")[0].strip() != str(os.getpid())]
     except Exception as exc:  # noqa: BLE001
         out["error"] = f"{type(exc).__name__}: {exc}"
     return out

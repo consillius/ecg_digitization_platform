@@ -35,3 +35,40 @@ between macOS and Linux that the Mac could not show.
 | `test_the_data_stream_does_not_depend_on_the_number_of_workers`: "lead-input decode failed" in a loader worker | Linux forks DataLoader workers; they inherited the parent's open shard files and shared one file position | Per-process descriptors and `os.pread` (ADR-036); the test now also runs with `fork` on Linux |
 
 Fixed in commit `480dd68`. On the Mac: 161 passed.
+
+After the fixes, `make test` on the machine: **135 passed, 10 skipped, 0 failed** (the skips need PTB-XL
+records, which are not in git). The golden renders were regenerated on the Mac and pass unchanged on
+x86, so the renderer is byte-identical across the two machines.
+
+### Machine check (`make preflight-machine`, `data/preflight/machine.json`)
+
+Our process was capped at 18.9 GB (free memory 21.9 GB minus 3 GB left for the other jobs).
+
+| Check (stage document) | Result |
+|---|---|
+| PyTorch recognises the RTX 5090 and has sm_120 kernels | pass (torch 2.15.0+cu132, arch list up to sm_120) |
+| bf16 training step loss close to fp32 (same weights, same real batch of golden lead inputs, 8 × 384 × 768, TF32 off, dropout off) | step 1: fp32 0.56093, bf16 0.56091, **relative difference 0.005 %**; over 5 steps the runs drift apart by at most 1.7 % (normal: different rounding feeds back through the optimiser) |
+| Largest micro-batch at 384 × 768, bf16, channels_last | 8: 3.5 GB; 16: 6.5 GB; **32: 12.5 GB peak**; 64: out of memory under the 18.9 GB cap. 32 × 2 (the value in `configs/machine/cuda.yaml`) fits with room to spare |
+| Interrupt and resume on synthetic shards, CUDA settings (bf16, cudnn.benchmark, fused AdamW) | killed after global step 5: checkpoint holds step 5, epoch 1, position 1 in the epoch, and the CPU and CUDA random states; the resumed run finished at step 8; step losses equal to the logged precision, final weights within 6.4e-5 relative |
+| Pretrained backbone loads with the network off (`HF_HUB_OFFLINE=1`) | pass, 27.8 M parameters, from the checkout's own cache |
+
+**A false alarm worth knowing.** The first version of the bf16 check showed a 3.2 % loss difference.
+It came from dropout, not from bf16: CUDA's dropout kernel draws a different random mask for a bf16
+tensor than for an fp32 one, so the two runs dropped different units. In eval mode, bf16 on the RTX is
+within 0.13 % of fp32 on the CPU (the Mac: 0.12 %), and fp32 on CUDA equals fp32 on the CPU.
+
+**First speed reading (shared GPU, not for planning).** Training step on synthetic inputs: 190 regions/s
+at micro-batch 8, 193 at 16, 221 at 32. The plan's minimum is 300. The other jobs held 51–71 % of the
+GPU at the time, so this is a lower bound; Stage 2 measures again, ideally on a free GPU, before
+Stage 3 plans with it.
+
+### Stage 1 result: **passed**
+
+| Hands on | Value |
+|---|---|
+| Environment | `make setup` on lock `requirements/linux-cuda.txt`, `source scripts/remote_env.sh` before every command |
+| Largest usable micro-batch | 32 (× 2 accumulation = 64), peak 12.5 GB |
+| Code | commit `ecf5906` and later; fixes ADR-035 (renderer 1.1) and ADR-036 (fork-safe shard reads) |
+
+Consequence for the Mac: shards built there with renderer 1.0 (`data/plane_b_real`, `data/plane_c_real`)
+are refused by the trainer until `make shards` rebuilds them. The digitizer cache is not affected.
