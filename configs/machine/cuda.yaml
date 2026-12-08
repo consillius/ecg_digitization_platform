@@ -5,7 +5,7 @@ amp_dtype: bf16
 micro_batch: 32          # 64 x 384 x 768 may exceed 32 GB; 32 x 2 keeps the effective batch at 64
 eval_batch: 64
 channels_last: true
-compile: false           # measure in Stage 0, then enable if it pays
+compile: true            # measured on the RTX 5090 (GPU stage 2): +24 % regions/s, -1.4 GB at micro-batch 32
 tf32: true
 cudnn_benchmark: true
 fused_optimizer: true
