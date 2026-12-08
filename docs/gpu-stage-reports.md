@@ -72,3 +72,15 @@ Stage 3 plans with it.
 
 Consequence for the Mac: shards built there with renderer 1.0 (`data/plane_b_real`, `data/plane_c_real`)
 are refused by the trainer until `make shards` rebuilds them. The digitizer cache is not affected.
+
+## Stage 2: Pilot run on a small slice
+
+### Preparation on the Mac (2026-12-08)
+
+| Prerequisite (stage document) | Done |
+|---|---|
+| The trainer can train on a fixed small set of regions | `schedule.overfit_regions` and `configs/overfit.yaml` (64 regions, augmentation and dropout off, 30 epochs), ADR-037 |
+| Overfit test tried on the Mac first | MPS, 8 epochs on 64 regions of `data/plane_b_real/shards`: train loss 1.155 → 0.031, val Spearman 0.999 |
+| The 182 Mac images identified on the remote | `configs/pilot/mac182.txt` (image ids are content hashes, so they match on any machine); `scripts/pilot_slice.py` adds 18 images of other records |
+| Mac results available for comparison, never mixed into the build | not copied as a cache: `scripts/compare_device_classes.py` reduces each side to a ~150 kB digest; the RTX digest comes back to the Mac |
+| Mac reference | 182 images, 3 failed (all `NO_LAYOUT`), 11 turned 180°, 2,752 labelled regions, median error 0.054 mV, 27.7 % above 0.1 mV |

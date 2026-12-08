@@ -13,6 +13,7 @@ import yaml
 from learn_helpers import tiny_config
 
 from ecgqg.learn import train as T
+from ecgqg.learn.data import ShardSplit
 from ecgqg.learn.model import Inspector
 
 
@@ -179,3 +180,21 @@ def test_cli_train(learn_shards: Path, tmp_path: Path) -> None:
     assert main(["train", "--config", str(tmp_path / "model.yaml"), "--machine", str(tmp_path / "cpu.yaml"),
                  "--seed", "2", "--out", str(out), "--shards", str(learn_shards)]) == 0
     assert _status(out)["state"] == "finished" and yaml.safe_load((out / "config.yaml").read_text())["seed"] == 2
+
+
+def test_overfit_mode_trains_and_validates_on_the_same_fixed_regions(learn_shards: Path, tmp_path: Path) -> None:
+    cfg = tiny_config(model={"schedule": {"overfit_regions": 8, "max_epochs": 2}})
+    tr = T.Trainer(cfg, 0, tmp_path / "fit", learn_shards)
+    tr._load_data()
+    assert tr.train_split.n == 8 and tr.val_split is tr.train_split
+    again = T.Trainer(cfg, 0, tmp_path / "fit2", learn_shards)
+    again._load_data()
+    assert again.train_split.region_id == tr.train_split.region_id          # fixed by the seed
+    pick = np.sort(np.random.default_rng([0, 0x0F17]).permutation(32)[:8])
+    full = ShardSplit(learn_shards, "train")
+    assert np.array_equal(tr.train_split.read(3), full.read(int(pick[3])))     # a view of the same bytes
+    assert tr.train_split.log_error[3] == full.log_error[pick[3]]
+    assert T.Trainer(cfg, 0, tmp_path / "run", learn_shards).run() == T.EXIT_OK
+    assert json.loads((tmp_path / "run" / "provenance.json").read_text())["n_val"] == 8
+    with pytest.raises(ValueError, match="overfit_regions"):
+        T.Trainer(tiny_config(model={"schedule": {"overfit_regions": 999}}), 0, tmp_path / "x", learn_shards).run()

@@ -134,6 +134,21 @@ class ShardSplit:
         st["_files"], st["_pid"] = {}, None
         return st
 
+    def subset(self, idx: np.ndarray) -> ShardSplit:
+        """A view of the samples `idx` (same files and manifest), e.g. for an overfit check."""
+        import copy
+
+        sub = copy.copy(self)
+        idx = np.asarray(idx, dtype=np.int64)
+        sub.n = len(idx)
+        sub.shard, sub.offsets = self.shard[idx], self.offsets[idx]
+        sub.error_mv, sub.log_error, sub.error_map = self.error_mv[idx], self.log_error[idx], self.error_map[idx]
+        sub.image_id = [self.image_id[i] for i in idx]
+        sub.region_id = [self.region_id[i] for i in idx]
+        sub.record_id = [self.record_id[i] for i in idx]
+        sub._files, sub._pid = {}, os.getpid()
+        return sub
+
     def _fd(self, name: str) -> int:
         # A forked loader worker (Linux) inherits the parent's descriptors without pickling, and
         # with them a file position shared by every process: never reuse them, open our own.

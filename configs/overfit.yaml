@@ -1,0 +1,20 @@
+# Capacity check (GPU stage 2), not a result: the inspector must drive the loss almost to zero on
+# 64 fixed train regions, validated on the same 64, with augmentation and dropout off.
+base: model.yaml
+name: overfit64
+model:
+  dropout: 0.0
+optim:
+  warmup_steps: 20
+schedule:
+  overfit_regions: 64
+  epoch_regions: 640             # 10 optimiser steps of 64 per epoch, each region seen 10 times
+  max_epochs: 30
+  max_hours: 0.5
+  patience: 1000                 # never stop early: the curve is the result
+augment:
+  brightness: 0.0
+  contrast: 0.0
+  blur_p: 0.0
+  jpeg_p: 0.0
+  translate_px: 0

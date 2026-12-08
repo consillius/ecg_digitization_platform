@@ -489,3 +489,16 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 **Decision.** `ShardSplit` keeps raw file descriptors owned by the process that opened them (checked against `os.getpid()`; a forked worker opens its own) and reads with `os.pread`, which takes the offset as an argument and never moves a shared position. Short reads raise. The test now also forces the `fork` start method on Linux, after a read in the main process (fork is not safe with OpenCV on macOS, so the Mac runs it with `spawn` only).
 
 **Consequences.** The loader is safe with fork, spawn and forkserver. Fork remains the Linux default, which starts workers faster and shares the parent's memory copy-on-write.
+
+### ADR-037. An overfit mode for the capacity check, and device-class comparison by digests
+
+**Status:** accepted (GPU stage 2 preparation, 2026-12-08).
+
+**Context.** GPU stage 2 asks for an overfit test (about 64 fixed regions, augmentation off, the loss must fall almost to zero) to show that the model learns under CUDA and bf16. The trainer could only train on a whole split. Stage 2 also compares the RTX digitizer with the Mac's on the 182 pages digitized there with adapter 1.1; the two are different device classes, so the comparison is statistical, and the Mac's cache must never enter the RTX build.
+
+**Decision.**
+- `schedule.overfit_regions: N` (default 0, off) trains on N train regions picked by the seed and validates on the same N. `ShardSplit.subset()` is a view of the same files. `configs/overfit.yaml` sets N = 64, augmentation and dropout off, 10 steps of 64 per epoch, 30 epochs, and no early stopping. It is a check, not a result.
+- `scripts/pilot_slice.py` cuts the pilot work folder (the 182 Mac images listed in `configs/pilot/mac182.txt`, plus 18 images of other records, half scans and half photos) out of the full build's index and split file.
+- `scripts/compare_device_classes.py digest` reduces a cache and its label table to a ~150 kB digest (per image: outcome, reason, orientation; per region: label status and error). `compare` checks the failure rate and reasons, the median error, the share above 0.1 mV, the pages turned 180°, and a paired sign test over the regions labelled on both sides; changed pages are listed. Only digests move between machines.
+
+**Consequences.** On the Mac (MPS, 8 epochs), the overfit run on 64 regions of `data/plane_b_real/shards` took the train loss from 1.155 to 0.031 and validation Spearman to 0.999. The comparison tool, run on the Mac's adapter 1.0 and 1.1 caches, flags exactly the 11 pages adapter 1.1 turns 180°.

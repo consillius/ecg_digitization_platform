@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ecgqg.contracts.errors import ContractError
 from ecgqg.contracts.versions import ERROR_MAP_LEN, LEAD_INPUT_SHAPE
@@ -88,6 +88,9 @@ class ScheduleSection(_Strict):
     max_epochs: int = 12
     max_hours: float = 3.0
     patience: int = 3                  # epochs without a validation Spearman gain
+    # 0: off. N > 0: a capacity check, not a result: train on N fixed train regions (chosen by
+    # the seed) and validate on the same N, so the loss must fall almost to zero (GPU stage 2).
+    overfit_regions: int = Field(default=0, ge=0)
 
 
 class SamplingSection(_Strict):

@@ -150,6 +150,13 @@ class Trainer:
             raise ValueError("train and val shards were cut from different label tables")
         if self.train_split.n == 0 or self.val_split.n == 0:
             raise ValueError("train and val shards must both hold samples")
+        n_fit = self.cfg.model.schedule.overfit_regions
+        if n_fit:                    # capacity check: train and validate on the same fixed regions
+            if n_fit > self.train_split.n:
+                raise ValueError(f"overfit_regions {n_fit} > {self.train_split.n} train regions")
+            pick = np.sort(np.random.default_rng([self.seed, 0x0F17]).permutation(self.train_split.n)[:n_fit])
+            self.train_split = self.train_split.subset(pick)
+            self.val_split = self.train_split
 
     def _build(self, resuming: bool) -> None:
         cfg, m = self.cfg, self.cfg.machine
