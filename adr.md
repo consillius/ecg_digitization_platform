@@ -466,3 +466,26 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - `docs/runbook-rtx5090.md` is the order of work on the remote machine, with go/no-go criteria and the files to send back.
 
 **Consequences.** The code and versions tested on the Mac are the code and versions that run on the 5090. LightGBM needs the system OpenMP runtime (`libomp` on macOS, `libgomp1` on Linux). It is missing on this Mac today, so the preflight warns about it; it is needed only for E1 and C3.
+
+### ADR-035. The renderer resizes with exact integer arithmetic (renderer 1.1)
+
+**Status:** accepted (GPU stage 1, 2026-12-08).
+
+**Context.** The renderer must give byte-identical lead inputs on every machine (A3; GPU stages, stage 2). On the RTX 5090 machine (x86_64, Linux), the golden render `00002_photo/III` differed from the Mac's in one pixel of channel 5 (trace probability), by 1 level. Package versions were identical (the lock, ADR-034). The cause was `cv2.resize(..., INTER_AREA)` on the float32 probability map: OpenCV adds the weighted terms in float32 in an order that depends on the SIMD code path (NEON on the Mac, AVX on x86), and a value near a .5 boundary rounded differently. The RGB channels passed only because, for an image enlarged along either axis, OpenCV replaces INTER_AREA with its 8-bit fixed-point bilinear path, which happens to be exact; nothing guaranteed it.
+
+**Decision.**
+- Channels 0–2 and 5 are resized by `_area_resize`: the area average with integer overlap weights (output pixel i and input pixel j overlap by an integer in units of 1 / (n_in · n_out)). The probability map is first quantized to 16 bits (`rint(p × 65535)`, one IEEE multiply). The weighted sums are integers below 2^52, which float64 BLAS computes exactly in any order and with or without FMA. The result is rounded half up by integer division.
+- This is a true area average in both directions. Where OpenCV fell back to bilinear (an axis enlarged, which is common: lead strips narrower than 768 px), the new output is a box blend instead. Where both axes shrink, it equals OpenCV's INTER_AREA exactly.
+- `RENDERER_VERSION` is 1.1 and the golden renders are regenerated. Channels 3 and 4 are unchanged: they already use only element-wise IEEE float64 and OpenCV's integer line drawing.
+
+**Consequences.** Rendering is identical on ARM and x86 by construction, not by luck. It costs about 10–25 ms per region on the CPU (BLAS), which the build's label and shard workers absorb. Shards made with renderer 1.0 (on the Mac: `data/plane_b_real`, `data/plane_c_real`) are refused by the trainer until rebuilt with `make shards`; the cache is not affected.
+
+### ADR-036. Shard reads are positional and never share a file handle across processes
+
+**Status:** accepted (GPU stage 1, 2026-12-08).
+
+**Context.** `ShardSplit.__getstate__` gave each DataLoader worker fresh file handles, which works when workers are spawned (macOS) and the dataset is pickled. Linux forks its workers: nothing is pickled, every worker inherits the parent's open file objects, and with them one file position shared by all processes. Concurrent `seek` + `read` then read the wrong bytes. On the RTX machine `test_the_data_stream_does_not_depend_on_the_number_of_workers` failed with "lead-input decode failed" once the main process had read the split before the workers forked, which training also does.
+
+**Decision.** `ShardSplit` keeps raw file descriptors owned by the process that opened them (checked against `os.getpid()`; a forked worker opens its own) and reads with `os.pread`, which takes the offset as an argument and never moves a shared position. Short reads raise. The test now also forces the `fork` start method on Linux, after a read in the main process (fork is not safe with OpenCV on macOS, so the Mac runs it with `spawn` only).
+
+**Consequences.** The loader is safe with fork, spawn and forkserver. Fork remains the Linux default, which starts workers faster and shares the parent's memory copy-on-write.

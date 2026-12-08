@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -206,13 +207,17 @@ def test_the_data_stream_does_not_depend_on_the_number_of_workers(learn_shards: 
     split = ShardSplit(learn_shards, "train")
     ds = TrainDataset(split, cfg.input, cfg.augment, seed=0)
 
-    def stream(workers: int) -> list[torch.Tensor]:
+    def stream(workers: int, context: str | None = None) -> list[torch.Tensor]:
         s = EpochSampler(split.error_mv, cfg.sampling, 24, seed=0)
-        dl = DataLoader(ds, batch_size=4, sampler=s, num_workers=workers)
+        dl = DataLoader(ds, batch_size=4, sampler=s, num_workers=workers,
+                        **({"multiprocessing_context": context} if workers else {}))
         return [x for x, _, _ in dl]
 
-    a, b = stream(0), stream(2)
-    assert len(a) == 6 and all(torch.equal(u, v) for u, v in zip(a, b, strict=True))
+    a = stream(0)                       # opens the shard files in this process first
+    # fork is Linux's default (workers inherit the open files); it is not fork-safe on macOS
+    for ctx in ("spawn", "fork") if sys.platform.startswith("linux") else ("spawn",):
+        b = stream(2, ctx)
+        assert len(a) == 6 and all(torch.equal(u, v) for u, v in zip(a, b, strict=True)), ctx
 
 
 # ------------------------------------------------------------------ metrics

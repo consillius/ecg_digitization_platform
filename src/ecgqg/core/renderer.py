@@ -8,16 +8,22 @@ Crop: the region box widened by 2 % of its width on each side and heightened by 
 its height above and below, padded with white where it leaves the image, resized to
 384 x 768. Overlays are drawn directly at input resolution so line widths are exact:
 
-  ch 0-2  RGB crop (INTER_AREA resize)
+  ch 0-2  RGB crop (exact area resize, see _area_resize)
   ch 3    the digitized signal of this region redrawn with the result's own grid scale
           and baseline (x = x_at_t0 + (t - t0) * mm_per_s * px_per_mm[0],
           y = baseline_row - v * mm_per_mv * px_per_mm[1]); anti-aliased, 2 px, 255 = line
   ch 4    the digitizer's grid: lines at grid_origin + k mm; 5 mm lines 255, 1 mm lines 96
-  ch 5    trace probability x 255 (all zero when the result has none)
+  ch 5    trace probability x 255 (all zero when the result has none), exact area resize
+
+Every step is exact integer or IEEE arithmetic, so the output is byte-identical on every
+CPU (ADR-035). Renderer 1.0 resized with OpenCV's INTER_AREA, which accumulates in float32
+in an order that differs between ARM NEON and x86 AVX: one golden pixel differed by 1 level
+between the Mac and the RTX machine.
 """
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 
@@ -27,7 +33,7 @@ import numpy as np
 from ecgqg.contracts import DigitizerResult, LeadInput
 from ecgqg.contracts.versions import region_signal_key
 
-RENDERER_VERSION = "1.0"
+RENDERER_VERSION = "1.1"
 _SHIFT = 4                      # cv2 fixed-point sub-pixel bits
 _SUB = 1 << _SHIFT
 _CLIP = 30000                   # keep coordinates well inside int32 after the shift
@@ -66,6 +72,37 @@ def _padded_crop(img: np.ndarray, box: tuple[int, int, int, int], fill: float | 
         out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] = img[iy0:iy1, ix0:ix1]
         inside = (ix1 - ix0) * (iy1 - iy0)
     return out, 1.0 - inside / float((x1 - x0) * (y1 - y0))
+
+
+@functools.lru_cache(maxsize=64)
+def _area_weights(n_in: int, n_out: int) -> np.ndarray:
+    """(n_out, n_in) integer overlaps between output and input pixels, in units where input
+    pixel j spans [j * n_out, (j + 1) * n_out] and output pixel i spans [i * n_in, (i + 1) * n_in].
+    Each row sums to n_in. Stored as float64 (exact: every entry is <= max(n_in, n_out))."""
+    i = np.arange(n_out, dtype=np.int64)[:, None]
+    j = np.arange(n_in, dtype=np.int64)[None, :]
+    w = np.minimum((i + 1) * n_in, (j + 1) * n_out) - np.maximum(i * n_in, j * n_out)
+    out = np.clip(w, 0, None).astype(np.float64)
+    out.setflags(write=False)
+    return out
+
+
+def _area_resize(img: np.ndarray, out_w: int, out_h: int, vmax: int) -> np.ndarray:
+    """Area-average resize of an integer image with values in [0, vmax] to uint8 in [0, 255],
+    rounding half up. Exact on every platform: the weighted sums are integers below 2**53,
+    which float64 BLAS adds exactly in any order (with or without FMA), and the final
+    rounding is integer division."""
+    h, w = img.shape[:2]
+    if h * w * vmax >= 2 ** 52:
+        raise ValueError(f"crop {w} x {h} too large for an exact area resize")
+    wy, wx = _area_weights(h, out_h), _area_weights(w, out_w)
+    planes = [img] if img.ndim == 2 else [img[..., c] for c in range(img.shape[2])]
+    out = []
+    for p in planes:
+        s = (wy @ p.astype(np.float64) @ wx.T).astype(np.int64)     # = sum of value x overlap, exact
+        d = h * w * vmax                                              # out = round(255 * s / d)
+        out.append(((510 * s + d) // (2 * d)).astype(np.uint8))
+    return out[0] if img.ndim == 2 else np.stack(out, axis=-1)
 
 
 def _to_fixed(v: np.ndarray) -> np.ndarray:
@@ -118,10 +155,9 @@ def render(result: DigitizerResult, region_id: str, spec: RenderSpec = DEFAULT_S
     cx0, cy0, cx1, cy1 = cbox
     cw, ch = cx1 - cx0, cy1 - cy0
     sx, sy = spec.out_w / cw, spec.out_h / ch
-    size = (spec.out_w, spec.out_h)
 
     rgb, pad = _padded_crop(result.straightened, cbox, 255)
-    rgb = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
+    rgb = _area_resize(rgb, spec.out_w, spec.out_h, 255)
 
     # Channel 3: the region's digitized signal, drawn back through the result's mapping.
     trace = np.zeros((spec.out_h, spec.out_w), np.uint8)
@@ -142,8 +178,9 @@ def render(result: DigitizerResult, region_id: str, spec: RenderSpec = DEFAULT_S
     # Channel 5: trace probability.
     if result.trace_prob is not None:
         tp, _ = _padded_crop(result.trace_prob.astype(np.float32), cbox, 0.0)
-        tp = cv2.resize(tp, size, interpolation=cv2.INTER_AREA)
-        prob = np.clip(np.rint(tp * 255.0), 0, 255).astype(np.uint8)
+        tp = np.clip(np.nan_to_num(tp, nan=0.0), 0.0, 1.0)
+        q = np.rint(tp * np.float32(65535)).astype(np.int64)       # one IEEE multiply: same on every CPU
+        prob = _area_resize(q, spec.out_w, spec.out_h, 65535)
     else:
         prob = np.zeros((spec.out_h, spec.out_w), np.uint8)
 

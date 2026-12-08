@@ -15,6 +15,7 @@ the runtime inspector (D4) must call it too.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -125,23 +126,30 @@ class ShardSplit:
         self.image_id = list(t.get("image_id", []))
         self.region_id = list(t.get("region_id", []))
         self.record_id = list(t.get("record_id", []))
-        self._files: dict[str, Any] = {}
+        self._files: dict[str, int] = {}       # shard name -> file descriptor, owned by self._pid
+        self._pid = os.getpid()
 
-    def __getstate__(self) -> dict:            # loader workers open their own file handles
+    def __getstate__(self) -> dict:            # spawned loader workers open their own files
         st = dict(self.__dict__)
-        st["_files"] = {}
+        st["_files"], st["_pid"] = {}, None
         return st
 
+    def _fd(self, name: str) -> int:
+        # A forked loader worker (Linux) inherits the parent's descriptors without pickling, and
+        # with them a file position shared by every process: never reuse them, open our own.
+        if self._pid != os.getpid():
+            self._files, self._pid = {}, os.getpid()
+        fd = self._files.get(name)
+        if fd is None:
+            fd = self._files[name] = os.open(self.dir / name, os.O_RDONLY)
+        return fd
+
     def read(self, i: int) -> np.ndarray:
-        name = self.shard[i]
-        fh = self._files.get(name)
-        if fh is None:
-            fh = self._files[name] = open(self.dir / name, "rb")
-        ro, rs, oo, os_ = self.offsets[i]
-        fh.seek(ro)
-        rgb = fh.read(rs)
-        fh.seek(oo)
-        ovl = fh.read(os_)
+        fd = self._fd(self.shard[i])
+        ro, rs, oo, os_ = (int(v) for v in self.offsets[i])
+        rgb, ovl = os.pread(fd, rs, ro), os.pread(fd, os_, oo)    # positional: no shared file offset
+        if len(rgb) != rs or len(ovl) != os_:
+            raise ValueError(f"{self.dir / self.shard[i]}: short read at sample {i}")
         return codec.decode(rgb, ovl)
 
 
