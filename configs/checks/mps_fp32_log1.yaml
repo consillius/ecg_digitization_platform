@@ -1,0 +1,5 @@
+# mps.yaml with a log row every optimiser step (cross-device check)
+base: ../machine/mps.yaml
+name: mps_fp32_log1
+log_every_steps: 1
+amp_dtype: fp32

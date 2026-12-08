@@ -1,0 +1,10 @@
+# Ablation (section 6.12): drop the redrawn grid (channel 4); short schedule.
+base: model.yaml
+name: abl_no_grid
+input:
+  channels: [0, 1, 2, 3, 5]
+schedule:
+  max_epochs: 6
+ensemble:
+  members: 1
+  seeds: [0]

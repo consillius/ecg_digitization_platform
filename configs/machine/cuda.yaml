@@ -1,0 +1,18 @@
+# RTX 5090 (32 GB, Blackwell), Linux or WSL2, PyTorch built for CUDA 12.8+. Speed only.
+name: cuda
+device: cuda
+amp_dtype: bf16
+micro_batch: 32          # 64 x 384 x 768 may exceed 32 GB; 32 x 2 keeps the effective batch at 64
+eval_batch: 64
+channels_last: true
+compile: false           # measure in Stage 0, then enable if it pays
+tf32: true
+cudnn_benchmark: true
+fused_optimizer: true
+loader_workers: 10
+prefetch_factor: 4
+pin_memory: true
+verify_shards: true
+checkpoint_every_min: 30
+log_every_steps: 50
+empty_cache_after_eval: false

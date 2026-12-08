@@ -1,0 +1,5 @@
+# mps.yaml with a checkpoint every 30 s, so a kill lands between time-based checkpoints.
+base: ../machine/mps.yaml
+name: mps_ckpt30s
+checkpoint_every_min: 0.5
+log_every_steps: 5

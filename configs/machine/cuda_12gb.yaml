@@ -1,0 +1,6 @@
+# RTX 5070 (12 GB). Speed only.
+base: cuda.yaml
+name: cuda_12gb
+micro_batch: 8
+eval_batch: 32
+loader_workers: 8

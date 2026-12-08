@@ -336,3 +336,102 @@ make build-all WORK=data/plane_b_real WORKERS=1 DEVICE=mps         # index, spli
 make check-plane-b WORK=data/plane_b_real                          # -> plane_b_report.json, label_examples.jpg
 make variant-sheets WORK=data/plane_b_real                         # contact sheets behind configs/variants.yaml
 ```
+
+## Plane C, C1: Trainer (2026-12-08)
+
+**Verdict.** The C1 trainer is built and verified on the real plane-B shards. On the Mac it trains the design's pretrained ConvNeXt-Tiny with six input channels on MPS in bf16, and the inspector learns: validation Spearman ρ rises from 0.34 to 0.58, and AUROC at 0.1 mV from 0.69 to 0.84. The same code, with only the machine file changed, runs on the CPU, and the planned CUDA machines differ only by a machine file. `scripts/plane_c1_check.py` passes 11 of 11 checks, and the automated suite passes in full (155 tests in 145 s, 58 of them new).
+
+Three limits apply:
+- The real shard set is small (1,696 train regions from 16 records, 208 val regions from 2 records), so the ρ and AUROC figures show that the loop learns. They say nothing about how good the inspector will be.
+- CUDA was not available, so the CUDA machine files are validated as configs but not run.
+- Measured training throughput on the Mac is a third to a sixth of the compute plan's estimate (ADR-031, proposed). The Mac-sized plan therefore takes about 19 h, not 10–16 h.
+
+### What was built
+
+| Part | Module | Contents |
+|---|---|---|
+| Configs | `learn/config.py`, `configs/model*.yaml`, `configs/ablation_*.yaml`, `configs/smoke.yaml`, `configs/machine/*.yaml` | Strict model config (results) and machine config (speed), with `base:` inheritance (ADR-028). Model configs: the design defaults, the Mac plan, both ablations, and a smoke config. Machine files: `cuda` (5090), `cuda_12gb` (5070), `spark`, `mps`, `cpu` |
+| Device profile | `learn/device.py` | The only module that names a device: device, autocast, grad scaler (fp16 only), memory format, RNG state, sync, cache flush, optional compile |
+| Model | `learn/model.py` | `Inspector`: a timm backbone with a widened stem, the scalar head and the map head of section 6.4, normalisation inside the model (ADR-029). `inspector_loss` (Huber δ 0.5, map weight 0.5). `param_groups` (backbone/heads learning rates, no decay on 1-D parameters) |
+| Data | `learn/data.py` | `ShardSplit` (manifest-checked random access by byte offset, refuses another split's manifest), `EpochSampler` (hard-case share, deterministic per seed and epoch, resumable mid-epoch), `augment` (section 6.7), `model_input` (shared with C2 and D4) |
+| Metrics | `learn/metrics.py` | Spearman ρ, AUROC per τ (rank-based, ties averaged), the localisation hit rate, the share of bad regions per τ |
+| Trainer | `learn/train.py`, `ecgqg train` | Gradient accumulation, clipping, warm-up + cosine schedule, validation every epoch, best-ρ selection, patience, time limit, atomic checkpoints every N minutes and at each epoch end, exact resume, a stop on a non-finite value. Writes `config.yaml`, `provenance.json`, `status.json`, `metrics_steps.csv`, `metrics_epochs.csv`, `tb/`, `checkpoints/{last,best}.pt` and `model.pt` |
+| Tools | `scripts/c1_bench.py`, `scripts/plane_c1_check.py`, Makefile `train`, `train-ensemble`, `bench-train`, `check-plane-c1` | The Stage 0 throughput benchmark and the real-data guarantee check |
+
+### How it was verified
+
+1. **Unit and integration tests** (58 new, on the CPU with a 3.4 M-parameter ConvNeXt-Atto at 64 × 128, using shards built by B4 and B5 in the test):
+   - configs: every shipped model × machine pair validates; misplaced keys are refused; the micro-batch rule holds; no learning module except `device.py` names a device;
+   - model: the widened stem keeps the pretrained function when the overlays are empty; output shapes at 384 × 768, 320 × 640 and 64 × 128; the ResNet-34 fallback; loss values by hand; the parameter groups; the LR schedule;
+   - data: hard share 30 % when the natural share is 10 %, and natural when it is 50 %; the sampler's order and mid-epoch restart; augmentation reproducible and never touching overlay values; translation fill; the same data stream with 0 and 2 loader workers;
+   - metrics: AUROC against the pairwise definition with ties, ρ against scipy, the hit rate;
+   - trainer: the run directory end to end; a crash mid-epoch then a resume gives bit-identical weights; a different micro-batch and worker count give the same weights to rounding; a NaN loss and an infinite gradient stop the run with exit 4 and keep the last good checkpoint; resume refuses another model config or seed and accepts another machine file; the time limit; early stopping; the CLI.
+2. **Real run** in `data/plane_c_real/`. `configs/checks/c1_check.yaml` is `model_mac.yaml` (pretrained ConvNeXt-Tiny, 320 × 640, six channels) with 1,600-region epochs, at most 6, and 25 warm-up steps, on `data/plane_b_real/shards`. It ran on MPS (`mps.yaml`: bf16, micro-batch 8 × 8 accumulation), was **killed with SIGKILL** at step 16 of epoch 2, and was resumed with a different machine file. An uninterrupted run with the same config and seed is the reference.
+3. **Cross-device runs.** The same model config ran for 10 optimiser steps with `cpu.yaml` (fp32), `mps.yaml` in fp32 and `mps.yaml` in bf16, and the trained `model.pt` was evaluated on the CPU and on MPS.
+4. **`scripts/plane_c1_check.py`** re-derives every guarantee from the run directories and writes `data/plane_c_real/c1_report.json`.
+
+### Guarantees and results
+
+| Guarantee (design contract) | How checked | Result |
+|---|---|---|
+| Train one member from one config and one seed; the run directory holds the config copy, checkpoints, metric logs and final weights (section 3, C1) | Real run; unit test | **Met.** All files present; `model.pt` rebuilds the inspector from its own config, without the run directory |
+| Model selection maximises validation Spearman ρ; AUROC per τ is reported (6.10) | Per-epoch CSV against `status.json` and `model.pt` | **Met.** ρ by epoch 0.336, **0.575**, 0.539, 0.505, 0.554. Epoch 1 kept; AUROC@0.05/0.1/0.2 at the best epoch 0.918/0.837/0.728 |
+| At most 12 epochs or 3 h; early stop after 3 epochs without a ρ gain; keep the best checkpoint (6.6) | Real run (patience 3); unit tests for patience 2 and the time limit | **Met.** The real run stopped `early_stopped` after epoch 4, three epochs after its best. The time limit validates, saves and finishes with `time_limit` |
+| A non-finite loss stops the run and keeps the last good checkpoint (section 3) | Unit tests: a NaN loss at step 4, an infinite gradient norm | **Met.** Exit 4, `status.json` `stopped_nonfinite` names the step, `last.pt` is the state after step 3 with finite weights, no `model.pt`. The gradient check was added because a bf16 overflow could otherwise reach the weights (ADR-030) |
+| Any run resumes from its latest checkpoint; checkpoint every 30 min and at each epoch end (section 3) | SIGKILL on MPS between time-based checkpoints, resumed with another machine file; reference run | **Met, exactly.** It resumed at epoch 2, step 10 (the 30 s checkpoint). Global steps 1–125 with none lost or repeated. Final weights **identical bit for bit** to the uninterrupted run; every epoch's train loss and val ρ are equal |
+| The code tested on the Mac is the code that runs on the RTX: only config differs (user requirement, ADR-019) | Static test; 25 config pairs; three machine files on one model config; one model on two devices | **Met.** No device branch outside `device.py`. The first 10 training steps' losses agree within 0.8 % (MPS fp32) and 1.3 % (MPS bf16) of the CPU's; at step 10: CPU 0.4232, MPS fp32 0.4240, MPS bf16 0.4217. The trained model's predictions: MPS fp32 vs CPU max diff 2.6e-6, so val ρ is identical (0.5753); MPS bf16 max diff 0.016 in log-error, rank correlation with the CPU's 0.9998 |
+| Hard regions (> 0.1 mV) about 30 % of samples (6.6) | Unit test; real shards | **Met.** The real train shards are 28 % hard naturally, so sampling lifts them to 30 % |
+| No flips, rotations or rescales; appearance augmentation on RGB only (6.7) | Unit test | **Met.** The overlay channels are bit-identical after appearance augmentation; translation moves all six channels together |
+| Validation on the full val split every epoch (6.6) | Real run | **Met.** All 208 val regions every epoch, about 3 s on MPS |
+| Provenance: shards, labels and device are named | `provenance.json` against the shard manifest | **Met.** Split hash, labels sha256, renderer and codec versions, device and dtype, timm and torch versions, code commit (`+dirty`: this run's code was not committed yet) |
+| Resume with another model config or seed is refused | `ecgqg train --seed 1` into the seed-0 run; unit test | **Met.** Exit 3 with a message naming the problem |
+
+### Real-data measurements
+
+**Training throughput (full step: forward, loss, backward, clip, AdamW), `scripts/c1_bench.py` and the real run:**
+
+| Backbone, size | Machine | regions/s | Peak memory |
+|---|---|---|---|
+| ConvNeXt-Tiny 384 × 768 | MPS bf16 / fp16 / fp32, micro-batch 16 | 13.1 / 13.0 / 6.0 | 8.0 / 7.8 / 13.1 GB |
+| ConvNeXt-Tiny 320 × 640 | MPS bf16 / fp16 / fp32, micro-batch 16 | 19.3 / 19.0 / 9.7 | 5.6 / 5.6 / 8.8 GB |
+| ConvNeXt-Tiny 320 × 640 | MPS bf16, micro-batch 8 / 32 | 21.1 / 17.1 | 3.5 / 10.2 GB |
+| ConvNeXt-Tiny, channels_last | MPS bf16, micro-batch 16, 384 × 768 / 320 × 640 | 13.3 / 19.9 | as above |
+| ConvNeXt-Tiny 320 × 640, real run with 5 loader workers | MPS bf16, micro-batch 8 | 20–21 | |
+| ResNet-34 384 × 768 | MPS bf16, micro-batch 16 | 63.1 | 5.8 GB |
+| ConvNeXt-Tiny 320 × 640 | CPU fp32 / bf16, micro-batch 8 | 0.64 / 0.09 | |
+
+- **Precision.** bf16 and fp16 are equally fast on MPS, and fp32 is half as fast and uses 60 % more memory. `mps.yaml` uses bf16, which needs no loss scaling; fp16 would turn on the scaler. On the CPU, bf16 autocast is 7× slower than fp32, so `cpu.yaml` uses fp32.
+- **The loader keeps up.** One worker decodes and augments about 200 regions/s, so 5 workers give about 1,000 regions/s, 50× what the GPU consumes. The real run matched the synthetic benchmark.
+- **The bottleneck is ConvNeXt on MPS**, not the code: ResNet-34 runs 4.8× faster on the same GPU. One 60k-region epoch of the Mac plan takes about 48 min (ADR-031).
+
+**Learning on the small real set (best epoch, val):** ρ 0.575, AUROC@0.1 mV 0.837. Localisation hit rate at 0.1 mV: 0.93; a randomly chosen slice of a bad val region is bad only 36 % of the time. The train loss kept falling (0.65 → 0.11) while val ρ peaked at epoch 1: with 16 training records the model overfits quickly. The best-ρ epoch also had the *largest* val loss (MAE 0.94 in log-error, against 0.44 at epoch 2). Its ranking is right but its absolute level is off. That is acceptable here, because selection is by ρ and calibration works on ranks (C3), but C2's raw log-error output should not be read as calibrated millivolts. The val split (2 records) is 71 % hard against 28 % in train, so the figures depend heavily on its composition.
+
+### Problems found while building, and their fixes
+
+- **A resume changed the dropout stream.** Each new `DataLoader` iterator draws its base seed from the global torch RNG, which also drives dropout. A run resumed after a checkpoint therefore drew different dropout masks, and its weights differed by up to 4.7e-4 from the uninterrupted run. Each loader now has its own generator, and the resume is exact (ADR-030).
+- **The micro-batch was treated as a requirement, not a ceiling.** A machine with a larger micro-batch than a config's effective batch (the smoke config's 16 against `cuda.yaml`'s 32) was refused. The micro-batch is now `min(machine, batch)`.
+- **A loss check on every micro-batch** synced the device eight times per step. It now runs once per optimiser step on the mean loss, before the weights change. A gradient-norm check was added for when no scaler is active.
+- **`model.pt` could not be loaded safely**: `torch.__version__` is a `TorchVersion` object, which `weights_only` loading refuses. It is now stored as a string.
+
+### Findings handed to later planes
+
+- **C2 and D4:** call `learn.data.model_input()` after `codec.canonical` (ADR-026, ADR-029); the model normalises internally. bf16 inference on MPS moves the log-error by up to 0.016 against fp32. That confirms the compute plan's rule that calibration and runtime scores must come from the same device class and precision, so the bundle must record the machine's `amp_dtype` as well as the device class.
+- **C3:** the raw output ranks well but is not calibrated in absolute terms (see above); calibrate on scores, as designed.
+- **Before training on the Mac:** decide ADR-031 (keep ConvNeXt for about 19 h, switch to the ResNet-34 fallback, or shrink further). **On GPU day 1:** run `make bench-train MACHINE_CFG=configs/machine/cuda.yaml` first. The plan's 300 regions/s minimum at 384 × 768 is an estimate of the same kind as the Mac's, which missed by 3–6×.
+
+### Reproduce
+
+```bash
+make test                                    # 155 tests, about 2.5 min
+.venv/bin/python scripts/c1_bench.py --machine configs/machine/mps.yaml --out data/plane_c_real/bench_mps.json
+# the real run, its kill and resume, the reference, and the cross-device steps:
+C=configs/checks                             # c1_check.yaml reads data/plane_b_real/shards
+.venv/bin/ecgqg train --config $C/c1_check.yaml --machine $C/mps_ckpt30s.yaml --seed 0 --out data/plane_c_real/run_mps
+#   (kill -9 it during epoch 2, then run it again with --machine configs/machine/mps.yaml)
+.venv/bin/ecgqg train --config $C/c1_check.yaml --machine configs/machine/mps.yaml --seed 0 --out data/plane_c_real/run_mps_ref
+for m in cpu_log1 mps_fp32_log1 mps_bf16_log1; do  # stop each after 10 steps
+  .venv/bin/ecgqg train --config $C/c1_check.yaml --machine $C/$m.yaml --seed 0 --out data/plane_c_real/xdev_$m; done
+make check-plane-c1                          # -> data/plane_c_real/c1_report.json (11/11)
+# a real ensemble member on the full shards:
+make train MODEL_CFG=configs/model_mac.yaml SEED=0     # or configs/model.yaml on the 5090
+```

@@ -1,0 +1,11 @@
+# Mac-sized plan (ADR-019, compute plan 3.3): a different, reportable model config.
+base: model.yaml
+name: ens_mac_v1
+input:
+  size: [320, 640]
+schedule:
+  epoch_regions: 60000
+  max_epochs: 8
+ensemble:
+  members: 3
+  seeds: [0, 1, 2]

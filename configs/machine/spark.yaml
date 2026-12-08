@@ -1,0 +1,6 @@
+# DGX Spark (aarch64, 128 GB unified memory). Speed only.
+base: cuda.yaml
+name: spark
+micro_batch: 64
+eval_batch: 128
+loader_workers: 12

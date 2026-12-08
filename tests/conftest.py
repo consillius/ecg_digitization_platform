@@ -31,3 +31,30 @@ def fixture_result():
 def _service_logs(tmp_path, monkeypatch):
     """Build-plane services log to logs/<service>/; keep test runs out of the repository."""
     monkeypatch.setenv("ECGQG_LOGS", str(tmp_path / "logs"))
+
+
+@pytest.fixture(scope="session")
+def learn_shards(tmp_path_factory):
+    """Train and val shard splits for the C1 tests: B4 + B5 on the three-image case of the label
+    tests (32 regions: an exact copy and one with injected errors), relabelled as train and val."""
+    import shutil
+
+    from test_build_labels import _write_case
+
+    from ecgqg.build import labels as B4
+    from ecgqg.build import shards as B5
+    from ecgqg.contracts import load_shard_manifest, save_shard_manifest
+
+    tmp = tmp_path_factory.mktemp("learn_shards")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("ECGQG_LOGS", str(tmp / "logs"))
+        idx, spl, cache, _ = _write_case(tmp)
+        labels = tmp / "labels.parquet"
+        B4.run(str(cache), str(idx), str(spl), str(labels), workers=1)
+        out = tmp / "shards"
+        assert B5.run("calib", str(labels), str(spl), str(cache), str(out), workers=1) == 0
+    for split in ("train", "val"):
+        shutil.copytree(out / "calib", out / split)
+        man = load_shard_manifest(out / split / "manifest.json")
+        save_shard_manifest(man.model_copy(update={"split": split}), out / split / "manifest.json")
+    return out

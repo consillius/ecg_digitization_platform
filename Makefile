@@ -1,7 +1,8 @@
 PY := .venv/bin/python
 
 .PHONY: setup vendor test test-fast lint check-plane-a golden fetch-sample validate-sample fetch-all \
-        build-all index split digitize-all labels shards check-plane-b variant-sheets
+        build-all index split digitize-all labels shards check-plane-b variant-sheets \
+        train train-ensemble bench-train check-plane-c1
 RECORDS ?= 3
 
 setup:
@@ -72,3 +73,28 @@ check-plane-b:      # verify every plane B guarantee on a finished build -> $(WO
 
 variant-sheets:     # contact sheets for checking configs/variants.yaml
 	$(PY) scripts/variant_sheets.py --dataset $(DATASET) --out $(WORK)/variants
+
+# ---------------------------------------------------------------- plane C: learning plane
+# Results come from MODEL_CFG; speed from MACHINE_CFG (default: configs/machine/{cuda,mps,cpu}.yaml by what
+# this computer has). Same code on every machine (ADR-028). A rerun resumes the run directory.
+MODEL_CFG   ?= configs/model.yaml
+MACHINE_CFG ?=
+SEED        ?= 0
+RUNS        ?= runs
+SEEDS       ?= 0 1 2 3 4
+MACHINE_ARG := $(if $(MACHINE_CFG),--machine $(MACHINE_CFG),)
+RUN_NAME     = $(shell $(PY) -c "import yaml; print(yaml.safe_load(open('$(MODEL_CFG)'))['name'])")
+
+train:              # one ensemble member: make train MODEL_CFG=configs/model_mac.yaml SEED=0
+	$(ECGQG) train --config $(MODEL_CFG) $(MACHINE_ARG) --seed $(SEED) --out $(RUNS)/$(RUN_NAME)/seed$(SEED) \
+		--shards $(WORK)/shards
+
+train-ensemble:     # members one after another (SEEDS="0 1 2" for the Mac plan); stops at the first failure
+	set -e; for s in $(SEEDS); do $(MAKE) train SEED=$$s; done
+
+bench-train:        # Stage 0: training regions/s per precision and input size on this machine
+	$(PY) scripts/c1_bench.py --machine $(if $(MACHINE_CFG),$(MACHINE_CFG),configs/machine/mps.yaml) \
+		--out $(WORK)/bench_train.json
+
+check-plane-c1:     # verify the C1 guarantees on the runs in data/plane_c_real (see results.md)
+	$(PY) scripts/plane_c1_check.py --dir data/plane_c_real

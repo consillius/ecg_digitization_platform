@@ -229,7 +229,7 @@ All of these except `px_per_mm` are listed under `derived_fields`.
 
 ### ADR-019. One codebase for both machines; the machine is chosen by config files
 
-**Status:** proposed. It takes effect when C1 and B3 are built.
+**Status:** accepted for C1 by ADR-028 (B3 takes its device from `--device`). Proposed for the rest.
 
 **Context.** Development happens on an Apple M5 Pro (MPS, 24 GB unified memory). The build run happens on an RTX 5090 (CUDA, 32 GB); an RTX 5070 (12 GB) or a DGX Spark (aarch64, 128 GB unified) are the alternatives. They differ in precision support, compile support, memory and the timeout mechanism (`docs/compute-plan-mac-vs-5090.md`).
 
@@ -351,3 +351,67 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - `shards` compares its manifest with the label table's sha256, the split hash, the renderer version and the codec version, after verifying every shard file.
 
 `--force` rebuilds. Tar members carry no times or owners, so a rebuild from the same inputs is byte-identical (tested).
+
+## Plane C: learning plane, C1 trainer (2026-12-08)
+
+### ADR-028. Two config files per training run: the model's and the machine's
+
+**Status:** accepted. It puts ADR-019 into effect for C1.
+
+**Context.** The trainer must run unchanged on Apple silicon (MPS), a CPU and CUDA (RTX 5090, RTX 5070, DGX Spark). Section 10 says CLI flags only choose files and seeds. ADR-019 proposed separating what changes results from what changes only speed.
+
+**Decision.**
+- `ecgqg train --config <model.yaml> [--machine <machine.yaml>] --seed <s> --out <dir> [--shards <dir>]`. Without `--machine`, the trainer picks `configs/machine/{cuda,mps,cpu}.yaml` by what the computer has. The choice is still a file, and its contents are copied into the run directory.
+- **Model config** (`configs/model.yaml`, `model_mac.yaml`, `ablation_image_only.yaml`, `ablation_no_grid.yaml`, `smoke.yaml`): backbone, input channels and size, loss, optimiser (including the *effective* batch), schedule, sampling, augmentation, validation thresholds, ensemble seeds, and the shard root. Everything here changes results.
+- **Machine config** (`configs/machine/{cuda,cuda_12gb,spark,mps,cpu}.yaml`): device, AMP dtype, micro-batch, eval batch, channels_last, compile, TF32, cudnn.benchmark, fused AdamW, loader workers, prefetch, pin_memory, shard verification, checkpoint interval, log interval, cache flush. Nothing here changes what is computed beyond float rounding.
+- Both files are strict: an unknown key is an error, so a machine setting placed in a model file is refused, and the reverse too (tested). A file may name a `base:` file and override parts of it (deep merge).
+- The micro-batch is a memory ceiling. The trainer uses `min(micro_batch, batch)` and accumulates `batch / micro` micro-batches per optimiser step; a micro-batch that does not divide the batch is refused.
+- `learn/device.py` is the only learning module that names a device. It turns the machine config into the device, the autocast context, the gradient scaler (enabled only for fp16), the memory format, RNG state, synchronisation and cache flushing. A test asserts that no other learning module mentions `cuda`, `mps` or `torch.cuda/mps/backends`.
+- Resuming a run directory with a different model config or seed is refused (exit 3). A different machine config is allowed and logged, so a run started on one machine file can be finished with another.
+
+**Consequences.** The Mac and the RTX run the same code; only the machine file differs. A Mac-trained bundle uses `model_mac.yaml`, so it remains a different, reportable model config, as ADR-019 says.
+
+### ADR-029. Training details that section 6 leaves open
+
+**Status:** accepted.
+
+**Decision.**
+- **Normalisation lives in the model.** The inspector takes the lead input as stored (0..255) and normalises internally: the RGB channels with the backbone's own pretrained mean and std, the overlay channels divided by 255. C2 and D4 therefore cannot normalise differently from training.
+- **`learn.data.model_input()`** (select the configured channels, then resize to the configured size with INTER_AREA) is the only function that turns a 6 × 384 × 768 lead input into a model input. C2 and D4 must call it. For D4 this comes after `codec.canonical` (ADR-026).
+- **Widened stem.** For channels 3–5 the filter is the mean of the RGB filters (section 6.4). With the overlays empty (zero) the widened model computes exactly what the pretrained 3-channel model does (tested).
+- **Map head at other input sizes.** ConvNeXt's stride is 32, so 384 × 768 gives exactly 24 columns. At 320 × 640 it gives 20, and the pooled columns are resampled linearly to 24 before the map head, so the map always has the 24 slices of the label.
+- **No weight decay on 1-D parameters** (norm scales and biases), the usual AdamW practice for ConvNeXt; `optim.decay_norm_and_bias: true` restores decay on everything.
+- **Schedule length.** The cosine runs over `max_epochs × steps_per_epoch` optimiser steps, with `steps_per_epoch = epoch_regions // batch`. A run that stops early never reaches the 1 % floor.
+- **Hard-case sampling.** Regions with e > 0.1 mV are drawn with total probability max(30 %, their natural share) and the rest share the remainder, with replacement. The real shards hold 28 % hard regions naturally, so the oversampling is mild there.
+- **Augmentation specifics.** Brightness and contrast act on RGB as `(x − mean)·(1 + c) + mean·(1 + b)`. Blur σ is uniform in [0.1, 1.0]. JPEG quality is a uniform integer in [60, 95]. A translation moves all six channels together and fills with white paper (RGB 255) and empty overlay (0).
+- **Validation** runs on the whole val split at every epoch end, in eval mode, and also when the time limit stops a run mid-epoch.
+- **The final model** (`model.pt`) is the best epoch's weights with the model config, seed, best epoch, its validation metrics, provenance and the stop reason. That is enough to rebuild the inspector without the run directory.
+
+### ADR-030. One data stream per seed, and a resume that equals the uninterrupted run
+
+**Status:** accepted.
+
+**Context.** Section 3 requires that any run resume from its latest checkpoint, and section 6 asks for a checkpoint every 30 minutes as well as at each epoch end. A resume that silently changes the data order or the dropout stream would make an interrupted ensemble member a different model from an uninterrupted one.
+
+**Decision.**
+- An epoch's sample order is drawn from a generator seeded with (seed, epoch). The sampler yields keys (epoch, position, index), and each sample's augmentation draws from a generator seeded with (seed, epoch, position). Worker processes and their seeds play no part, so the stream is identical for any number of loader workers (tested with 0 and 2).
+- The checkpoint (`checkpoints/last.pt`, written atomically) holds the model, the optimiser, the scheduler, the scaler, the loop state (epoch, step within the epoch, the epoch's running loss, best ρ, the patience counter and the history) and the torch RNG state of the CPU and of the device. A resume restarts the sampler at `step_in_epoch × batch`.
+- Each DataLoader gets its own `torch.Generator`. Without it, every new loader iterator draws its base seed from the global RNG, which also drives dropout. A resume then shifts the dropout stream and the weights differ from the uninterrupted run; that showed up as a 4.7e-4 weight difference until this was fixed.
+- The non-finite check runs once per optimiser step, on the mean loss of its micro-batches and, when no fp16 scaler is active, on the gradient norm, before anything touches the weights. A non-finite value ends the run with exit 4 and `status.json` `stopped_nonfinite`, and nothing is saved after it, so `last.pt` is the last good state.
+
+**Consequences.** On the CPU (unit test) and on MPS (the real run in results.md), a run killed mid-epoch and resumed ends with weights identical bit for bit to the uninterrupted run. That holds even when the resume uses a different machine file, provided the file changes only checkpoint and log intervals; a different micro-batch changes the float summation order, so results then agree only to rounding. One device sync per optimiser step remains, for the loss check and the logs.
+
+### ADR-031. Measured training throughput on the Mac is a third to a sixth of the plan's estimate
+
+**Status:** proposed. The user should decide before the first Mac training run.
+
+**Context.** The compute plan (`docs/compute-plan-mac-vs-5090.md`) estimated ConvNeXt-Tiny training on the M5 Pro at 40–80 regions/s at 384 × 768 and 60–115 regions/s at 320 × 640. Measured with `scripts/c1_bench.py` (full training step, bf16), and confirmed by the real run: **13 regions/s at 384 × 768 and 20–21 at 320 × 640**. ResNet-34, the design's fallback backbone, trains at **63 regions/s** at 384 × 768 on the same GPU. ConvNeXt itself is the slow part on MPS (likely its depthwise 7×7 convolutions), not the loader (5 workers supply about 200 regions/s each), the precision (bf16 = fp16), the memory format (channels_last changes nothing) or the micro-batch (8: 21, 16: 19, 32: 17 regions/s).
+
+**Consequence for the Mac-sized plan.** 60,000-region epochs at about 21 regions/s take about 48 min each, so ≤ 8 epochs × 3 members come to about 19 h, against the plan's 10–16 h.
+
+**Options.**
+- (a) Keep ConvNeXt-Tiny at 320 × 640 and accept about 19 h (two nights).
+- (b) Use the ResNet-34 fallback, about 3× faster at the full 384 × 768. Section 6.4 names it as the fallback for weak results, not for speed, so it would be a reportable change of model config.
+- (c) Keep ConvNeXt but shrink the plan further (for example 40k-region epochs, or 2 members).
+
+**Recommendation.** Decide after the full-size shards exist. Train one ConvNeXt member and one ResNet-34 member with the same config otherwise, compare validation ρ, and choose. For the RTX 5090, the plan's 300 regions/s minimum must be measured with `scripts/c1_bench.py --machine configs/machine/cuda.yaml` on GPU day 1, because the Mac estimate missed by this much.

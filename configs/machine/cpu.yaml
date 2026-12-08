@@ -1,0 +1,15 @@
+# Any machine without an accelerator (tests, smoke runs). Speed only.
+name: cpu
+device: cpu
+amp_dtype: fp32
+micro_batch: 8
+eval_batch: 16
+channels_last: false
+compile: false
+loader_workers: 2
+prefetch_factor: 2
+pin_memory: false
+verify_shards: true
+checkpoint_every_min: 30
+log_every_steps: 5
+empty_cache_after_eval: false

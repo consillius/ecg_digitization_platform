@@ -1,0 +1,10 @@
+# Ablation (section 6.12): RGB only, no redrawn interpretation; short schedule.
+base: model.yaml
+name: abl_image_only
+input:
+  channels: [0, 1, 2]
+schedule:
+  max_epochs: 6
+ensemble:
+  members: 1
+  seeds: [0]

@@ -13,7 +13,7 @@ import json
 import sys
 
 PLANNED = {
-    "train": "C1", "score": "C2", "calibrate": "C3", "bundle": "C4",
+    "score": "C2", "calibrate": "C3", "bundle": "C4",
     "run": "D1", "baselines": "E1", "evaluate": "E2",
 }
 
@@ -104,7 +104,14 @@ def _shards(a: argparse.Namespace) -> int:
     return shards.run(a.split, a.labels, a.splits, a.cache, a.out, a.shard_mb, a.workers, a.force)
 
 
-BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards}
+def _train(a: argparse.Namespace) -> int:
+    from ecgqg.learn import train
+
+    return train.run(a.config, a.seed, a.out, a.machine, a.shards)
+
+
+BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards,
+         "train": _train}
 
 
 def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
@@ -157,6 +164,15 @@ def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--force", action="store_true")
 
+    # C1: flags choose files and a seed only; every setting is in the two config files (section 10)
+    p = sub.add_parser("train", help="C1: train one ensemble member (resumes an interrupted run)")
+    p.add_argument("--config", required=True, help="model config (results), e.g. configs/model.yaml")
+    p.add_argument("--machine", help="machine config (speed only); default configs/machine/{cuda,mps,cpu}.yaml "
+                                     "by what this computer has")
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--out", required=True, help="run directory, e.g. runs/ens_v1/seed0")
+    p.add_argument("--shards", help="shard root (default: data.shards in the model config)")
+
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ecgqg")
@@ -182,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
         return _fetch_dataset(args)
     if args.cmd in BUILD:
         return BUILD[args.cmd](args)
-    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A and B only).", file=sys.stderr)
+    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B and C1 only).", file=sys.stderr)
     return 2
 
 

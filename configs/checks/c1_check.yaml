@@ -1,0 +1,12 @@
+# C1 real-data check (results.md, plane C): the Mac model config on the small plane-B shard set
+# (1696 train / 208 val regions). Proves the loop learns; not a reportable model.
+base: ../model_mac.yaml
+name: c1_check
+optim:
+  warmup_steps: 25
+schedule:
+  epoch_regions: 1600
+  max_epochs: 6
+  max_hours: 1.0
+data:
+  shards: data/plane_b_real/shards

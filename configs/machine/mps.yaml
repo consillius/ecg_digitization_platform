@@ -1,0 +1,18 @@
+# Apple silicon (M5 Pro, 24 GB unified memory). Speed only.
+name: mps
+device: mps
+amp_dtype: bf16          # measured against fp16 and fp32 in results.md (plane C, C1)
+micro_batch: 8           # 8 x 8 accumulation = effective 64; fastest measured (results.md, C1)
+eval_batch: 32
+channels_last: false
+compile: false
+tf32: false
+cudnn_benchmark: false
+fused_optimizer: false
+loader_workers: 5        # performance cores
+prefetch_factor: 2
+pin_memory: false
+verify_shards: true
+checkpoint_every_min: 30
+log_every_steps: 20
+empty_cache_after_eval: true

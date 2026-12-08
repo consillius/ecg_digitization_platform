@@ -1,0 +1,15 @@
+# Smoke test: proves the training loop end to end in minutes on any machine. Not a result.
+base: model.yaml
+name: smoke
+model:
+  backbone: convnext_atto        # 3.4 M parameters
+  pretrained: false
+input:
+  size: [128, 256]
+optim:
+  batch: 16
+  warmup_steps: 4
+schedule:
+  epoch_regions: 320
+  max_epochs: 2
+  max_hours: 0.25
