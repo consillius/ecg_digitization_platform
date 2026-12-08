@@ -366,6 +366,7 @@ def stage_train(a: argparse.Namespace) -> int:
     from ecgqg.learn.bench import loader_rate, train_step_rate
 
     r = Report("train")
+    _cap_gpu_memory(r, a.headroom_gb)
     model = ROOT / "configs" / a.model
     machine = ROOT / "configs" / "machine" / a.machine
     rows = []
@@ -430,6 +431,23 @@ def _golden_inputs(n: int, spec: Any) -> Any:
     xs = [model_input(li.tensor, spec) for p in sorted((ROOT / "tests" / "golden" / "pages").glob("*"))
           for li in render_all(load_digitizer_result(p))]
     return np.stack([xs[i % len(xs)] for i in range(n)])
+
+
+def _cap_gpu_memory(r: Report, headroom_gb: float) -> dict[str, Any]:
+    """On a shared GPU, cap this process below the memory free now, leaving `headroom_gb` for the
+    other jobs (an OOM of theirs would be our doing). Returns the GPU load seen."""
+    import torch
+
+    if not torch.cuda.is_available():
+        return {}
+    load = _gpu_load()
+    r.data["gpu_load_at_start"] = load
+    if headroom_gb >= 0 and load.get("free_gb"):
+        cap_gb = max(load["free_gb"] - headroom_gb, 1.0)
+        torch.cuda.set_per_process_memory_fraction(min(cap_gb / load["total_gb"], 1.0))
+        r.add("PASS", "this process is capped below the free GPU memory", {"cap_gb": round(cap_gb, 1),
+              "free_gb": load["free_gb"], "headroom_gb": headroom_gb, "others": load.get("other_processes")})
+    return load
 
 
 def _bf16_vs_fp32(model_cfg: Path, machine_cfg: Path, micro: int, steps: int) -> dict[str, list[float]]:
@@ -570,14 +588,7 @@ def stage_machine(a: argparse.Namespace) -> int:
         r.ok(arch in torch.cuda.get_arch_list(), f"PyTorch {torch.__version__} has kernels for {arch}",
              {"gpu": torch.cuda.get_device_name(), "arch_list": torch.cuda.get_arch_list(),
               "cuda": torch.version.cuda})
-    load = _gpu_load() if cuda else {}
-    r.data["gpu_load_at_start"] = load
-    if cuda and a.headroom_gb >= 0 and load.get("free_gb"):
-        # shared GPU: never take the memory other jobs may still need (their OOM, not ours)
-        cap_gb = max(load["free_gb"] - a.headroom_gb, 1.0)
-        torch.cuda.set_per_process_memory_fraction(min(cap_gb / load["total_gb"], 1.0))
-        r.add("PASS", "this process is capped below the free GPU memory", {"cap_gb": round(cap_gb, 1),
-              "free_gb": load["free_gb"], "headroom_gb": a.headroom_gb})
+    load = _cap_gpu_memory(r, a.headroom_gb) if cuda else {}
     r.ok(not load.get("other_processes"), "GPU not shared during this check (timings and memory are biased if it is)",
          load, fail="WARN")
     model = ROOT / "configs" / a.model
@@ -681,6 +692,8 @@ def main() -> int:
     t.add_argument("--micro", default="16,32,64")
     t.add_argument("--steps", type=int, default=10)
     t.add_argument("--shards", help="shard root, to measure the loader too")
+    t.add_argument("--headroom-gb", type=float, default=3.0,
+                   help="GPU memory left free for other jobs on a shared card (-1: no cap)")
     t.add_argument("--loader-regions", type=int, default=40000, help="sampler length (enough for warm-up + 20 s)")
     mm = sub.add_parser("machine", help="GPU stage 1: bf16 vs fp32, largest micro-batch, resume, offline weights")
     mm.add_argument("--model", default="model.yaml")
