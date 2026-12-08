@@ -502,3 +502,16 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - `scripts/compare_device_classes.py digest` reduces a cache and its label table to a ~150 kB digest (per image: outcome, reason, orientation; per region: label status and error). `compare` checks the failure rate and reasons, the median error, the share above 0.1 mV, the pages turned 180°, and a paired sign test over the regions labelled on both sides; changed pages are listed. Only digests move between machines.
 
 **Consequences.** On the Mac (MPS, 8 epochs), the overfit run on 64 regions of `data/plane_b_real/shards` took the train loss from 1.155 to 0.031 and validation Spearman to 0.999. The comparison tool, run on the Mac's adapter 1.0 and 1.1 caches, flags exactly the 11 pages adapter 1.1 turns 180°.
+
+### ADR-038. Out of GPU memory is retried, never recorded as a page's failure
+
+**Status:** accepted (GPU stage 2, 2026-12-08).
+
+**Context.** The digitizer preflight on the shared RTX 5090 (other jobs held about 9 GB) ran 1–4 engine workers on 40 test pages. With 4 workers, 2 pages failed with `DIGITIZER_ERROR: CUDA out of memory`; with 1–3 workers none did. The GPU lock (ADR-024) serialises only the U-Net calls (the 13 GB peak); with `gpu` placement each worker's float64 geometry also runs on the GPU, outside the lock. The engine cached such a failure like any other, so a page would have been lost from the dataset, and the failure rate inflated, by whatever else happened to be on the GPU at that moment.
+
+**Decision.**
+- The adapter retries a page that runs out of memory: it releases the cache, waits 2, 5, then 10 s, and digitizes the page again from a clean state, inside the page's time limit. The retry count is recorded in `last_info` (`oom_retries`). Any other exception fails at once, as before.
+- A page that still fails with out of memory is recorded as failed, but `engine.transient_failure` marks it as not final: the next run of `digitize-all` digitizes it again, without `--retry-failed`.
+- The failure reasons of the contract are unchanged.
+
+**Consequences.** Contention changes how long a build takes, not what it contains. The worker count stays a speed setting: on the shared card the build uses 2 workers (2,508 pages/h, 3 % below 3 workers' 2,594) to keep memory headroom for the other jobs.

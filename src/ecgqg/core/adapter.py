@@ -331,7 +331,7 @@ class DigitizerAdapter:
         t_start = time.monotonic()
         try:
             with _deadline(self.timeout_s):
-                out = self._forward_upright(image.rgb)
+                out = self._forward_retrying_oom(image.rgb)
         except _Timeout:
             return ImageFailure(image_id=iid, reason="TIMEOUT", message=f"digitizer exceeded {self.timeout_s:.0f} s")
         except Exception as exc:  # noqa: BLE001 - any digitizer exception is a per-image failure
@@ -346,6 +346,27 @@ class DigitizerAdapter:
             return ImageFailure(image_id=iid, reason=f.reason, message=f.message)
         except ContractError as exc:
             return ImageFailure(image_id=iid, reason="DIGITIZER_ERROR", message=f"result failed contract: {exc}")
+
+    def _forward_retrying_oom(self, rgb: np.ndarray) -> dict[str, Any]:
+        """Out of accelerator memory is a fact about the machine at that moment (other workers,
+        other people's jobs on a shared GPU), not about the page: release the cache, wait, and
+        digitize the page again from a clean state, inside the same time limit. Only a page that
+        still finds no memory after the last wait fails, and the engine retries it on the next
+        run (engine.transient_failure). A retry gives the same result: the pipeline is
+        deterministic for a given device class."""
+        retries = 0
+        for wait in (*OOM_RETRY_WAITS_S, None):
+            self._trace = _Trace()
+            self.last_info = {"orientation_deg": 0, "passes": 0, **({"oom_retries": retries} if retries else {})}
+            try:
+                return self._forward_upright(rgb)
+            except Exception as exc:
+                if wait is None or not is_out_of_memory(exc):
+                    raise
+                _release_cache(self._torch, self.device)
+                retries += 1
+                time.sleep(wait)
+        raise AssertionError("unreachable")
 
     def _forward_upright(self, rgb: np.ndarray) -> dict[str, Any]:
         """ADR-032. The digitizer may match the layout upside down, but then only flips its signal
@@ -499,6 +520,15 @@ class DigitizerAdapter:
 
 def _flipped(out: dict[str, Any]) -> bool:
     return str(out.get("signal", {}).get("layout_is_flipped")) == "True"
+
+
+OOM_RETRY_WAITS_S: tuple[float, ...] = (2.0, 5.0, 10.0)
+
+
+def is_out_of_memory(exc: BaseException | str) -> bool:
+    """CUDA, MPS or CPU allocator out of memory (torch.OutOfMemoryError, or a raw CUDA error)."""
+    text = exc if isinstance(exc, str) else f"{type(exc).__name__}: {exc}"
+    return "OutOfMemoryError" in text or "out of memory" in text.lower()
 
 
 def _release_cache(torch: Any, device: str) -> None:

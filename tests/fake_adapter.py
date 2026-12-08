@@ -6,6 +6,7 @@
     *fail*   returns ImageFailure(NO_GRID)
     *slow*   takes 0.4 s, then succeeds
     *upside* succeeds after a second pass turned 180 degrees (reported in last_info, ADR-032)
+    *oom*    fails with CUDA out of memory while $FAKE_ADAPTER_OOM is set, else succeeds
     other    returns the hand-built fixture result with this image's id
 
 Every call is appended to $FAKE_ADAPTER_LOG (one image id per line) so tests can count work.
@@ -45,6 +46,9 @@ class FakeAdapter:
             time.sleep(3600)
         if "crash" in name:
             os._exit(7)
+        if "oom" in name and os.environ.get("FAKE_ADAPTER_OOM"):
+            return ImageFailure(image_id=image.image_id, reason="DIGITIZER_ERROR",
+                                message="OutOfMemoryError: CUDA out of memory. Tried to allocate 2.09 GiB.")
         if "fail" in name:
             return ImageFailure(image_id=image.image_id, reason="NO_GRID", message="fake: no grid")
         if self.lock is not None:

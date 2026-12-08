@@ -84,3 +84,39 @@ are refused by the trainer until `make shards` rebuilds them. The digitizer cach
 | The 182 Mac images identified on the remote | `configs/pilot/mac182.txt` (image ids are content hashes, so they match on any machine); `scripts/pilot_slice.py` adds 18 images of other records |
 | Mac results available for comparison, never mixed into the build | not copied as a cache: `scripts/compare_device_classes.py` reduces each side to a ~150 kB digest; the RTX digest comes back to the Mac |
 | Mac reference | 182 images, 3 failed (all `NO_LAYOUT`), 11 turned 180°, 2,752 labelled regions, median error 0.054 mV, 27.7 % above 0.1 mV |
+
+### Dataset, index and split (2026-12-08)
+
+`make fetch-all`: 36.4 GB archive, 22,806 files, extracted; the archive was deleted after `make preflight`
+counted all 13,770 raster images (28 pass, 2 warn, 0 fail; 161 GB free). `make index split`: 13,770
+images from 1,977 records indexed, 4,550 files rejected by design (2,954 PDFs, 1,596 excluded D2 files),
+0 unaccounted. Split (seed 17, by record): train 8,670 images, val 960, calib 2,070, test 2,070.
+Pilot folder `data/pilot`: the 182 Mac images plus 18 others (9 scans, 9 photos) = 200 images.
+
+### Where the digitizer runs (`make preflight-digitizer`, `data/preflight/digitizer.json`)
+
+24 pages over all 14 variants, GPU shared (about 9 GB and 55–75 % held by other jobs):
+
+| Placement | Median s/page | p90 s/page | Failed | Turned 180° | Peak GPU memory |
+|---|---|---|---|---|---|
+| `gpu` (whole digitizer on the GPU) | **1.04** | 2.38 | 0 / 24 | 1 | 13.1 GB |
+| `hybrid` (only the U-Nets on the GPU) | 2.78 | 4.46 | 0 / 24 | 1 | 13.2 GB |
+
+Both fail on the same pages and turn the same page. Their signals agree with a median difference of
+0 mV; the largest difference, 0.93 mV, is one region where a discrete decision went the other way.
+**Chosen: `gpu`**, 2.7 times faster; whether its outputs are worse is decided by the comparison with the
+Mac below, which uses it.
+
+Engine worker sweep, 40 test pages each, `gpu` placement:
+
+| Workers | Pages/hour | Failed | Full dataset |
+|---|---|---|---|
+| 1 | 2,201 | 0 | 6.3 h |
+| 2 | 2,508 | 0 | 5.5 h |
+| 3 | 2,594 | 0 | 5.3 h |
+| 4 | 2,559 | **2 (CUDA out of memory)** | 5.4 h |
+
+The Mac does 815 pages/hour. The two failures at 4 workers were not about the pages: the card ran out
+of memory. They would have been cached as page failures, so out of memory is now retried in the adapter
+and never final in the engine (ADR-038). **Chosen: 2 workers**: 3 % slower than 3, with memory headroom
+left for the other jobs on the card.

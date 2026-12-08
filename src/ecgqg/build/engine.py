@@ -450,7 +450,8 @@ def run(index: str, splits: str, cache: str, workers: int = 1, device: str = "cp
         disk = entry_state(cache_p, j.image_id)
         if led is not None and led["status"] == "done" and disk == "done":
             skipped["done"] += 1
-        elif led is not None and led["status"] == "failed" and disk == "failed" and not retry_failed:
+        elif (led is not None and led["status"] == "failed" and disk == "failed" and not retry_failed
+              and not transient_failure(led)):
             skipped["failed"] += 1
         elif led is None and disk is not None:
             reason = message = None
@@ -488,6 +489,14 @@ def run(index: str, splits: str, cache: str, workers: int = 1, device: str = "cp
     if eng.fatal:
         return 2
     return 130 if eng.stop else 0
+
+
+def transient_failure(entry: dict) -> bool:
+    """A failure caused by the machine, not the page (out of accelerator memory after the
+    adapter's own retries): never final, digitized again on the next run."""
+    from ecgqg.core.adapter import is_out_of_memory
+
+    return entry.get("reason") == "DIGITIZER_ERROR" and is_out_of_memory(entry.get("message") or "")
 
 
 def _dataset_root(index: str) -> Path:

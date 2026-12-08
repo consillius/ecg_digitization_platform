@@ -120,6 +120,24 @@ def test_recovery_of_unledgered_entries_and_retry(tmp_path: Path) -> None:
     assert (tmp_path / "fake_calls.txt").read_text().splitlines()[n:] == [ids["c_fail"]]
 
 
+def test_an_out_of_memory_failure_is_retried_on_the_next_run(tmp_path: Path,
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """Out of memory is the machine's state, not the page's: never final (shared GPU, stage 2)."""
+    idx, spl, ids = _setup(tmp_path, {"test": ["a", "b_oom", "c_fail"]})
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("FAKE_ADAPTER_OOM", "1")
+    assert B3.run(str(idx), str(spl), str(cache), dataset=str(tmp_path / "db"), adapter=FAKE) == 0
+    first = {r["image_id"]: r for r in _ledger(cache) if r["kind"] == "image"}
+    assert first[ids["b_oom"]]["status"] == "failed" and B3.transient_failure(first[ids["b_oom"]])
+    assert not B3.transient_failure(first[ids["c_fail"]])
+    monkeypatch.delenv("FAKE_ADAPTER_OOM")
+    n = (tmp_path / "fake_calls.txt").read_text().count("\n")
+    assert B3.run(str(idx), str(spl), str(cache), dataset=str(tmp_path / "db"), adapter=FAKE) == 0
+    assert (tmp_path / "fake_calls.txt").read_text().splitlines()[n:] == [ids["b_oom"]]     # not c_fail
+    last = {r["image_id"]: r for r in _ledger(cache) if r["kind"] == "image"}
+    assert last[ids["b_oom"]]["status"] == "done"
+
+
 def test_device_class_mismatch_is_refused(tmp_path: Path) -> None:
     idx, spl, _ = _setup(tmp_path, {"test": ["a"]})
     cache = tmp_path / "cache"
