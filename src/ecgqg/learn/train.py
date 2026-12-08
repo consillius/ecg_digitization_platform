@@ -53,11 +53,15 @@ from .device import DeviceProfile
 from .metrics import validation_metrics
 from .model import Inspector, inspector_loss, param_groups
 
-EXIT_OK, EXIT_REFUSED, EXIT_NONFINITE = 0, 3, 4
+EXIT_OK, EXIT_REFUSED, EXIT_NONFINITE, EXIT_STOPPED = 0, 3, 4, 5
 
 
 class NonFiniteLoss(RuntimeError):
     pass
+
+
+class _StopRequested(Exception):
+    """SIGINT or SIGTERM arrived; the step in progress finished and last.pt was written."""
 
 
 @dataclass
@@ -277,13 +281,22 @@ class Trainer:
                                      f"{self.cfg.micro_batch}); hard share "
                                      f"{self.sampler.natural_hard_share:.2f} natural",
                        provenance=self._provenance())
+        old_handlers = self._install_stop_handlers()
         try:
             reason = self._loop(steps_csv, epochs_csv, tb, val_keys)
         except NonFiniteLoss as exc:
             self._status("stopped_nonfinite", message=str(exc))
             self.log.event("nonfinite", echo=f"STOPPED: {exc}; checkpoints/last.pt is the last good state")
             return EXIT_NONFINITE
+        except _StopRequested:
+            st = self.state
+            self._status("stopped", message="stop requested (SIGINT/SIGTERM); run the same command to resume")
+            self.log.event("stopped", echo=f"stopped on request at epoch {st.epoch}, step {st.step_in_epoch} "
+                                           f"(global {st.global_step}); checkpoints/last.pt written; the same "
+                                           f"command resumes")
+            return EXIT_STOPPED
         finally:
+            self._restore_handlers(old_handlers)
             if tb is not None:
                 tb.close()
         self._save_final(reason)
@@ -291,6 +304,33 @@ class Trainer:
         self.log.event("finished", echo=f"finished ({reason}): best epoch {self.state.best_epoch}, "
                                         f"val Spearman {self.state.best_rho:.4f}", reason=reason)
         return EXIT_OK
+
+    def _install_stop_handlers(self) -> dict:
+        """SIGINT / SIGTERM ask for a clean stop: the trainer finishes the optimiser step in
+        progress, writes last.pt and exits with EXIT_STOPPED. Resuming from there is the same as
+        resuming from a periodic checkpoint (ADR-030), so a planned stop loses no work."""
+        import signal
+        import threading
+
+        self.stop_requested = False
+        if threading.current_thread() is not threading.main_thread():
+            return {}
+
+        def ask(signum, frame):  # type: ignore[no-untyped-def]
+            self.stop_requested = True
+            self.log.info(f"signal {signum}: finishing this step, writing the checkpoint, then stopping")
+
+        old = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+        for sig in old:
+            signal.signal(sig, ask)
+        return old
+
+    @staticmethod
+    def _restore_handlers(old: dict) -> None:
+        import signal
+
+        for sig, h in old.items():
+            signal.signal(sig, h)
 
     def _loop(self, steps_csv: _Csv, epochs_csv: _Csv, tb: Any, val_keys: list[str]) -> str:
         cfg, st = self.cfg, self.state
@@ -359,6 +399,9 @@ class Trainer:
                                                 f"loss {row['loss']:.4f} {row['regions_per_s']:.0f} reg/s", **row)
                     run = {"loss": 0.0, "ls": 0.0, "lm": 0.0, "gn": 0.0, "n": 0, "steps": 0}
                     t_log, regions_log = time.monotonic(), 0
+                if getattr(self, "stop_requested", False):
+                    self._save_last()
+                    raise _StopRequested
                 if (now - self._last_save) / 60 >= m.checkpoint_every_min:
                     self._save_last()
                 if st.elapsed_s / 3600 >= sch.max_hours:

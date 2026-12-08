@@ -198,3 +198,36 @@ def test_overfit_mode_trains_and_validates_on_the_same_fixed_regions(learn_shard
     assert json.loads((tmp_path / "run" / "provenance.json").read_text())["n_val"] == 8
     with pytest.raises(ValueError, match="overfit_regions"):
         T.Trainer(tiny_config(model={"schedule": {"overfit_regions": 999}}), 0, tmp_path / "x", learn_shards).run()
+
+
+def test_a_requested_stop_checkpoints_the_step_and_resumes_exactly(learn_shards: Path, tmp_path: Path,
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """SIGTERM mid-epoch (a session deadline): the step finishes, last.pt is written, exit 5;
+    the same command resumes and ends bit for bit where an uninterrupted run ends."""
+    import os
+    import signal
+
+    cfg = tiny_config()                                   # checkpoint_every_min 30: no periodic save here
+    ref = tmp_path / "ref"
+    assert T.Trainer(cfg, 0, ref, learn_shards).run() == T.EXIT_OK
+
+    out = tmp_path / "stopped"
+    real_loss, calls = T.inspector_loss, {"n": 0}
+
+    def loss_then_sigterm(*a, **k):  # type: ignore[no-untyped-def]
+        calls["n"] += 1
+        if calls["n"] == 13:          # first micro-batch of global step 5 (8 train + 4 val calls before)
+            os.kill(os.getpid(), signal.SIGTERM)
+        return real_loss(*a, **k)
+
+    monkeypatch.setattr(T, "inspector_loss", loss_then_sigterm)
+    assert T.Trainer(cfg, 0, out, learn_shards).run() == T.EXIT_STOPPED
+    assert _status(out)["state"] == "stopped"
+    ck = torch.load(out / "checkpoints" / "last.pt", map_location="cpu", weights_only=True)
+    assert ck["state"]["global_step"] == 5 and ck["state"]["epoch"] == 1 and ck["state"]["step_in_epoch"] == 1
+    assert signal.getsignal(signal.SIGTERM) is not None and calls["n"] == 14      # the step was completed
+    monkeypatch.setattr(T, "inspector_loss", real_loss)
+    assert T.Trainer(cfg, 0, out, learn_shards).run() == T.EXIT_OK
+    a, b = _weights(ref / "model.pt"), _weights(out / "model.pt")
+    assert all(torch.equal(a[k], b[k]) for k in a)
+    assert [r["train_loss"] for r in _epochs(ref)] == [r["train_loss"] for r in _epochs(out)]

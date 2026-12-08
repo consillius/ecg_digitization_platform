@@ -36,7 +36,12 @@ RGB_FILL, OVERLAY_FILL = 255, 0          # translation fill: white paper, empty 
 # ------------------------------------------------------------------ loader settings (machine config)
 def init_worker(threads: int | None, _worker_id: int) -> None:
     """Loader worker start-up: OpenCV's thread count, if the machine config sets one. With many
-    workers, OpenCV's default (one thread per core in every worker) can oversubscribe the CPU."""
+    workers, OpenCV's default (one thread per core in every worker) can oversubscribe the CPU.
+    Workers ignore SIGINT: a Ctrl-C reaches the whole process group, and the trainer decides
+    when to stop (it finishes the step and checkpoints); a worker that quit would break that."""
+    import signal
+
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     if threads is not None:
         cv2.setNumThreads(threads)
 
