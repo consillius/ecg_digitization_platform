@@ -326,3 +326,10 @@ records). How far this carries to pages from other sources is not measured by an
 
 Member 0's validation Spearman (0.983) is above both baselines' (0.757 and −0.078), and above the context
 model's (0.863). Training continues: members 1–4 in the next sessions, then the ablations (Stage 6).
+
+### Member 1 (session 1, 07:33–08:38)
+
+With the hour left in session 1, member 1 (seed 1) trained all 12 epochs in 65 min (5.4 min an epoch:
+the other jobs left more of the GPU free than during member 0). Best epoch 11, val Spearman 0.983,
+AUROC@0.1 0.991, the same as member 0. Members 2–4 remain:
+`scripts/gpu_session.sh --until HH:MM --steps "train:2 train:3 train:4"`.
