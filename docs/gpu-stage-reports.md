@@ -250,3 +250,79 @@ Baseline 2, render-and-compare, carries no signal on these pages: a redrawn trac
 printed ink even when the label error is large. The full build's baselines run automatically on the
 remote once the session's shards are done (tmux `ecg_e1`, log `logs/sessions/e1_baselines_build.log`,
 output `data/build/baselines`). The Stage 5 go/no-go compares member 0 against these.
+
+## Stage 4: Full data build (session 1, 2026-12-09 00:21–05:30)
+
+Run by `scripts/gpu_session.sh --until 08:45` (commit 72ecffa, log `logs/sessions/20261209T002115.log`;
+copies of every artefact below in the Mac's `data/preflight_rtx/stage4/`).
+
+| Step | Time | Result |
+|---|---|---|
+| Digitize (gpu placement, 2 workers) | 4 h 20 min (3,173 pages/h) | 13,770 pages: 13,591 done, 179 failed (1.3 %), all `NO_LAYOUT`; no out-of-memory failure |
+| Labels (12 CPU workers) | 1.6 min | 215,484 regions: 206,512 labelled, 8,972 unlabelable (4.2 %: 6,108 regions of partial layouts, 2,864 of failed pages) |
+| Shards (12 CPU workers) | 27 min | train 130,288, val 14,448, calib 30,912, test 30,864 samples; 38 GB; 0 skipped |
+| Plane-B check | 20 min | all 15 checks pass (`plane_b_report.json`) |
+| E1 baselines (4 CPU workers, beside training) | 1 h 40 min | every val, calib and test region scored |
+
+**Checks.**
+
+| Check | Result |
+|---|---|
+| Test and calibration fully digitized | yes: test 2,046 + 24 failed, calib 2,043 + 27 failed; val 951 + 9; train 8,551 + 119 (all pages, not the minimum) |
+| Failure rate and reasons like the pilot's | 1.3 % `NO_LAYOUT` (pilot 2.5 %, same reason) |
+| Overlays sit on the ink | yes, on 6 random regions (`overlays/`), errors 0.022–0.215 mV; the larger errors are amplitude or timing differences under a millimetre, not traces off their ink |
+| Few unlabelable regions | 4.2 % (pilot 3.9 %); the label check requires ≥ 95 % of standard-layout regions labelled: 100 % |
+| Error distribution, tolerance review | median 0.049 mV; share above 0.05 / 0.1 / 0.2 / 0.5 mV: 49 / 24 / 7 / 0.6 % (train), within 1.3 points on every split. Bad regions are far from rare, so the headline tolerance of 0.1 mV stays |
+| Shard counts match the label table, one split fingerprint | yes: per split, samples = labelled regions; the plane-B check verifies hashes and the split hash |
+| Baselines score every val, calib, test region | yes: 14,448 / 30,912 / 30,864 |
+
+**Baselines on the full build** (`data/build/baselines/baselines_report.json`):
+
+| Split | Baseline 1 Spearman | AUROC@0.1 | Baseline 2 Spearman | AUROC@0.1 |
+|---|---|---|---|---|
+| val | 0.757 | 0.863 | −0.078 | 0.515 |
+| calib | 0.761 | 0.867 | −0.105 | 0.494 |
+| test | 0.761 | 0.864 | −0.099 | 0.507 |
+
+### Stage 4 result: **passed**
+
+## Stage 5: First model and the go/no-go decision (session 1, 05:30–07:12)
+
+Member 0 (`configs/model.yaml`, seed 0, `runs/ens_v1/seed0`): 12 epochs of 2,343 steps (150,000 regions),
+about 8.4 min each (≈ 300 regions/s on the shared GPU, as Stage 2 measured); stopped at max_epochs, best
+epoch 10. Train loss 0.114 → 0.015 with no non-finite value; checkpoints every epoch; validation Spearman
+rose every epoch:
+
+| Epoch | 0 | 1 | 2 | 3 | 5 | 7 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|
+| val Spearman | 0.943 | 0.956 | 0.969 | 0.972 | 0.978 | 0.982 | 0.983 | **0.983** | 0.983 |
+| val AUROC@0.1 | 0.975 | 0.979 | 0.986 | 0.987 | 0.990 | 0.991 | 0.991 | **0.992** | 0.992 |
+
+**Is 0.983 real?** It is far above baseline 1 (0.757), so it was checked for confounds before the
+decision. Per-region val predictions come from `scripts/predict_split.py` (`pred_val.parquet`):
+
+| On val | Baseline 1 | Context model: baseline 1's features + group, variant, lead, acquisition (LightGBM, train split) | Member 0 |
+|---|---|---|---|
+| Spearman, all regions | 0.757 | 0.863 | **0.983** |
+| Mean Spearman within one page | 0.681 | 0.767 | **0.948** |
+| Spearman after removing each (group, variant, lead)'s train mean | 0.557 | 0.723 | **0.970** |
+| Lowest of the 14 page variants | 0.610 | 0.673 | **0.952** |
+
+- **Page type does not explain the score.** A lookup of the train mean by (group, variant, lead) reaches
+  0.69, and even the true mean error of each page reaches only 0.70.
+- **Amplitude does not explain it either.** The std, peak-to-peak or slope of the digitized signal reach
+  0.50–0.54 overall and 0.61–0.65 within a page.
+- **The model ranks regions within a page, and within every variant**, far better than all of these.
+
+That is what the design asks of it. The dataset's pages are printed from the true signal, so the ink *is*
+the reference, and the inspector compares the redrawn digitized trace with it at sub-millimetre precision.
+Baseline 2 asks only whether the trace is within 2 px of ink, which median errors of 0.05 mV (0.5 mm)
+never fail.
+
+**Caveat.** Validation pages come from the same generator and the same 14 variants as train (different
+records). How far this carries to pages from other sources is not measured by any stage yet.
+
+### Stage 5 decision: **GO**
+
+Member 0's validation Spearman (0.983) is above both baselines' (0.757 and −0.078), and above the context
+model's (0.863). Training continues: members 1–4 in the next sessions, then the ablations (Stage 6).
