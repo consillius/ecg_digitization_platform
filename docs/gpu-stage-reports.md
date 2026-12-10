@@ -333,3 +333,49 @@ With the hour left in session 1, member 1 (seed 1) trained all 12 epochs in 65 m
 the other jobs left more of the GPU free than during member 0). Best epoch 11, val Spearman 0.983,
 AUROC@0.1 0.991, the same as member 0. Members 2–4 remain:
 `scripts/gpu_session.sh --until HH:MM --steps "train:2 train:3 train:4"`.
+
+## Stage 6: Ensemble and ablations (session 2, 2026-12-10 04:08–08:35)
+
+Three chained `scripts/gpu_session.sh --until 08:45` runs in one tmux session (commit c433587): members
+2–4, then the image-only ablation, then the no-grid ablation. The GPU was nearly free (the other users'
+two demo apps held 3.6 GB), so training ran at about 490 regions/s, 5.3 min an epoch with validation,
+the fastest so far. Everything finished at 08:35, ten minutes before the deadline, with no error.
+
+**Ensemble members** (12 epochs each, stopped at max_epochs):
+
+| Member (seed) | Trained | Best epoch | Val Spearman | Val AUROC@0.1 |
+|---|---|---|---|---|
+| 0 | session 1, 05:30–07:12 | 10 | 0.9831 | 0.992 |
+| 1 | session 1, 07:33–08:38 | 11 | 0.9830 | 0.991 |
+| 2 | 04:08–05:17 | 10 | 0.9840 | 0.992 |
+| 3 | 05:17–06:22 | 11 | 0.9841 | 0.992 |
+| 4 | 06:23–07:28 | 11 | 0.9832 | 0.991 |
+
+The five seeds agree to within 0.001: training is stable from seed to seed. The ensemble's own
+score (the mean of the members, with their spread) comes from the C2 scorer, which is not built yet.
+
+**Ablations** (one member, seed 0, the design's short 6-epoch schedule, section 6.12):
+
+| Run | Input channels | Val Spearman | Val AUROC@0.1 | Change vs member 0 (0.983) |
+|---|---|---|---|---|
+| Image only (`abl_image_only`) | RGB 0–2 | 0.9697 | 0.985 | −0.013 |
+| No grid (`abl_no_grid`) | 0–3, 5 | 0.9821 | 0.991 | −0.001 |
+
+- **The redrawn digitizer interpretation matters.** Without it the model ranks errors noticeably worse,
+  although the image alone still reaches 0.970, far above baseline 1 (0.757). Yield at a fixed
+  false-accept rate, the number that counts, will show the size of the gap once C3 and E2 exist.
+- **The redrawn grid adds almost nothing to the overall ranking.** The design evaluates this ablation
+  in particular on regions whose best-fit gain is off by more than 5 %, where grid errors live. That
+  breakdown is E2's job.
+- **The schedules differ.** The ablations train 6 epochs with the learning rate decayed over 6, and the
+  members train 12, so part of each gap may be schedule. The members' own epoch-5 scores (0.978–0.979)
+  are a lower bound for a 6-epoch full model.
+
+The third ablation, a single member against the ensemble, needs no training; it comes from scoring.
+
+### Stage 6 result: **training complete**
+
+All five members and both trained ablations exist (`runs/ens_v1/seed0–4`, `runs/abl_image_only`,
+`runs/abl_no_grid`; copies on the Mac in `data/rtx/runs/`). What remains for Stages 6–7 is scoring
+calibration and test with C2 on this machine (minutes), then C3, E2, C4 and plane D, which run on the
+CPU and are built on the Mac.
