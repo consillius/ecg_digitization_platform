@@ -694,3 +694,62 @@ make test                                      # 233 passed, 1 skipped, about 3.
 .venv/bin/ecgqg run --input data/runtime_demo/in --output data/runtime_demo/out \
     --bundle data/bundles/v1-cuda --allow-uncalibrated        # on the Mac; on the RTX drop the flag
 ```
+
+## Mac calibration: the v1-mps bundle (2026-12-12)
+
+**Verdict.** The inspector is now calibrated for the Mac. On the Mac's own digitization and scores of a third of the calibration pages (591 pages, every one of the 297 records), the thresholds came out almost identical to the RTX calibration. Runs on the Mac with `data/bundles/v1-mps` are calibrated runs: no mismatch warning, and the false-accept guarantee applies. The subset size and its departure from section 7.1 are in ADR-044.
+
+### What ran
+
+| Step | Result | Mac time (work / elapsed) |
+|---|---|---|
+| Subset (`scripts/calib_subset.py --share 0.333`) | 591 pages: 260 photo, 242 scan, 89 other | seconds |
+| Digitize (MPS, hybrid, 1 worker) | 587 done, 4 `NO_LAYOUT`: the same 4 that failed on the RTX | 34 min / 50 min (the Mac slept) |
+| Labels | 8,848 ok regions (284 records); median 0.050 mV, 24.4 % above 0.1 mV | < 1 min |
+| Shards | 8,848 samples, 1.6 GB | 1 min |
+| Score (5 members, MPS bf16) | Spearman 0.984, AUROC@0.1 0.989 | 12 min / 33 min (the Mac slept) |
+| Calibrate | 9 points, none `accept_none`, strict variant nowhere much tighter | 1 s |
+| Bundle | `data/bundles/v1-mps`: scorer mps/bf16, digitizer mps (hybrid) | 2 s |
+
+### The Mac calibration against the RTX calibration
+
+| Point | Threshold u ≤ (RTX / Mac) | Calib yield (RTX / Mac) | Calib FAR (RTX / Mac) |
+|---|---|---|---|
+| tau0.05_alpha0.05 | −2.803 / −2.809 | 0.501 / 0.501 | 0.048 / 0.044 |
+| tau0.05_alpha0.10 | −2.741 / −2.731 | 0.531 / 0.540 | 0.084 / 0.090 |
+| tau0.05_alpha0.20 | −2.566 / −2.581 | 0.611 / 0.611 | 0.193 / 0.186 |
+| tau0.10_alpha0.05 | −2.122 / −2.138 | 0.780 / 0.781 | 0.046 / 0.039 |
+| **headline** | **−1.991 / −1.967** | **0.820 / 0.830** | **0.088 / 0.091** |
+| tau0.10_alpha0.20 | −1.514 / −1.520 | 0.930 / 0.930 | 0.194 / 0.187 |
+| tau0.20_alpha0.05 | −1.288 / −1.305 | 0.960 / 0.960 | 0.045 / 0.043 |
+| tau0.20_alpha0.10, 0.20 | 0.180 / 0.130 (all) | 1.000 / 1.000 | 0.083 / 0.081 |
+
+The error-bound factor q̂ is 1.1132 (RTX) and 1.1129 (Mac).
+
+### End to end on the held-out test pages
+
+The same 14 input files as the plane D run (`data/runtime_demo/in`), now with `--bundle data/bundles/v1-mps` and no override. Output in `data/runtime_demo/out_mps/`.
+
+| | v1-cuda (uncalibrated on the Mac) | **v1-mps (calibrated)** |
+|---|---|---|
+| Pages processed / rejected | 12 / 2 | 12 / 2 |
+| Accepted regions; bad among them | 177; 6.2 % | 178; **6.7 %** |
+| Flagged regions; truly bad | 15; 100 % | 14; **100 %** |
+| Bound covers the true error | 95.5 % | **95.5 %** |
+| Run time, 14 files | 99 s | 69 s |
+
+The one difference is one more region accepted on `photos/D1_000121_06`, because the Mac threshold is slightly looser. Only 3 test records have raw pages on the Mac, so this is a sanity check, not a measurement. A held-out check of a few hundred pages needs test pages copied from the RTX machine.
+
+### Code changes made for this run (committed one by one)
+
+- `04599c0` **fix(score):** the scorer refused shards from a new label table of the same split, which every device calibration produces. Now the split hash, digitizer commit and renderer version must match, and the label table is only recorded. New test.
+- `1c4ba26` **feat(scripts):** `calib_subset.py` and `device_calibration.sh`, the latter running under `caffeinate` after the Mac slept mid-run.
+
+### Reproduce
+
+```bash
+.venv/bin/python scripts/calib_subset.py --work data/rtx/data/build --dataset data/rtx/data/ecg-image-database \
+    --share 0.333 --out data/calib_mps
+scripts/device_calibration.sh --work data/calib_mps --device mps --runs data/rtx/runs/ens_v1 --bundle data/bundles/v1-mps
+.venv/bin/ecgqg run --input data/runtime_demo/in --output data/runtime_demo/out_mps --bundle data/bundles/v1-mps
+```

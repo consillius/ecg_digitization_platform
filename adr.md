@@ -672,3 +672,30 @@ The triangle-inequality bound needs every source's bound to hold at once. Each s
 - (c) calibrate the repair cut-off on the calibration split, the way the gate is calibrated.
 
 Until this is decided, consumers should treat `repaired` as "rebuilt, not verified".
+
+### ADR-044. The Mac bundle v1-mps, calibrated on a third of the calibration pages
+
+**Status:** accepted (2026-12-12).
+
+**Context.** The MVP demo runs on the Mac, and the calibrated threshold holds only for the device class that produced the calibration scores (ADR-042). The RTX bundle `v1-cuda` therefore runs on the Mac only as an uncalibrated run. Section 7.1 calibrates on every calibration-split region, but on the Mac every page must be digitized again: 2,070 pages at about 815 pages/h, so 3.5–4.5 h in all. The user asked for a shorter run.
+
+The size was chosen by recalibrating on random page subsets of the RTX calibration scores and applying each result to the full RTX test split (20 draws per size). At ⅓ of each record's pages (591 pages, 9,456 regions):
+- 83.0–84.2 % of test leads were accepted, against 83.4 % with every page;
+- the share of accepted test leads that were bad stayed at most 9.0 % (α = 10 %);
+- at every operating point the worst draw stayed at or below 0.95 α, and no point ended `accept_none`.
+
+Even one page per record kept every point within its α. Pages of one record show the same recording, so most of the information is in the 297 records, not in their ~7 pages each.
+
+**Decision.**
+- **The subset.** `scripts/calib_subset.py` keeps every calibration record and takes max(1, round(⅓ n)) of its n pages in a fixed hash order (salt `calib-subset-v1`), so the scan/photo mix is sampled, not chosen. Pages that failed on the RTX stay eligible. That gave 591 pages: 260 photos, 242 scans, 89 other, against 888 / 888 / 294 in the split. The list is in `data/calib_mps/calib_subset.json`.
+- **The run.** `scripts/device_calibration.sh` runs digitize-all (MPS, hybrid placement, 1 worker), labels, shards, score, calibrate and bundle, each resumable, at `nice 10`, and under `caffeinate -ims` on macOS: an idle Mac slept 15 min in the first run.
+- **The scorer.** C2 no longer requires the members' training label table: a device calibration labels its own digitization (fix commit 04599c0). The split hash, digitizer commit and renderer version still must match, and the report records whether the label table is the training one.
+- **Scope.** `v1-mps` is the bundle for runs on this Mac (scorer MPS/bf16, digitizer MPS/hybrid). The research results (E2, the write-up) stay on the full calibration split with the RTX scores, as section 7 specifies. The subset is a departure from section 7.1 and holds only for the device bundle.
+
+**Consequences.**
+- **Digitizing.** 587 of the 591 pages were digitized and 4 failed with `NO_LAYOUT`, the same 4 that failed on the RTX. Two pages that failed on the RTX succeeded on the Mac.
+- **Labels.** 8,848 regions labelled (284 records; 332 regions of non-standard layouts are unlabelled, by design). Median error 0.050 mV and 24.4 % above 0.1 mV, as on the RTX.
+- **Scores.** Scoring took 11.6 min on MPS. The Mac scores rank the Mac's own errors as well as the RTX's did: Spearman 0.984, AUROC at 0.1 mV 0.989.
+- **Calibration.** It matches the RTX one closely. Headline u ≤ −1.967 against −1.991; yield 0.830 against 0.820; false-accept rate 0.091 against 0.088; q̂ 1.1129 against 1.1132. The other eight points' thresholds are within 0.05, and the strict variant is nowhere much tighter.
+- **End to end.** With `v1-mps`, the 12 held-out test pages run as a calibrated run, with no mismatch. Against the truth, 6.7 % of 178 accepted regions are bad, all 14 flagged regions are bad, and the bound covers 95.5 %.
+- **Limits.** That last check covers only 3 test records, since only they have raw pages on the Mac. A larger held-out check needs test pages copied from the RTX machine. The Mac's elapsed time was 50 min digitizing (34 min of work), 1 min labels and shards, and 33 min scoring (12 min of work); both gaps were sleep.
