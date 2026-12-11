@@ -379,3 +379,61 @@ All five members and both trained ablations exist (`runs/ens_v1/seed0–4`, `run
 `runs/abl_no_grid`; copies on the Mac in `data/rtx/runs/`). What remains for Stages 6–7 is scoring
 calibration and test with C2 on this machine (minutes), then C3, E2, C4 and plane D, which run on the
 CPU and are built on the Mac.
+
+## Stage 7: Scoring and handover (2026-12-11)
+
+**What ran.** The C2 scorer (`ecgqg score`, ADR-040, commit a955c7d) in one session started at 12:17,
+with a 13:12 deadline: `scripts/gpu_session.sh --jobs 8 --steps "score:ens_v1:calib score:ens_v1:test
+score:abl_image_only:calib score:abl_image_only:test score:abl_no_grid:calib score:abl_no_grid:test"`,
+at lowered CPU priority (nice 10). The GPU was shared with another user's training job the whole time.
+The scorer held 5.7–6.2 GB of GPU memory, with the card's total at most 14.7 of 32.6 GB. All six
+steps finished at 12:28 (11 min, exit 0). The ensemble took about 3.5 min a split and each
+ablation about 45 s. Log: `logs/sessions/20261211T121714.log`.
+
+**Settings.** CUDA, bf16 autocast (as in validation), batch 64, cuDNN autotuning and torch.compile
+off, deterministic cuDNN kernels. Device class `cuda` on the RTX 5090, torch 2.15.0+cu132. This is the
+device class the calibration and the product bundle belong to.
+
+**Output.** `data/build/predictions/<split>_<model>.parquet`, each with its scorer report and stamp.
+Mac copies are in `data/rtx/data/build/predictions/`.
+
+| Split | Scorer | Rows = labelled leads | Spearman | AUROC@0.1 |
+|---|---|---|---|---|
+| calib | ensemble `ens_v1` (5 members) | 30,912 | **0.9855** | **0.991** |
+| calib | image only | 30,912 | 0.9694 | 0.983 |
+| calib | no grid | 30,912 | 0.9819 | 0.990 |
+| calib | baseline 1 (LightGBM) | 30,912 | 0.7610 | 0.867 |
+| calib | baseline 2 (render-and-compare) | 30,912 | −0.1052 | 0.494 |
+| test | ensemble `ens_v1` (5 members) | 30,864 | **0.9872** | **0.995** |
+| test | image only | 30,864 | 0.9714 | 0.987 |
+| test | no grid | 30,864 | 0.9836 | 0.994 |
+| test | baseline 1 (LightGBM) | 30,864 | 0.7610 | 0.864 |
+| test | baseline 2 (render-and-compare) | 30,864 | −0.0986 | 0.507 |
+
+Ensemble on test, further: AUROC 0.993 / 0.996 at 0.05 / 0.2 mV, 98.6 % of bad leads (> 0.1 mV)
+have their worst predicted slice on a truly bad slice, mean member spread σ 0.034 (log scale).
+Single members on test: Spearman 0.9852–0.9859, so the ensemble adds about 0.002. That is the
+design's third ablation (one member vs the ensemble), which needed no training.
+
+**Checks.**
+- Every table has exactly one row per labelled calib or test lead, keyed by (image, region). Every
+  row passes the PredictionRow contract, carries the split hash of `splits.json`, and has a finite score.
+- On calib, higher scores go with higher true errors for the ensemble and both ablations.
+- The scores agree with the members' validation scores (0.983–0.984). Calib and test are slightly
+  higher, consistent with validation having been used only for epoch selection, not tuning.
+- On the Mac, a 512-lead calib sample scored on MPS gave 0.990 for the ensemble, in line with these.
+
+### Stage 7 result: **PASSED**
+
+Every prediction table needed for calibration and evaluation exists, for the model, both ablations and
+both baselines. The handover copy is on the Mac in `data/rtx/` (checksums verified):
+- the trained runs;
+- the prediction tables and baseline scores;
+- the label table and split file;
+- the calib and test shards;
+- the calib and test digitizer outputs with the ledger;
+- the preflight results, Stage 4 files and session logs.
+
+Calibration (C3), the bundle (C4) and evaluation (E2) now run on the CPU from these files. The GPU is
+needed again only for the product demo run: the bundle is calibrated on CUDA, so the demo must run on
+this machine's CUDA device class.
