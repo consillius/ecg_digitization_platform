@@ -530,3 +530,17 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - Without LightGBM (macOS needs `brew install libomp`), baseline 2 is still written, the report records the problem, and the command exits 1.
 
 **Consequences.** On the Mac sample (1,696 train regions), Spearman with log-error was 0.47 for jump, 0.39 for entropy, 0.14 for gap and −0.07 for pad. Baseline 2 is near zero (−0.10 to 0.04 over band widths of 1.5, 3 and 6 mm, and either term alone). On these pages most label error does not show as a redrawn trace off its ink: a trace can sit on the printed ink and still be wrong in calibration, timing or lead. Baseline 2 is kept as specified. It is the bar for "the model sees more than the overlay", not a strong competitor. The numbers that count are the full build's (GPU stage 4 report).
+
+### ADR-040. The C2 scorer, as built
+
+**Status:** accepted (GPU stage 7 preparation, 2026-12-11).
+
+**Context.** Calibration (C3) and evaluation (E2) need every calibration and test region scored by the ensemble and by each ablation, in the prediction format the baselines already use (section 4.5). Validation scores cannot stand in: the validation split chose each member's best epoch.
+
+**Decision.**
+- `ecgqg score --runs <run dirs> --split S --out <table>` (`src/ecgqg/learn/score.py`) decodes each shard sample once, passes it through `model_input()` (the trainer's own function) and runs every member on it. Per region: u is the members' mean scalar output, sigma their population standard deviation (0 for one member), the error map their position-wise mean, and `members` each member's u. An ablation is an ensemble of one, named with `--model-id` or by its runs' parent directory.
+- Members must agree with the shards on split hash, digitizer commit, renderer version and label table, and with each other on the input definition. Otherwise the command refuses with exit 2 and writes nothing.
+- Precision, batch size and loader workers come from the machine config (bf16 autocast on CUDA, as in validation). torch.compile and cuDNN autotuning are off and cuDNN's deterministic kernels are on (`DeviceProfile.deterministic()`), so a rerun on the same machine reproduces every number.
+- Beside the table go `<table>.report.json` (the split's metrics against its labels, per-member metrics, device and precision, member checksums, timing) and a stamp. A table whose stamp records the same members, shards, code, device class, precision and batch size is not recomputed. `scripts/gpu_session.sh` gains a `score:<run group>:<split>` step that writes `$WORK/predictions/<split>_<group>.parquet`.
+
+**Consequences.** On the Mac, a 512-region sample of the real calib split gave ensemble Spearman 0.990 (members 0.987–0.989) at 47 region-scores/s on MPS, so a full Mac scoring of calib and test for all seven models would take about 2.5 h. The RTX does it in minutes. The batch size is fixed for the scoring run, but the runtime inspector (D4) scores 16 regions an image, so the two can differ at bf16 rounding level for the same region. That is within one device class and does not touch the guarantee, which needs calibration and test to be scored the same way. D4 must still use the bundle's precision.

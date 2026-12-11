@@ -15,6 +15,8 @@
 #              result does not stop the session (some of its checks were written for the Mac sample)
 #   train:N    ensemble member with seed N (resumes from last.pt; SIGTERM finishes the step,
 #              checkpoints and stops)
+#   score:R:S  C2 scorer: every member under runs/R/ (seed*) on split S, written to
+#              $WORK/predictions/S_R.parquet (skips itself when up to date), e.g. score:ens_v1:calib
 # At the deadline the running step gets SIGTERM, and the session ends after it has stopped.
 # Run inside tmux. Each session writes logs/sessions/<start time>.log.
 set -uo pipefail
@@ -65,6 +67,10 @@ step_cmd() {
     check) echo "$PY scripts/plane_b_check.py --work $WORK" ;;
     train:*) echo "$PY -m ecgqg.cli train --config $MODEL_CFG --seed ${1#train:} --out runs/$RUN_NAME/seed${1#train:} \
 --shards $WORK/shards" ;;
+    score:*:*) r=${1#score:}; r=${r%%:*}; s=${1##*:}
+      ls -d runs/"$r"/seed*/model.pt >/dev/null 2>&1 || return 1
+      echo "$PY -m ecgqg.cli score --runs" runs/"$r"/seed* "--split $s --shards $WORK/shards \
+--out $WORK/predictions/${s}_${r}.parquet --workers $JOBS" ;;
     *) return 1 ;;
   esac
 }

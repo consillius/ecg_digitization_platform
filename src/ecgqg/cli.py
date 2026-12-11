@@ -13,7 +13,7 @@ import json
 import sys
 
 PLANNED = {
-    "score": "C2", "calibrate": "C3", "bundle": "C4",
+    "calibrate": "C3", "bundle": "C4",
     "run": "D1", "evaluate": "E2",
 }
 
@@ -117,8 +117,14 @@ def _baselines(a: argparse.Namespace) -> int:
     return baselines.run(a.labels, a.cache, a.out, tuple(a.splits.split(",")), a.workers, a.force)
 
 
+def _score(a: argparse.Namespace) -> int:
+    from ecgqg.learn import score
+
+    return score.run(a.runs, a.split, a.out, a.shards, a.machine, a.model_id, a.batch, a.workers, a.force)
+
+
 BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards,
-         "train": _train, "baselines": _baselines}
+         "train": _train, "score": _score, "baselines": _baselines}
 
 
 def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
@@ -183,6 +189,17 @@ def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--out", required=True, help="run directory, e.g. runs/ens_v1/seed0")
     p.add_argument("--shards", help="shard root (default: data.shards in the model config)")
 
+    p = sub.add_parser("score", help="C2: an ensemble's (or ablation's) prediction table for one split")
+    p.add_argument("--runs", nargs="+", required=True, help="run directories (or model.pt files), one per member")
+    p.add_argument("--split", required=True, choices=["train", "val", "calib", "test"])
+    p.add_argument("--out", required=True, help="prediction table, e.g. predictions/calib_ens_v1.parquet")
+    p.add_argument("--shards", help="shard root (default: data.shards in the first member's config)")
+    p.add_argument("--machine", help="machine config (precision, batch, workers); default by what this computer has")
+    p.add_argument("--model-id", help="name in the table (default: the runs' parent directory, e.g. ens_v1)")
+    p.add_argument("--batch", type=int, help="batch size (default: eval_batch in the machine config)")
+    p.add_argument("--workers", type=int, help="loader workers (default: loader_workers in the machine config)")
+    p.add_argument("--force", action="store_true", help="recompute even if the table is up to date")
+
 
 def _eval_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p = sub.add_parser("baselines", help="E1: both baselines' scores in the prediction format")
@@ -220,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
         return _fetch_dataset(args)
     if args.cmd in BUILD:
         return BUILD[args.cmd](args)
-    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B, C1, E1 only).",
+    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B, C1, C2, E1 only).",
           file=sys.stderr)
     return 2
 

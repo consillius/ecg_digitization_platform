@@ -43,6 +43,13 @@ class DeviceProfile:
             torch.backends.cudnn.benchmark = cfg.cudnn_benchmark
         return prof
 
+    def deterministic(self) -> None:
+        """Inference that reproduces exactly on rerun (the scorer, C2): no cuDNN autotuning, which may
+        pick different kernels per run, and cuDNN's deterministic kernels only."""
+        if self.device.type == "cuda":
+            torch.backends.cudnn.benchmark = False
+            torch.backends.cudnn.deterministic = True
+
     # -- identity ----------------------------------------------------------
     @property
     def device_class(self) -> str:
