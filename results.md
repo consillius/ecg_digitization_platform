@@ -494,3 +494,103 @@ make test
 .venv/bin/python scripts/adr032_check.py --work data/plane_b_real     # -> adr032_report.json
 .venv/bin/python scripts/preflight.py env --allow-non-linux
 ```
+
+## Plane C, C3 and C4: Calibrator and bundle packager (2026-12-11)
+
+**Verdict.** Plane C is complete: C1 trains, C2 scores, C3 calibrates and C4 packages.
+- C3 calibrated the RTX ensemble scores (ens_v1, 30,912 calibration regions, 297 records) in 2 s on the Mac. All nine operating points received a threshold.
+- On the held-out test split, which calibration never saw, every point keeps its promise:
+  - the false-accept rate stays at or below α;
+  - the error bound covers 90.8 % of regions, against the 90 % promised.
+- C4 packaged the five members and the calibration as `data/bundles/v1-cuda`. The bundle loads by itself on the Mac, and its members reproduce the RTX scores to within 0.009 in log-error.
+- The automated suite passes: 214 tests, 1 skipped, 38 of them new.
+
+Two limits apply:
+- The bundle is calibrated for the RTX: digitizer on CUDA with gpu placement, scorer on CUDA in bf16. A Mac run is a different device class. The Mac bundle (`v1-mps`) needs the overnight Mac calibration, which was **not run**, as decided.
+- Nothing has been committed. The code is in the working tree for review.
+
+### What was built
+
+| Part | Module | Contents |
+|---|---|---|
+| Operating points | `configs/operating_points.yaml` | δ 0.10, α_b 0.10, `min_accept` 50, τ {0.05, 0.1, 0.2} × α {0.05, 0.10, 0.20}, headline τ 0.1 / α 0.10, strict seed |
+| Calibrator | `learn/calibrate.py`, `ecgqg calibrate` | Percentile candidates, binomial p-values, the fixed-sequence walk, `accept_none`, the conformal q̂, the strict variant (one region per record) and its comparison, input checks, `calibration.json` and its report (ADR-041) |
+| Bundle packager | `learn/bundle.py`, `ecgqg bundle` | Version and checksum checks, an atomic directory build, `runtime.yaml` with the device classes and precision, the manifest; `load_bundle()` with full verification; `device_mismatch()` for the runner (ADR-042) |
+| Tests | `tests/test_learn_calibrate.py` (23), `tests/test_learn_bundle.py` (15) | The trained-ensemble fixture moved to `conftest.py`, shared with the C2 tests |
+
+### How it was verified
+
+1. **Unit tests against the definitions:**
+   - the percentile grid, with ties and with too few units;
+   - Learn-then-Test, against a literal transcription of section 7.2 (the binomial sum written out and the walk), on 5 random sets × 9 points;
+   - q̂, against its rank definition;
+   - the strict units: one per record, reproducible per seed;
+   - the grid file's checks.
+2. **The guarantee in simulation.** 400 calibration sets of 2,000 units where the true false-accept rate of a threshold λ is λ/2, at α = δ = 0.10. The chosen threshold's true rate exceeded α in **5.3 %** of sets, against the δ of 10 % allowed. Its median sat near the true limit. A fresh sample checked the conformal bound's coverage at 0.89–0.92.
+3. **The chain C1 → C2 → C3 → C4** on the CPU with two tiny trained members:
+   - the bundle, copied elsewhere, reproduces the calibration scores to 1e-5;
+   - a changed byte in the calibration, runtime file or a member is refused at load;
+   - each refusal of section 3 C4 is tested.
+4. **Real data, on the Mac.** The RTX calib scores were calibrated and bundled. The thresholds were applied to the RTX test scores. The bundle's members were run on MPS over 512 test regions (35 s).
+
+### Guarantees and results
+
+| Guarantee (design contract) | How checked | Result |
+|---|---|---|
+| Threshold from Learn-then-Test; the loosest for which the guarantee is proven (3 C3, 7.2) | Literal transcription; simulation | **Met.** Identical thresholds, A and B on 45 cases. In simulation the rate exceeded α in 5.3 % of sets (≤ δ = 10 %) |
+| A point where no threshold passes is `accept_none` (3 C3) | Unit tests; a 64-region file; the tiny chain (α 0.05) | **Met.** Threshold −∞, yield 0. It round-trips through the JSON |
+| Error bound covers the true error with probability ≥ 0.90 (7.3) | Simulation; real test split | **Met.** 0.89–0.92 in simulation; **0.908** on the 30,864 test regions |
+| Reads only the calibration split, verified against the split hash (3 C3) | Refusal tests (7 faults plus a record moved to test) | **Met.** Exit 2, nothing written |
+| Strict variant reported beside the main one (7.1) | Report on real data | **Met.** Strict thresholds accept 95–102 % of what the main ones accept; none is much tighter, so the main file is bundled |
+| A bundle is self-sufficient (3 C4) | Bundle copied and loaded; scores reproduced | **Met.** On the CPU to 1e-5; on MPS within 0.009 of the RTX scores |
+| Refuses a digitizer, renderer or split mismatch between runs and calibration (3 C4) | Tests | **Met.** Also refused: another model, a calibration without a scorer report, a report of another file, members other than those scored, an existing output |
+| Bundle manifest of hashes (4.6) | A changed byte in three files | **Met.** `sha256 mismatch` at load |
+
+### Real-data results (RTX scores, ens_v1)
+
+| Point | τ (mV) | α | Threshold u ≤ | Calib yield | Calib FAR | Test yield | Test FAR |
+|---|---|---|---|---|---|---|---|
+| tau0.05_alpha0.05 | 0.05 | 0.05 | −2.803 | 0.501 | 0.048 | 0.525 | 0.045 |
+| tau0.05_alpha0.10 | 0.05 | 0.10 | −2.741 | 0.531 | 0.084 | 0.556 | 0.079 |
+| tau0.05_alpha0.20 | 0.05 | 0.20 | −2.566 | 0.611 | 0.193 | 0.632 | 0.181 |
+| tau0.10_alpha0.05 | 0.10 | 0.05 | −2.122 | 0.780 | 0.046 | 0.796 | 0.040 |
+| **headline** | **0.10** | **0.10** | **−1.991** | **0.820** | **0.088** | **0.835** | **0.082** |
+| tau0.10_alpha0.20 | 0.10 | 0.20 | −1.514 | 0.930 | 0.194 | 0.941 | 0.184 |
+| tau0.20_alpha0.05 | 0.20 | 0.05 | −1.288 | 0.960 | 0.045 | 0.968 | 0.036 |
+| tau0.20_alpha0.10 | 0.20 | 0.10 | 0.180 (all) | 1.000 | 0.083 | 1.000 | 0.067 |
+| tau0.20_alpha0.20 | 0.20 | 0.20 | 0.180 (all) | 1.000 | 0.083 | 1.000 | 0.067 |
+
+- **The headline.** The inspector accepts 82 % of lead regions and keeps the share of bad ones (error > 0.1 mV) among them at 8.8 %, against 25 % bad overall. It holds at 8.2 % on test.
+- **τ = 0.2 at α ≥ 0.10 accepts everything.** Only 8.3 % of regions exceed 0.2 mV, which is already below α, so the gate adds nothing there.
+- **The error bound.** q̂ = 1.113, so a region's bound is 1.11 × exp(u) − 0.01 mV. The median bound on test is 0.054 mV, against a median true error of 0.048 mV.
+- **Device.** The bundle's members on MPS (bf16) against the RTX (bf16), on RTX-digitized test regions: max difference 0.0094 in log-error, mean 0.0008, Spearman 0.99999, and 0 of 512 headline decisions differ. The scorer's device barely moves the scores. The Mac calibration will measure the digitizer's.
+- **Timing.** Calibration 2.2 s. Bundle 1.6 s for 546 MB. `load_bundle` 0.3 s.
+
+### Problems found while building, and their fixes
+
+- **The strict variant's error bound needs at least 9 units**, and the test fixtures have fewer records. A strict q̂ that cannot be computed no longer stops the main calibration; it only refuses `--units strict`.
+- **The fixed sequence has a weak start.** The strictest candidate accepts only about `min_accept` units, and one failure there ends the walk: 12 % of the simulated sets ended `accept_none`. On the real data the first candidate accepts 320 regions and the problem does not arise, but it will for small sets (ADR-041).
+- **The contract's interface names no prediction table for C4.** The calibration report now carries the scorer's device and member checksums, so `ecgqg bundle` keeps the contract's interface and still ties the weights to the calibrated scores (ADR-042).
+
+### Findings handed to later planes
+
+- **D1:** call `load_bundle()` once at start-up. Compare `device_mismatch()` with the machine (the scorer's `DeviceProfile` class and `amp_dtype`, the digitizer's `device_class(device, placement)`), and refuse to gate on a mismatch unless the user asks to run uncalibrated.
+- **D5:** at an `accept_none` point, flag everything (its threshold is −∞ anyway). The bound is `q_hat × exp(u) − 0.01`.
+- **The Mac bundle (overnight, when approved):**
+  1. `digitize-all --device mps` on the 2,070 calib pages, already copied to `data/rtx/data/ecg-image-database/`;
+  2. `labels`, then `shards --split calib`;
+  3. `score` on MPS;
+  4. `calibrate`;
+  5. `bundle --digitizer-device mps --out data/bundles/v1-mps`.
+- **E2:** C3 accepts baseline prediction tables too (no scorer report needed), so the baselines can be calibrated the same way for comparison.
+
+### Reproduce
+
+```bash
+make test                                    # 214 passed, 1 skipped, about 3.5 min
+cd data/rtx                                  # the RTX handover on the Mac
+../../.venv/bin/ecgqg calibrate --pred data/build/predictions/calib_ens_v1.parquet \
+    --labels data/build/labels.parquet --splits data/build/splits.json --out ../calibration/cuda/calibration.json
+../../.venv/bin/ecgqg bundle --runs runs/ens_v1/seed{0,1,2,3,4} --calibration ../calibration/cuda/calibration.json \
+    --digitizer-device cuda --out ../bundles/v1-cuda
+```

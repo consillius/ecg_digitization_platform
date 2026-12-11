@@ -1,0 +1,10 @@
+# C3 calibrator: the operating-point grid (design contract, section 7).
+# Changing any value here changes calibration.json; the bundle copies the result, not this file.
+
+delta: 0.10            # 1 - delta is the confidence of the false-accept guarantee (7.2)
+alpha_bound: 0.10      # conformal error bound covers the true error with probability >= 1 - alpha_bound (7.3)
+min_accept: 50         # the threshold grid starts at the first percentile accepting this many units (7.2)
+taus_mv: [0.05, 0.10, 0.20]
+alphas: [0.05, 0.10, 0.20]
+headline: {tau_mv: 0.10, alpha: 0.10}   # named "headline"; the other points are named tau<τ>_alpha<α>
+strict_seed: 0         # the strict variant draws one region per record with this seed (7.1)

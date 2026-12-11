@@ -8,29 +8,18 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
-import yaml
 from learn_helpers import tiny_config
 
 from ecgqg.contracts import load_predictions, read_provenance
 from ecgqg.learn import score as C2
-from ecgqg.learn import train as T
 from ecgqg.learn.data import EvalDataset, ShardSplit
 from ecgqg.learn.model import Inspector
 
 
 @pytest.fixture(scope="module")
-def members(learn_shards: Path, tmp_path_factory) -> tuple[list[Path], Path]:
+def members(tiny_ensemble) -> tuple[list[Path], Path]:
     """Two finished one-epoch members (seeds 0 and 1) and the machine file they share."""
-    root = tmp_path_factory.mktemp("ens")
-    cfg = tiny_config(model={"schedule": {"max_epochs": 1}})
-    runs = []
-    for seed in (0, 1):
-        out = root / "ens_t" / f"seed{seed}"
-        assert T.Trainer(cfg, seed, out, learn_shards).run() == T.EXIT_OK
-        runs.append(out)
-    machine = root / "cpu.yaml"
-    machine.write_text(yaml.safe_dump(cfg.machine.model_dump(mode="json")))
-    return runs, machine
+    return tiny_ensemble
 
 
 def _direct(run: Path, split: ShardSplit) -> tuple[np.ndarray, np.ndarray]:

@@ -544,3 +544,72 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - Beside the table go `<table>.report.json` (the split's metrics against its labels, per-member metrics, device and precision, member checksums, timing) and a stamp. A table whose stamp records the same members, shards, code, device class, precision and batch size is not recomputed. `scripts/gpu_session.sh` gains a `score:<run group>:<split>` step that writes `$WORK/predictions/<split>_<group>.parquet`.
 
 **Consequences.** On the Mac, a 512-region sample of the real calib split gave ensemble Spearman 0.990 (members 0.987–0.989) at 47 region-scores/s on MPS, so a full Mac scoring of calib and test for all seven models would take about 2.5 h. The RTX does it in minutes. The batch size is fixed for the scoring run, but the runtime inspector (D4) scores 16 regions an image, so the two can differ at bf16 rounding level for the same region. That is within one device class and does not touch the guarantee, which needs calibration and test to be scored the same way. D4 must still use the bundle's precision.
+
+### ADR-041. The C3 calibrator, as built
+
+**Status:** accepted (plane C, 2026-12-11).
+
+**Context.** Section 7 fixes the method: Learn-then-Test over the percentiles of the calibration scores for the accept threshold, a conformal factor for the error bound, and a strict variant with one region per record. Building it raised details the text leaves open: how ties and infinite scores enter the percentile grid, what an `accept_none` point stores as its threshold, how the strict variant is compared with the main one, and how the calibration stays tied to the scores and the device that produced them.
+
+**Decision.**
+- `ecgqg calibrate --pred --labels --splits [--grid configs/operating_points.yaml] --out calibration.json [--units regions|strict]` (`src/ecgqg/learn/calibrate.py`). The grid file holds δ = 0.10, α_b = 0.10, `min_accept` 50, τ ∈ {0.05, 0.1, 0.2} mV × α ∈ {0.05, 0.10, 0.20}, the headline point (τ 0.1, α 0.10, named `headline`; the others are `tau<τ>_alpha<α>`) and the strict variant's seed.
+- **Candidates** are the 1st–100th percentiles as observed values (`inverted_cdf`), with ties merged and non-finite values dropped, starting at the first that accepts `min_accept` units. The p-value is the binomial CDF, and the walk stops at the first p > δ.
+- **`accept_none`** stores `threshold_u = -inf` (written as `-Infinity` in the JSON), so even a consumer that ignores the flag accepts nothing. Its yield and false-accept rate are 0.
+- **q̂** is the same at every point, because it depends only on α_b.
+- **Both variants are always computed.** The report gives each point's search for both: candidates, number passed, A, B, p at λ̂, and p at the next candidate. `--units` chooses which variant goes into `calibration.json` (default `regions`). The strict threshold is also applied to every calibration region. It counts as **much tighter** when it accepts less than 80 % of what the main threshold accepts there, and the design then asks for the strict file to be bundled. Too few records for a strict q̂ does not stop the main calibration; it only refuses `--units strict`.
+- **Refusals (exit 2, nothing written):**
+  - predictions or labels with another split hash than the split file;
+  - predictions and labels from different digitizer commits;
+  - more than one `model_id`;
+  - a prediction outside the calibration split;
+  - a label whose record the split file does not put in calib;
+  - any calibration region with an ok label but no score, or a score without an ok label;
+  - a NaN score;
+  - an invalid grid.
+- **The report** (`calibration.json.report.json`) records the inputs and their sha256, the grid, the code hash, the sha256 of the `calibration.json` it describes, and the scorer report's device class, precision, batch and member checksums. A table with no scorer report beside it can still be calibrated (baselines for E2), but C4 refuses it.
+
+**Consequences.**
+- **On the RTX scores** (ens_v1, 30,912 calibration regions, 297 records), all nine points have a threshold. At the headline point the threshold is u ≤ −1.991: 82.0 % of regions are accepted, with an 8.8 % false-accept rate. Applied to the held-out test split it gives 83.5 % and 8.2 %, and every point's test rate stays at or below its α. q̂ = 1.113, and the bound covers 90.8 % of test regions. The strict variant is nowhere much tighter (ratios 0.95–1.02), so the main file is bundled.
+- **The fixed sequence has a weak start.** The strictest candidate accepts only about `min_accept` units, and the walk ends at its first failure, so a calibration set that is noisy there can end `accept_none` although looser thresholds would pass. This is the price of the guarantee without a multiple-testing correction. In a simulation with 2,000 units, 12 % of sets ended `accept_none`. On the real data the first candidate accepts 320 regions, the first 50 candidates pass at the tightest points, and the problem does not arise. It matters for small calibration sets: the strict variant (297 units) or a reduced Mac calibration.
+- The percentile grid is computed from the calibration scores themselves, as section 7.2 specifies; the binomial test does not account for that. The held-out test rates above are the practical check.
+
+### ADR-042. The C4 bundle packager, as built, and one bundle per device class
+
+**Status:** accepted (plane C, 2026-12-11).
+
+**Context.** Section 4.6 gives the bundle's layout and section 3 C4 its refusals. The device-class rule (GPU stages document; `docs/status-questions-2026-12-11.md`) adds a requirement the contract does not state: a calibrated threshold holds only for the digitizer device class and scorer precision that produced the calibration scores, and the MVP demo will likely run on the Mac while the scores so far come from the RTX. The contract's interface also names no prediction table, so the bundle must reach the scores through the calibration.
+
+**Decision.**
+- `ecgqg bundle --runs <run dirs> --calibration calibration.json --digitizer-device cpu|mps|cuda [--digitizer-placement auto|gpu|hybrid] --out bundles/<version> [--version] [--timeout] [--operating-point]` (`src/ecgqg/learn/bundle.py`). The version defaults to the directory name.
+- **Bundle contents:**
+  - `model/member_k.pt`;
+  - `calibration.json`, plus C3's `calibration.report.json`;
+  - `runtime.yaml`, holding its schema version, the bundle version, `model_id`, the default operating point, the calibration units, the scorer's device class, precision, GPU, torch version and batch (from the scorer report, through the calibration report), the digitizer's device class, placement and time limit, and each member's file, seed, sha256 and source;
+  - `manifest.json`, holding the sha256 of every other file and the digitizer weights' hashes.
+- The bundle is assembled in a hidden temporary directory and renamed into place, so it either appears complete or not at all.
+- **The digitizer's device class is given on the command line.** The scores do not record how their pages were digitized (the cache ledger does). It is required, with no default, so a Mac bundle cannot be labelled CUDA by accident.
+- **Refusals:**
+  - the output exists (a bundle is never overwritten);
+  - the default operating point is missing;
+  - the calibration's digitizer commit or renderer version differs from this code's;
+  - the calibration report is missing or describes another file;
+  - the report names no scorer;
+  - the scores are of another model or another split;
+  - a run's split hash, digitizer commit or renderer version differs from the calibration's;
+  - the members' input definitions differ;
+  - the runs' checksums, as a multiset, differ from those that produced the calibration scores (this catches a missing, extra or retrained member);
+  - a copy that does not hash like its source.
+- **`load_bundle()`:**
+  - verifies every manifest file's hash;
+  - checks that `calibration.json`, `runtime.yaml` and each member are listed;
+  - checks the renderer version, digitizer commit and weights against this code, and the calibration's provenance against the manifest;
+  - checks the runtime schema, the default point and a shared input definition;
+  - loads the members on the CPU.
+- **`device_mismatch()`** lists the differences between a machine and the bundle in scorer device class, precision and digitizer device class. The runner (D1) will refuse to gate on a mismatch unless told to run uncalibrated.
+- **One bundle per device class.** `v1-cuda` comes from the RTX scores (built 2026-12-11). `v1-mps` comes from a Mac calibration: digitize the 2,070 calib pages on MPS (hybrid), then labels, shards, scoring on MPS, calibrate, and `bundle --digitizer-device mps`. That run takes about 4–5 h and is scheduled for a night, not yet run.
+
+**Consequences.**
+- `data/bundles/v1-cuda` (546 MB, 5 members) loads on the Mac in 0.3 s.
+- Its members, run on MPS in bf16 over 512 test regions of the RTX-digitized shards, differ from the RTX scores by at most 0.009 in log-error (mean 0.0008, Spearman 0.99999), and change no headline decision (426 of 426 accepts agree).
+- So the scorer's device moves scores very little. The open question for the Mac is the digitizer, which the Mac calibration answers.
+- `device_mismatch` on the Mac correctly reports the scorer and digitizer classes, `cuda` against `mps`.

@@ -58,3 +58,26 @@ def learn_shards(tmp_path_factory):
         man = load_shard_manifest(out / split / "manifest.json")
         save_shard_manifest(man.model_copy(update={"split": split}), out / split / "manifest.json")
     return out
+
+
+@pytest.fixture(scope="session")
+def tiny_ensemble(learn_shards, tmp_path_factory):
+    """Two finished one-epoch members (seeds 0 and 1) on learn_shards, and the machine file they
+    share (C2, C3 and C4 tests)."""
+    import yaml
+    from learn_helpers import tiny_config
+
+    from ecgqg.learn import train as T
+
+    root = tmp_path_factory.mktemp("ens")
+    cfg = tiny_config(model={"schedule": {"max_epochs": 1}})
+    runs = []
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("ECGQG_LOGS", str(root / "logs"))
+        for seed in (0, 1):
+            out = root / "ens_t" / f"seed{seed}"
+            assert T.Trainer(cfg, seed, out, learn_shards).run() == T.EXIT_OK
+            runs.append(out)
+    machine = root / "cpu.yaml"
+    machine.write_text(yaml.safe_dump(cfg.machine.model_dump(mode="json")))
+    return runs, machine

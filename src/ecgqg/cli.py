@@ -12,10 +12,7 @@ import argparse
 import json
 import sys
 
-PLANNED = {
-    "calibrate": "C3", "bundle": "C4",
-    "run": "D1", "evaluate": "E2",
-}
+PLANNED = {"run": "D1", "evaluate": "E2"}
 
 
 def _digitize_one(args: argparse.Namespace) -> int:
@@ -123,8 +120,21 @@ def _score(a: argparse.Namespace) -> int:
     return score.run(a.runs, a.split, a.out, a.shards, a.machine, a.model_id, a.batch, a.workers, a.force)
 
 
+def _calibrate(a: argparse.Namespace) -> int:
+    from ecgqg.learn import calibrate
+
+    return calibrate.run(a.pred, a.labels, a.splits, a.out, a.grid, a.units)
+
+
+def _bundle(a: argparse.Namespace) -> int:
+    from ecgqg.learn import bundle
+
+    return bundle.run(a.runs, a.calibration, a.out, a.digitizer_device, a.digitizer_placement, a.version,
+                      a.timeout, a.operating_point)
+
+
 BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards,
-         "train": _train, "score": _score, "baselines": _baselines}
+         "train": _train, "score": _score, "calibrate": _calibrate, "bundle": _bundle, "baselines": _baselines}
 
 
 def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
@@ -200,6 +210,27 @@ def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--workers", type=int, help="loader workers (default: loader_workers in the machine config)")
     p.add_argument("--force", action="store_true", help="recompute even if the table is up to date")
 
+    p = sub.add_parser("calibrate", help="C3: accept thresholds and the error-bound factor per operating point")
+    p.add_argument("--pred", required=True, help="the calibration split's prediction table (from ecgqg score)")
+    p.add_argument("--labels", required=True)
+    p.add_argument("--splits", required=True, help="split file; the predictions and labels must carry its hash")
+    p.add_argument("--grid", help="operating points (default configs/operating_points.yaml)")
+    p.add_argument("--out", required=True, help="calibration.json; its report is written beside it")
+    p.add_argument("--units", default="regions", choices=["regions", "strict"],
+                   help="regions: every labelled region; strict: one region per record (section 7.1)")
+
+    p = sub.add_parser("bundle", help="C4: package members, calibration and runtime settings for the runner")
+    p.add_argument("--runs", nargs="+", required=True, help="the members' run directories (or model.pt files)")
+    p.add_argument("--calibration", required=True, help="calibration.json, with its report beside it")
+    p.add_argument("--out", required=True, help="new bundle directory, e.g. bundles/v1-cuda (never overwritten)")
+    p.add_argument("--digitizer-device", required=True, choices=["cpu", "mps", "cuda"],
+                   help="the device that digitized the calibration pages")
+    p.add_argument("--digitizer-placement", default="auto", choices=["auto", "gpu", "hybrid"],
+                   help="the placement used for them (auto: hybrid on mps, gpu on cuda)")
+    p.add_argument("--version", help="bundle version (default: the --out directory's name)")
+    p.add_argument("--timeout", type=float, default=60.0, help="digitizer time limit per image for the runner, s")
+    p.add_argument("--operating-point", default="headline", help="the runner's default operating point")
+
 
 def _eval_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p = sub.add_parser("baselines", help="E1: both baselines' scores in the prediction format")
@@ -237,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         return _fetch_dataset(args)
     if args.cmd in BUILD:
         return BUILD[args.cmd](args)
-    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B, C1, C2, E1 only).",
+    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B, C and E1 only).",
           file=sys.stderr)
     return 2
 
