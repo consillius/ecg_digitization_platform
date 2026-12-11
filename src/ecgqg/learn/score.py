@@ -15,9 +15,11 @@ A table whose stamp records the same inputs is not recomputed, so a session can 
 step; --force recomputes.
 
 Rules:
-  - Every member must have been trained on the shards being scored: same split hash,
-    digitizer commit, renderer version and label table. A mismatch is refused, because the
-    scores would describe other data than the labels they are compared with.
+  - Every member must come from the same split, digitizer commit and renderer version as the
+    shards being scored; a mismatch is refused (the split hash is what keeps a member's training
+    records out of the scored split). The label table may differ: calibrating another device
+    class labels its own digitization of the same pages (ADR-044). The report records whether
+    the shards' label table is the one the members were trained with.
   - All members share one input definition (channels and size): each sample is decoded once
     and fed to every member through `model_input()`, the function the trainer used.
   - Precision follows the machine config (bf16 autocast on CUDA, as in validation). The run is
@@ -47,7 +49,7 @@ from .model import Inspector
 
 SCORER_VERSION = "1.0"
 # provenance fields a member's training must share with the shards it scores
-_MATCH = ("split_hash", "digitizer_commit", "renderer_version", "labels_sha256")
+_MATCH = ("split_hash", "digitizer_commit", "renderer_version")
 
 
 class ScoreError(RuntimeError):
@@ -172,6 +174,9 @@ def run(runs: list[str], split_name: str, out: str | Path, shards: str | None = 
               "manifest_n_samples": split.manifest.n_samples, "device": prof.describe(), "batch": batch,
               "seconds": round(secs, 1), "regions_per_s": round(split.n * len(members) / max(secs, 1e-9), 1),
               "ensemble": _metrics(u, emap, split, cfg), "sigma_mean": float(sigma.mean()),
+              "labels": {"shards_labels_sha256": split.manifest.labels_sha256,
+                         "same_as_training": all(m["provenance"].get("labels_sha256") == split.manifest.labels_sha256
+                                                 for m in members)},
               "members": [{"path": m["path"], "sha256": m["sha256"], "seed": m["seed"], "best_epoch": m["best_epoch"],
                            "val_spearman": m["val_metrics"].get("spearman"),
                            **{f"{split_name}_{k}": v for k, v in _metrics(mu[j], mmap[j], split, cfg).items()

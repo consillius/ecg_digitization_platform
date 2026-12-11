@@ -113,3 +113,24 @@ def test_cli_score(members, learn_shards: Path, tmp_path: Path) -> None:
     assert main(["score", "--runs", *map(str, runs), "--split", "calib", "--out", str(out), "--shards",
                  str(learn_shards), "--machine", str(machine), "--workers", "0"]) == 0
     assert len(load_predictions(out)) == ShardSplit(learn_shards, "calib", False).n
+
+
+def test_shards_from_another_label_build_are_scored_and_recorded(members, learn_shards: Path, tmp_path: Path) -> None:
+    """Calibrating another device class labels its own digitization of the same split (ADR-044):
+    a different label table is accepted, and the report says so."""
+    runs, machine = members
+    out = tmp_path / "calib.parquet"
+    assert C2.run([str(r) for r in runs], "calib", out, str(learn_shards), str(machine), workers=0) == 0
+    rep = json.loads((out.parent / f"{out.name}.report.json").read_text())
+    assert rep["labels"]["same_as_training"] is True
+    for r in runs:
+        ck = torch.load(r / "model.pt", map_location="cpu", weights_only=True)
+        ck["provenance"]["labels_sha256"] = "f" * 64
+        (tmp_path / r.name).mkdir()
+        torch.save(ck, tmp_path / r.name / "model.pt")
+    out2 = tmp_path / "other.parquet"
+    assert C2.run([str(tmp_path / r.name) for r in runs], "calib", out2, str(learn_shards), str(machine),
+                  workers=0) == 0
+    rep = json.loads((out2.parent / f"{out2.name}.report.json").read_text())
+    assert rep["labels"]["same_as_training"] is False
+    assert [r.u for r in load_predictions(out2)] == [r.u for r in load_predictions(out)]
