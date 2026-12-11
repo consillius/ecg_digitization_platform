@@ -594,3 +594,103 @@ cd data/rtx                                  # the RTX handover on the Mac
 ../../.venv/bin/ecgqg bundle --runs runs/ens_v1/seed{0,1,2,3,4} --calibration ../calibration/cuda/calibration.json \
     --digitizer-device cuda --out ../bundles/v1-cuda
 ```
+
+## Plane D: Runtime plane (2026-12-11)
+
+**Verdict.** Plane D is built, and the whole product runs end to end: a raw ECG page image goes in, and a package comes out with digitized signals, a per-lead accept/repaired/flagged decision from the learned inspector and the calibrated threshold, an error bound, suspect time spans, and an overlay image.
+- **The run.** 14 files on the Mac (12 raw test-split pages, a PDF and a low-resolution image): 12 pages processed and 2 correctly rejected, in 99 s.
+- **Against the ground truth:**
+  - 6.2 % of accepted regions have an error above 0.1 mV;
+  - every flagged region does;
+  - the error bound covers 95.5 % of accepted regions.
+- **Tests.** Every component was also checked on real data, and the automated suite passes: 233 tests, 1 skipped, 19 of them new.
+
+Three limits apply:
+- **The run is uncalibrated.** It used the RTX bundle `v1-cuda` on the Mac with `--allow-uncalibrated`, as decided, until the Mac calibration (`v1-mps`) runs overnight. The report says so on every page.
+- **The end-to-end truth check is small:** 192 regions from 3 records. The 300-page component check below is the larger sample.
+- **The repair rule needs a decision** (ADR-043): rebuilt leads are much less reliable than accepted ones.
+
+Nothing is committed.
+
+### What was built
+
+| Component | Module | Contents |
+|---|---|---|
+| D1 Runner (with D3) | `runtime/runner.py`, `ecgqg run` | Bundle loaded once; device-class check, refused unless `--allow-uncalibrated`; folder walk; skip by content hash; `--overwrite`; one image never stops the run; a disk error does (exit 3) |
+| D2 Intake | `runtime/intake.py` | JPEG/PNG/TIFF by their first bytes; `UNREADABLE`; `LOW_RESOLUTION` under 1000 px; content-hash image id |
+| D4 Inspector | `runtime/inspector.py` | render → codec → model input (the calibration path); all regions in one batch per member; u, spread, error map; +∞ for a region that fails; worst tile for the rhythm lead |
+| D5 Gate and repairer | `runtime/gate.py` | Threshold, bound, suspect spans, `accept_none`, non-standard layouts flagged; limb-lead repair through A4 with the bound ≤ τ rule |
+| D6 Package writer and reporter | `runtime/package.py` | Atomic per-image package: `summary.json`, `signals.csv`, WFDB, `signals_digitizer.csv`, `overlay.png`, plus `inspection.json`; `run_report.json`, `run_report.md`, `run_info.json` |
+| Tests | `tests/test_runtime.py` (19) | The trained and calibrated test chain moved to `conftest.py`, shared with the bundle tests |
+
+### How each component was verified
+
+| Component | Real-data check | Result |
+|---|---|---|
+| D2 | A real JPEG, the same page as TIFF, a 900 × 700 copy, a text file, a truncated JPEG, the dataset's PDF | Accepted, accepted, `LOW_RESOLUTION`, `UNREADABLE` ×3 |
+| D4 | The runtime inspector (MPS, bf16) on 307 RTX-digitized **test** pages (4,912 regions), against the C2 scores (RTX) | Max difference 0.0094 in log-error, mean 0.0008; 1 headline decision of 4,912 differs; 0.96 s per page. On the CPU the test fixture matches C2 to 1e-5 |
+| D5 gate | The same 4,912 regions against their true errors | Accepted 4,102 regions, **8.0 %** bad (α = 10 %); flagged 810, **99.6 %** bad |
+| D5 repair | Every rebuildable flagged limb lead on 1,932 calibration pages against the truth (stored RTX scores, no model run) | 349 rebuildable, 47 applied (bound ≤ τ). Of those, 55 % really have error ≤ τ. The bound held in 82 %. Rebuilds improved the lead in 69 % of all cases (median error 0.150 → 0.133 mV) (ADR-043) |
+| D6 | 5 real packages written and read back | CSV within 5e-6 mV, WFDB within 5e-4 mV (its 1 µV step), missing samples preserved exactly; all 7 files present |
+
+Unit tests (19) cover:
+- **D2:** the format rules.
+- **D4:** the exact match with C2, a region that fails to render, the worst-tile rule.
+- **D5:** the threshold edge (u equal to λ̂ is accepted), the bound and its floor, `accept_none`, non-standard layouts, suspect spans in seconds, a repair that recovers the true lead III, and a repair refused for its bound.
+- **D6:** every file read back; a rejected package; a write that fails leaving nothing behind; overwrite.
+- **D1:**
+  - a folder with nested files, a page with no grid, a digitizer crash, a small image and a text file;
+  - rerun skips;
+  - `--overwrite`;
+  - the device refusal and `--allow-uncalibrated`;
+  - the CLI.
+
+### End-to-end run on raw pages (Mac, MPS, bundle v1-cuda)
+
+Input: `data/runtime_demo/in/`, with 6 scans and 6 phone photos of 3 test records, `D1_000121_01.pdf` and an 800 × 620 thumbnail. Output: `data/runtime_demo/out/`.
+
+| Page | Result | Flagged leads | Digitize / inspect (s) |
+|---|---|---|---|
+| D1_000121_01.pdf | rejected `UNREADABLE` | | |
+| photos/D1_000121_06 (turned 180°) | 6 accepted, 7 flagged | III, V1–V6 | 21.6 / 2.7 |
+| photos/D1_000121_07 | 13 accepted | — | 9.7 / 2.6 |
+| photos/D1_000800_06 (turned 180°) | 9 accepted, 4 flagged | V2, V3, V4, II-rhythm | 16.6 / 2.6 |
+| photos/D1_000800_07 | 13 accepted | — | 5.1 / 1.4 |
+| photos/D1_000861_06 (turned 180°) | 13 accepted | — | 8.1 / 2.0 |
+| photos/D1_000861_07 | 13 accepted | — | 4.0 / 1.0 |
+| scans/D1_000121_04 | 12 accepted, 1 flagged | V2 | 1.5 / 1.0 |
+| scans/D1_000121_05 | 11 accepted, 2 flagged | I, III | 1.5 / 1.0 |
+| scans/D1_000800_04, _05, D1_000861_04, _05 | 13, 12, 13, 13 accepted | V4 (D1_000800_05) | 1.4 / 1.0 |
+| thumbnail_small.jpg | rejected `LOW_RESOLUTION` | | |
+
+Each package was checked against the true recordings and against the RTX. Over 192 regions:
+
+| Check | Result |
+|---|---|
+| Accepted regions (177): true error > 0.1 mV | **6.2 %** (median true error 0.035 mV) |
+| Flagged regions (15): true error > 0.1 mV | **100 %** (median 0.175 mV) |
+| Error bound covers the true error (accepted) | **95.5 %** |
+| All regions above 0.1 mV, before gating | 13.5 % |
+| Mac scores against RTX scores for the same pages | mean difference 0.004, max 0.078 in log-error; **0 of 192 decisions differ** |
+| Mac digitizer against RTX digitizer | identical on 10 of 12 pages; 0.002 and 0.006 mV mean difference on the other two |
+
+- **No lead was repaired in this run.** On scans/D1_000121_05, I and III were flagged in the first window, and the only accepted readings there are II and its rhythm tile. They measure the same lead, so I and III cannot be solved for (rank 1), as section 7.5 intends.
+- **Throughput on the Mac.** About 2.5 s per scan and 5–25 s per photo, dominated by the digitizer (photos turned 180° take two passes). The inspector takes 1–2.7 s.
+- **What the overlay shows.** Boxes are green (accepted), blue (repaired) or red (flagged), labelled with u, and suspect spans are shaded. Accepted leads also get light shading at their QRS complexes, where the error map predicts higher local error. This follows section 5.3 but is visually busy; showing spans only for flagged leads is a possible later change.
+
+### Findings and open decisions
+
+- **Repair rule (ADR-043): open decision.** Applied rebuilds are bad 45 % of the time, against 8 % for accepted leads. The options:
+  - (a) keep the rule and report repaired leads separately;
+  - (b) repair off by default;
+  - (c) calibrate the repair cut-off on the calibration split.
+- **The Mac calibration.** These 12 pages already show the Mac and the RTX agreeing closely: the digitizer was identical on 10 pages, and no decision differed. The overnight run will establish `v1-mps` properly and remove the uncalibrated warning.
+- **E2 (evaluator)** is the remaining plane. It will replace the ad-hoc checks above with the section 8 results on the full test split.
+
+### Reproduce
+
+```bash
+make test                                      # 233 passed, 1 skipped, about 3.5 min
+.venv/bin/ecgqg run --input data/runtime_demo/in --output data/runtime_demo/out \
+    --bundle data/bundles/v1-cuda --allow-uncalibrated        # on the Mac; on the RTX drop the flag
+```

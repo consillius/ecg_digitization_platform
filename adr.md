@@ -613,3 +613,62 @@ Tables keep their provenance in the parquet metadata, as plane A's do. An empty 
 - Its members, run on MPS in bf16 over 512 test regions of the RTX-digitized shards, differ from the RTX scores by at most 0.009 in log-error (mean 0.0008, Spearman 0.99999), and change no headline decision (426 of 426 accepts agree).
 - So the scorer's device moves scores very little. The open question for the Mac is the digitizer, which the Mac calibration answers.
 - `device_mismatch` on the Mac correctly reports the scorer and digitizer classes, `cuda` against `mps`.
+
+### ADR-043. The runtime plane (D1–D6), as built
+
+**Status:** accepted (plane D, 2026-12-11).
+
+**Context.** Plane D turns a folder of ECG page images into packages using one release bundle (sections 3 D1–D6, 4.7, 5.2, 5.3, 7.4, 7.5). Four questions arose that the contract leaves open:
+- what the runtime does on a machine the bundle was not calibrated for (the RTX bundle on the Mac);
+- what a non-standard layout gets;
+- where per-region detail goes, since `summary.json` is per lead;
+- how a re-run recognises its own packages.
+
+**Decision.**
+- **Modules** (`src/ecgqg/runtime/`):
+  - `intake.py` (D2);
+  - `inspector.py` (D4);
+  - `gate.py` (D5);
+  - `package.py` (D6);
+  - `runner.py` (D1, plus D3: the adapter call with the bundle's time limit).
+- **The command:**
+  ```
+  ecgqg run --input --output --bundle [--operating-point] [--overwrite] [--allow-uncalibrated]
+            [--machine] [--digitizer-device] [--digitizer-placement]
+  ```
+- **D2.** The format is told by the file's first bytes (JPEG, PNG, TIFF), not its name. A file that is not an image, or does not decode, gets `UNREADABLE`. A short side under 1000 px gets `LOW_RESOLUTION` (B1's `MIN_SHORT_SIDE`, so build and run accept the same images).
+- **D4.** Each region goes through `render` → `codec.canonical` → `model_input`, the exact path of the shards the scores were calibrated on (ADR-026). All regions of an image go through each member in one batch, in the machine's precision.
+  - A region that fails to render, or whose output is not finite, gets u = +∞ and is flagged with its reason.
+  - The rhythm lead takes its worst tile.
+- **D5.**
+  - Accept u ≤ λ̂; never at `accept_none`.
+  - Bound = max(q̂ · e^u − 0.01, 0).
+  - Suspect spans are error-map positions above log(τ + 0.01), merged.
+  - Repair calls A4's `repair()` with the accepted regions and their bounds, and applies a rebuild only when its bound is ≤ τ. A repaired lead's signal is replaced in its window wherever the rebuild has a value, and its spans are cleared.
+  - **A non-standard layout is flagged whole.** Its regions were never labelled (ADR-032), so no threshold describes them.
+- **D6.**
+  - A package is built in a hidden directory and renamed into place. `--overwrite` swaps it with the old one.
+  - Signals: CSV (13 columns, 5 decimals, empty cell for no sample) and WFDB (16 bit, 1 µV units, missing samples as WFDB's NaN code). The digitizer's own signals are always written beside them.
+  - The overlay is drawn on the straightened page. Box colour: green accepted, blue repaired, red flagged; rhythm tiles by their own decision. Suspect spans are shaded and each box is labelled with its u.
+  - **Additive files, outside section 4.7:** `inspection.json` per package (each region's u, members, spread, bound, decision and render error; per-lead notes; the digitizer's orientation and passes; stage timings; whether the run was calibrated) and `run_info.json` beside the run report (bundle, devices, operating point, calibration match, timings). `summary.json` and `run_report.json` keep their contract schemas.
+- **D1.**
+  - The bundle is loaded and verified once. Both models are held for the whole run.
+  - **On a machine whose scorer device class, precision or digitizer device class differs from the bundle's `runtime.yaml`, the run is refused (exit 2)**, unless `--allow-uncalibrated`. Then it runs with the bundle's thresholds, and `run_report.md` (a warning box), `run_info.json` and every `inspection.json` say that the guarantee does not cover this device.
+  - Every non-hidden file under `--input` is a job, so stray files show up as rejected rather than disappear.
+  - A package is matched to its input by the content hash in `summary.json`, so a renamed or moved file is still skipped.
+  - Package names are the file stem, prefixed with any subfolders and suffixed with the image id when taken.
+  - An exception anywhere in an image's processing writes a rejected package (`DIGITIZER_ERROR`, with the traceback in `inspection.json`). An inspector exception after digitization flags that image's leads instead. A disk error aborts the run (exit 3).
+
+**Consequences.** The product runs end to end on the Mac with the CUDA bundle, as an uncalibrated run until the Mac bundle exists (results.md, plane D).
+
+**Open question, for a decision: the repair rule.** On 1,932 RTX-digitized calibration pages:
+- 349 flagged limb leads could be rebuilt, and 47 passed the bound ≤ τ rule and were applied;
+- only **55 %** of the applied rebuilds have a true error ≤ τ, against about 92 % for accepted leads;
+- the propagated bound held for 82 % of rebuilds.
+
+The triangle-inequality bound needs every source's bound to hold at once. Each source holds about 90 % of the time on its own, and the sources' errors on one page are correlated, through shared calibration, timing and gain. So "repaired" is currently much less reliable than "accepted". The options are:
+- (a) keep the contract rule and report repaired leads separately (the current behaviour);
+- (b) turn repair off by default;
+- (c) calibrate the repair cut-off on the calibration split, the way the gate is calibrated.
+
+Until this is decided, consumers should treat `repaired` as "rebuilt, not verified".

@@ -81,3 +81,28 @@ def tiny_ensemble(learn_shards, tmp_path_factory):
     machine = root / "cpu.yaml"
     machine.write_text(yaml.safe_dump(cfg.machine.model_dump(mode="json")))
     return runs, machine
+
+
+@pytest.fixture(scope="session")
+def tiny_chain(tiny_ensemble, learn_shards, tmp_path_factory):
+    """The tiny members' calibration scores (C2) and their calibration (C3). The fixture has 32
+    regions, so the grid starts at 22 units: the fewest with which a set without bad regions passes
+    at α = 0.1 (0.9^22 < δ). The headline point then has a threshold; the α = 0.05 points stay
+    accept_none."""
+    import yaml
+
+    from ecgqg.learn import calibrate as C3
+    from ecgqg.learn import score as C2
+
+    runs, machine = tiny_ensemble
+    root = tmp_path_factory.mktemp("chain")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("ECGQG_LOGS", str(root / "logs"))
+        pred = root / "pred" / "calib_ens_t.parquet"
+        assert C2.run([str(r) for r in runs], "calib", pred, str(learn_shards), str(machine), workers=0) == 0
+        grid = root / "grid.yaml"
+        grid.write_text(yaml.safe_dump(C3.load_grid(C3.default_grid_file()).model_dump() | {"min_accept": 22}))
+        cal = root / "cal" / "calibration.json"
+        assert C3.run(str(pred), str(learn_shards.parent / "labels.parquet"),
+                      str(learn_shards.parent / "splits.json"), str(cal), grid=str(grid)) == 0
+    return {"runs": [str(r) for r in runs], "pred": pred, "cal": cal, "shards": learn_shards, "machine": machine}

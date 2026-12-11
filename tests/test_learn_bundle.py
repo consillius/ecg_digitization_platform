@@ -10,12 +10,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
-import yaml
 
 from ecgqg.contracts import load_calibration, load_predictions, save_calibration
 from ecgqg.learn import bundle as C4
 from ecgqg.learn import calibrate as C3
-from ecgqg.learn import score as C2
 from ecgqg.learn.data import EvalDataset, ShardSplit
 from ecgqg.learn.model import Inspector
 
@@ -31,23 +29,8 @@ def _fixture_digitizer(monkeypatch) -> None:
 
 
 @pytest.fixture(scope="module")
-def chain(tiny_ensemble, learn_shards: Path, tmp_path_factory) -> dict[str, object]:
-    """The two members' calibration scores and their calibration. The fixture has 32 regions, so the
-    grid starts at 22 units: the fewest with which a set without bad regions passes at α = 0.1
-    (0.9^22 < δ). The headline point then has a threshold; the α = 0.05 points stay accept_none."""
-    runs, machine = tiny_ensemble
-    root = tmp_path_factory.mktemp("chain")
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setenv("ECGQG_LOGS", str(root / "logs"))
-        pred = root / "pred" / "calib_ens_t.parquet"
-        assert C2.run([str(r) for r in runs], "calib", pred, str(learn_shards), str(machine), workers=0) == 0
-        grid = root / "grid.yaml"
-        g = C3.load_grid(C3.default_grid_file()).model_dump() | {"min_accept": 22}
-        grid.write_text(yaml.safe_dump(g))
-        cal = root / "cal" / "calibration.json"
-        assert C3.run(str(pred), str(learn_shards.parent / "labels.parquet"),
-                      str(learn_shards.parent / "splits.json"), str(cal), grid=str(grid)) == 0
-    return {"runs": [str(r) for r in runs], "pred": pred, "cal": cal, "shards": learn_shards}
+def chain(tiny_chain) -> dict[str, object]:
+    return tiny_chain
 
 
 def _bundle(chain, out: Path, **kw) -> Path:

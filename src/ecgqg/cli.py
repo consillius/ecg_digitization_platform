@@ -12,7 +12,7 @@ import argparse
 import json
 import sys
 
-PLANNED = {"run": "D1", "evaluate": "E2"}
+PLANNED = {"evaluate": "E2"}
 
 
 def _digitize_one(args: argparse.Namespace) -> int:
@@ -133,8 +133,16 @@ def _bundle(a: argparse.Namespace) -> int:
                       a.timeout, a.operating_point)
 
 
+def _run(a: argparse.Namespace) -> int:
+    from ecgqg.runtime import runner
+
+    return runner.run(a.input, a.output, a.bundle, a.operating_point, a.overwrite, a.allow_uncalibrated, a.machine,
+                      a.digitizer_device, a.digitizer_placement)
+
+
 BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards,
-         "train": _train, "score": _score, "calibrate": _calibrate, "bundle": _bundle, "baselines": _baselines}
+         "train": _train, "score": _score, "calibrate": _calibrate, "bundle": _bundle, "baselines": _baselines,
+         "run": _run}
 
 
 def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
@@ -232,6 +240,21 @@ def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--operating-point", default="headline", help="the runner's default operating point")
 
 
+def _runtime_parsers(sub) -> None:  # type: ignore[no-untyped-def]
+    p = sub.add_parser("run", help="D1: digitize, inspect, gate and repair every image of a folder")
+    p.add_argument("--input", required=True, help="folder of ECG images (JPEG, PNG, TIFF), searched recursively")
+    p.add_argument("--output", required=True, help="output folder: one package per image and the run report")
+    p.add_argument("--bundle", required=True, help="release bundle, e.g. bundles/v1-cuda")
+    p.add_argument("--operating-point", help="operating point (default: the bundle's, normally headline)")
+    p.add_argument("--overwrite", action="store_true", help="reprocess images that already have a package")
+    p.add_argument("--allow-uncalibrated", action="store_true",
+                   help="run on a machine the bundle was not calibrated for (no false-accept guarantee)")
+    p.add_argument("--machine", help="machine config for the inspector; default by what this computer has")
+    p.add_argument("--digitizer-device", choices=["cpu", "mps", "cuda"],
+                   help="digitizer device (default: the inspector's)")
+    p.add_argument("--digitizer-placement", default="auto", choices=["auto", "gpu", "hybrid"])
+
+
 def _eval_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p = sub.add_parser("baselines", help="E1: both baselines' scores in the prediction format")
     p.add_argument("--labels", required=True)
@@ -258,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--per-file", action="store_true", help="all mode: per-file downloads instead of the archive")
     f.add_argument("--refresh", action="store_true", help="re-list the files even if an index is stored")
     _build_parsers(sub)
+    _runtime_parsers(sub)
     _eval_parsers(sub)
     for name, sid in PLANNED.items():
         sub.add_parser(name, help=f"service {sid} (not built yet)")
@@ -268,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
         return _fetch_dataset(args)
     if args.cmd in BUILD:
         return BUILD[args.cmd](args)
-    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A, B, C and E1 only).",
+    print(f"ecgqg {args.cmd}: service {PLANNED[args.cmd]} is not built yet (planes A to D and E1 only).",
           file=sys.stderr)
     return 2
 
