@@ -1,0 +1,12 @@
+# E2 evaluation grid: the C3 grid (configs/operating_points.yaml) with more tolerances, so Figure 1
+# can plot yield against τ. Each point's Learn-then-Test search is independent of the others, so the
+# nine points shared with the release grid get exactly the thresholds the bundles carry (checked by
+# scripts/evaluate_all.sh). Used only for evaluation; never bundled.
+
+delta: 0.10
+alpha_bound: 0.10
+min_accept: 50
+taus_mv: [0.03, 0.05, 0.07, 0.10, 0.15, 0.20, 0.30]
+alphas: [0.05, 0.10, 0.20]
+headline: {tau_mv: 0.10, alpha: 0.10}
+strict_seed: 0

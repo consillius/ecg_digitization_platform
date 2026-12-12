@@ -12,7 +12,7 @@ import argparse
 import json
 import sys
 
-PLANNED = {"evaluate": "E2"}
+PLANNED: dict[str, str] = {}
 
 
 def _digitize_one(args: argparse.Namespace) -> int:
@@ -140,9 +140,16 @@ def _run(a: argparse.Namespace) -> int:
                       a.digitizer_device, a.digitizer_placement)
 
 
+def _evaluate(a: argparse.Namespace) -> int:
+    from ecgqg.eval import evaluate
+
+    return evaluate.run(a.pred, a.labels, a.calibration, a.out, model=a.model, diagnostics=a.diagnostics,
+                        cache=a.cache, index=a.index, runtime_out=a.runtime_out, ledger=a.ledger)
+
+
 BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards,
          "train": _train, "score": _score, "calibrate": _calibrate, "bundle": _bundle, "baselines": _baselines,
-         "run": _run}
+         "run": _run, "evaluate": _evaluate}
 
 
 def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
@@ -263,6 +270,18 @@ def _eval_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--splits", default="val,calib,test", help="comma-separated splits to score")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--force", action="store_true", help="recompute the features even if up to date")
+
+    p = sub.add_parser("evaluate", help="E2: every metric, table and figure from the test split")
+    p.add_argument("--pred", nargs="+", required=True, help="directories; every test_*.parquet in them is read")
+    p.add_argument("--labels", required=True, help="label table; only its test rows are used")
+    p.add_argument("--calibration", nargs="+", required=True, help="calibration.json per calibrated scorer")
+    p.add_argument("--out", required=True, help="results directory")
+    p.add_argument("--model", help="the scorer the guarantee is about (default: the first calibration's)")
+    p.add_argument("--diagnostics", help="label_diagnostics.parquet (default: beside --labels, if present)")
+    p.add_argument("--cache", help="digitizer cache: repair, example overlays, consistency (needs --index)")
+    p.add_argument("--index", help="index whose stamp names the dataset root holding the test truth")
+    p.add_argument("--runtime-out", nargs="*", default=[], help="ecgqg run output folders of test pages")
+    p.add_argument("--ledger", help="digitizer ledger for timings (default: <cache>/ledger.jsonl)")
 
 
 def main(argv: list[str] | None = None) -> int:
