@@ -699,3 +699,63 @@ Even one page per record kept every point within its α. Pages of one record sho
 - **Calibration.** It matches the RTX one closely. Headline u ≤ −1.967 against −1.991; yield 0.830 against 0.820; false-accept rate 0.091 against 0.088; q̂ 1.1129 against 1.1132. The other eight points' thresholds are within 0.05, and the strict variant is nowhere much tighter.
 - **End to end.** With `v1-mps`, the 12 held-out test pages run as a calibrated run, with no mismatch. Against the truth, 6.7 % of 178 accepted regions are bad, all 14 flagged regions are bad, and the bound covers 95.5 %.
 - **Limits.** That last check covers only 3 test records, since only they have raw pages on the Mac. A larger held-out check needs test pages copied from the RTX machine. The Mac's elapsed time was 50 min digitizing (34 min of work), 1 min labels and shards, and 33 min scoring (12 min of work); both gaps were sleep.
+
+## Plane E, E2 (2026-12-12)
+
+### ADR-045. The E2 evaluator, as built
+
+**Status:** accepted (2026-12-12).
+
+**Context.**
+- **The interface is underspecified.** The contract's interface (`ecgqg evaluate --pred predictions/ --labels labels.parquet --calibration calibration.json --out results/`) names one calibration. But section 8 compares the model, both baselines, the ablations and the strict variant, each under its own calibration.
+- **Some inputs are missing.** Section 8 needs page-level work (repair true error, example overlays, the Stage 4 consistency check) and per-region SNR and Pearson. That needs the test split's ground truth and label diagnostics, which stayed on the RTX machine.
+- **Figure 1 needs more points.** It plots yield against τ, and the release grid has only three tolerances.
+
+**Decision.**
+
+*Inputs.*
+- **`--pred`** takes several directories, and every `test_*.parquet` in them is one scorer (other files are never opened).
+- **`--calibration`** takes one `calibration.json` per scorer. The strict thresholds come from the calibration report beside each file, so no extra files are needed.
+- **`--model`** names the scorer the guarantee and the success criteria are about.
+- **Optional inputs:** `--diagnostics` (default beside the labels), `--cache` with `--index` (for repair, overlays and consistency), and `--runtime-out` (runtime folders). When absent, their results are left out and `metrics.json` lists what is missing.
+
+*Refusals.* Exit 2, with nothing written, for:
+- a prediction row outside the test split;
+- a scorer that does not cover the labelled test regions exactly;
+- another split hash or digitizer commit;
+- two tables of one scorer;
+- a calibration with no test predictions.
+
+*Evaluation grid.* `configs/eval_grid.yaml` holds τ {0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.3} × α {0.05, 0.10, 0.20}. Each Learn-then-Test search is independent, so the release grid's nine points come out identical to the bundle's. `scripts/evaluate_all.sh` checks this on every run. The grid is never bundled.
+
+*Single member.* `scripts/member_tables.py` cuts member 0's tables from the stored ensemble tables (u = members[0]), which are then calibrated like any scorer. Only the ensemble's mean map is stored, so the member's localisation is not measured.
+
+*Statistics.*
+- **Intervals.** 90 % record-level bootstrap: 1,000 multinomial draws of the 297 records, seed 0. The same draws serve every scorer and point, so comparisons are paired.
+- **SNR** = 20 log10(flat_mv / error_mv) from the label diagnostics, both offset-free over the window at the best shift.
+- **Error anatomy** follows 8.1 (scale first, then timing, then shape). Beside it, a second grouping counts a scale error only when Pearson r ≥ 0.9, because the contract's rule puts 98.8 % of bad regions in scale.
+
+*Page level.*
+- **Gate decisions** come from the runtime's own `decide()` (D5), fed with the stored scores and the cached digitizer result. Regions without a label have no stored score and are flagged, as an unscorable region is at run time.
+- **Repair.** Every rebuild `repair()` offers is scored against the truth with the label builder's `region_error()`, applied or not. The evaluator stops if its bound ≤ τ rule disagrees with the gate's repaired status.
+- **Consistency** (Stage 4). Each runtime package's lead statuses are compared with `decide()` under the bundle and operating point named in its `run_info.json`.
+
+*Figure 4's pages* are chosen by rule:
+- the scan of median worst score among pages with every region accepted;
+- the applied repair with the smallest true error;
+- from another record, the page of median error among those whose only non-accepted region is a chest lead with suspect spans.
+
+*Determinism.* `digest.txt` hashes `metrics.json` (without its timestamp, commit and run times) and every table. PNGs are written without the software tag.
+
+*The test truth.* `scripts/fetch_truth.py` fetches the 297 test records' `.hea`/`.dat` from Kaggle (594 files, 36 MB) and cuts a relabel work folder. `ecgqg labels` then rebuilds the test labels and diagnostics from the RTX cache. `scripts/evaluate_all.sh` checks they equal the RTX labels.
+
+**Consequences.**
+- **One command and a clean checkout.** Every result regenerates with `scripts/evaluate_all.sh` in 1.5 min on the Mac's CPU. The clean clone of `0576ca3` reproduced the digest `24c19a17…` and every figure byte.
+- **The labels reproduce.** The rebuilt test labels equal the RTX labels exactly, which is also a cross-machine check of B4.
+- **Stage 4 passes.** The runtime and build paths agree on 312 of 312 lead statuses over two demo runs.
+- **The results that change the picture:**
+  - the ablations and the single member match the ensemble's yield at every τ ≥ 0.05;
+  - four acquisition or artifact groups exceed α (marginal guarantee);
+  - applied repairs are 71 % within τ;
+  - baseline 2 accepts nothing at τ ≤ 0.15.
+- **Not covered.** Criterion 3 is checked on the machine that built the bundle, not a fresh one. The evaluation is about the RTX device class (`v1-cuda`); `v1-mps` has only the 12-page check.

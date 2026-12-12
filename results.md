@@ -753,3 +753,178 @@ The one difference is one more region accepted on `photos/D1_000121_06`, because
 scripts/device_calibration.sh --work data/calib_mps --device mps --runs data/rtx/runs/ens_v1 --bundle data/bundles/v1-mps
 .venv/bin/ecgqg run --input data/runtime_demo/in --output data/runtime_demo/out_mps --bundle data/bundles/v1-mps
 ```
+
+## Plane E, E2: Evaluator (2026-12-12)
+
+**Verdict.** Plane E is complete, and with it all five planes. `ecgqg evaluate` produces every result of section 8 from the test split alone. `scripts/evaluate_all.sh` regenerates all of them with one command in 1.5 min on the Mac's CPU. A clean checkout of commit `0576ca3` reproduced every number, table and figure byte for byte (same digest `24c19a17…`).
+
+**All four success criteria of section 1 are met:**
+
+| Criterion | Measured on 30,864 test regions (1,929 pages, 297 held-out records) | Verdict |
+|---|---|---|
+| 1. The guarantee holds at the headline point (τ 0.1 mV, α 0.10, δ 0.10) | Realised false-accept rate **0.082** (90 % record bootstrap 0.077–0.087) | **Met** |
+| 2. The learned inspector accepts more than both baselines under the same calibration | Yield **0.835** against 0.696 (baseline 1) and 0 (baseline 2, `accept_none`) | **Met** |
+| 3. `ecgqg run` processes a folder end to end from the bundle alone | Both demo runs: 14 of 14 inputs packaged (12 processed, 2 rejected with a reason), every package file present; the `v1-mps` run is calibrated | **Met**, on the Mac that built the bundle, not a fresh machine |
+| 4. Every number and figure regenerates from stored artifacts with one script | Clean clone + `scripts/evaluate_all.sh`: identical digest of metrics and tables, identical figure bytes | **Met** |
+
+The test split's ground truth was not on the Mac. Its 594 truth files (36 MB) were fetched from Kaggle, and the test labels were rebuilt here from the RTX cache. They match the RTX labels exactly (largest difference 0 mV in error, 9e-16 in the log map), so the label builder reproduces across machines.
+
+### What was built
+
+| Part | Module | Contents |
+|---|---|---|
+| Evaluator | `eval/evaluate.py`, `ecgqg evaluate` | Input checks and refusals; guarantee and yield at every point (main and strict thresholds) with a record-level bootstrap; breakdown; ranking and detection; localisation; bound coverage; error anatomy; digitizer quality before and after gating; repair true error; Stage 4 consistency; runtime; success criteria; `metrics.json`, `tables/*.csv`, `digest.txt` (ADR-045) |
+| Figure scripts | `eval/figures.py` | Figures 1–6 of section 8.2; palette validated for colour-vision deficiency; deterministic PNG bytes |
+| Report | `eval/report.py` | `results/report.md` |
+| One command | `scripts/evaluate_all.sh` | Single-member tables → calibrate all six scorers on `configs/eval_grid.yaml` → check against the bundle → check the relabelled test split → evaluate |
+| Helpers | `scripts/fetch_truth.py`, `scripts/member_tables.py` | One split's truth from Kaggle plus a relabel work folder; member-k tables cut from the stored ensemble tables |
+| Tests | `tests/test_eval_evaluate.py` (8) | Hand computation of the headline numbers, Spearman, intervals, groups; byte-identical reruns; refusals; bootstrap; anatomy rules |
+
+Output: `data/eval/results/` (git-ignored, like all data). Inputs: the RTX handover `data/rtx/data/build`, the relabelled test split `data/eval_test`, the bundles, and the two `ecgqg run` demo outputs.
+
+### How it was verified
+
+| Guarantee (design contract) | How checked | Result |
+|---|---|---|
+| Every result regenerates with one command (3 E2) | Clean clone of `0576ca3`, the same command, digests compared | **Met.** Identical digest; all 9 figure files identical |
+| Reads only the test split and refuses any other (3 E2) | Tests: a calib row in a test table, a missing region, another split hash, a calibrated scorer with no test table | **Met.** Exit 2, nothing written |
+| Deterministic (section 10) | Two runs in tests and three real runs | **Met.** Same digest every time |
+| Baselines and model treated identically (E1) | All six scorers through the same `ecgqg calibrate` and the same code | **Met** |
+| The evaluation calibration is the bundled one | The release grid's 9 points recomputed on the evaluation grid | **Met.** Thresholds, q̂ and calibration yield/FAR identical to `v1-cuda` |
+| Runtime statuses match the evaluator's gate decisions (Stage 4 exit) | All 12 processed demo pages of both runs, per lead | **Met.** 156 of 156 leads per run (312 of 312) |
+| Numbers match hand computation | Unit test recomputes accepted count, FAR and Spearman from the raw tables | **Met** |
+
+The full suite passes: 242 tests, 1 skipped (8 new).
+
+### Results (section 8.1), test split, ens_v1 with the RTX scores
+
+**Guarantee and yield at α = 0.10, across tolerances (Figure 1):**
+
+| τ (mV) | Learned inspector: yield / FAR | Baseline 1: yield / FAR | Baseline 2 |
+|---|---|---|---|
+| 0.03 | 0.332 / 0.083 | 0.134 / 0.088 | accepts nothing |
+| 0.05 | 0.556 / 0.079 | 0.260 / 0.080 | accepts nothing |
+| 0.07 | 0.702 / 0.084 | 0.440 / 0.092 | accepts nothing |
+| **0.10** | **0.835 / 0.082** | 0.696 / 0.095 | accepts nothing |
+| 0.15 | 0.959 / 0.087 | 0.931 / 0.083 | accepts nothing |
+| 0.20 | 1.000 / 0.067 (no gating needed) | 1.000 / 0.067 | 0.991 / 0.066 |
+
+- **The guarantee.** It held at all 21 points of every scorer's main calibration: realised FAR ≤ α everywhere (Figure 2). Only 1 of 126 strict-variant cases went over: the single member at τ 0.05 / α 0.10, FAR 0.103 (0.098–0.109). The strict variant calibrates on 297 units, and δ = 10 % allows such misses.
+- **The learned inspector's advantage is largest at tight tolerances.** At τ = 0.05 it accepts 2.1 times what baseline 1 does, at the same guarantee.
+- **Baseline 2 (render and compare) does not rank errors at all:** Spearman −0.099, AUROC@0.1 0.51. Learn-then-Test therefore finds no passing threshold at any τ ≤ 0.15. Learning, not the overlay idea alone, makes the gate work.
+- **The strict calibration** (one region per record) accepts 0.820 at the headline point, with FAR 0.066. It is not much tighter, so the main calibration stays in the bundle.
+
+**Breakdown at the headline point (Figure 3).** The guarantee is marginal, and four of 13 groups go over α:
+
+| Group | Regions | Bad share | Yield | FAR (90 % interval) |
+|---|---|---|---|---|
+| rotation (tag) | 6,976 | 0.336 | 0.761 | **0.127** (0.118–0.138) |
+| mould (tag) | 6,864 | 0.328 | 0.764 | **0.122** (0.110–0.134) |
+| grayscale (tag) | 6,944 | 0.263 | 0.817 | 0.101 (0.092–0.109) |
+| scan | 13,888 | 0.269 | 0.811 | 0.100 (0.093–0.108) |
+| photo | 12,320 | 0.264 | 0.811 | 0.094 (0.088–0.101) |
+| other (generated) | 4,656 | 0.042 | 0.967 | 0.010 |
+
+The hardest groups, rotated and mould-damaged pages, take up the rate that the easy generated pages leave unused. Baseline 1 is worse on them: 0.185 on rotation and 0.152 on mould. A per-group guarantee would need per-group calibration (a later decision).
+
+**Ranking, detection, localisation and the error bound:**
+
+| Scorer | Spearman ρ | AUROC@0.05 / 0.1 / 0.2 | Headline yield |
+|---|---|---|---|
+| **Ensemble ens_v1** | **0.987** | 0.993 / 0.995 / 0.996 | 0.835 |
+| Single member (seed 0) | 0.985 | 0.992 / 0.994 / 0.996 | 0.835 |
+| Ablation: no grid channel | 0.984 | 0.991 / 0.994 / 0.995 | 0.836 |
+| Ablation: image only | 0.971 | 0.985 / 0.987 / 0.987 | 0.834 |
+| Baseline 1 | 0.761 | 0.860 / 0.864 / 0.919 | 0.696 |
+| Baseline 2 | −0.099 | 0.452 / 0.507 / 0.590 | 0 |
+
+- **The ablations differ in ranking, not in yield (Figure 5).** The ensemble, the single member, the image-only and the no-grid models accept within 0.002 of each other at every τ ≥ 0.05; at τ 0.03 the ensemble leads, 0.332 against 0.315–0.324. Redrawing the digitizer's interpretation (channels 3–5) improves ranking from 0.971 to 0.987, but the accept decision at the guarantee depends on ranking near the threshold, where all four models are equally good. Neither the ensemble nor the overlays buy yield here.
+- **The no-grid ablation on gain-off regions** (25,468 regions with best-fit gain off by more than 5 %) has ρ 0.983 against 0.987 for the full model. The grid channel adds little even where grid errors would show.
+- **Localisation.** Among regions above 0.1 mV, the map head's worst slice is truly bad in **98.6 %** of cases; a random slice is bad in 24.5 %. The figure is 99.6 % at 0.05 mV and 98.1 % at 0.2 mV.
+- **The error bound** covers **90.8 %** of all test regions (90.9 % of accepted), against the 90 % promised. The median bound of an accepted region is 0.045 mV, against a median true error of 0.039 mV.
+- **Figure 6.** Predicted and true log-error lie along the diagonal, with the threshold u ≤ −1.991 separating the bulk below 0.1 mV.
+
+**Error anatomy (bad regions, e > 0.1 mV, 7,181):**
+
+| Grouping | Scale | Timing | Shape |
+|---|---|---|---|
+| Contract (8.1): gain off > 5 %, else shift at 40 ms, else shape | 7,093 (98.8 %), 71 % flagged | 14, 57 % flagged | 74, 50 % flagged |
+| Shape-checked: scale only if Pearson r ≥ 0.9 | 515 (7 %), **45 %** flagged | 2,047 (29 %), **80 %** flagged | 4,619 (64 %), 69 % flagged |
+
+- **The contract's rule calls almost every bad region a scale error.** A least-squares gain shrinks whenever the shape is wrong, so that grouping says little. The shape-checked grouping is the informative one.
+- **Pure amplitude errors are the model's weak spot.** It catches 45 % of them, against 91 % for baseline 1, which flags far more overall.
+- **Missed bad regions are near the line.** Their median true error is 0.113 mV, barely above τ. The 8.2 % of accepted regions that are bad are not gross failures.
+
+**Digitizer quality before and after gating (headline point):**
+
+| Regions | n | SNR median (dB) | SNR p10 (dB) | Pearson r median | Share r < 0.9 |
+|---|---|---|---|---|---|
+| All test regions | 30,864 | 8.5 | 0.6 | 0.928 | 42.6 % |
+| Accepted by ens_v1 | 25,756 | **10.0** | 2.3 | **0.949** | 32.5 % |
+| Flagged by ens_v1 | 5,108 | 1.2 | −1.7 | 0.591 | 94.3 % |
+| Accepted by baseline 1 | 21,469 | 9.7 | 1.3 | 0.946 | 35.8 % |
+
+SNR is 20 log10(truth spread / error), both offset-free at the best shift.
+
+**Limb-lead repair (headline point, test pages, stored RTX scores):**
+
+| Rebuilds | Leads | Median true error | Share ≤ τ | Bound holds | Digitizer's own error (median) | Rebuild better than digitizer |
+|---|---|---|---|---|---|---|
+| All rebuildable flagged limb leads | 262 | 0.136 mV | 22 % | 90 % | 0.148 mV | 68 % |
+| **Applied** (bound ≤ τ) | **35** | **0.061 mV** | **71 %** | 57 % | 0.164 mV | 77 % |
+| Not applied | 227 | 0.139 mV | 14 % | 95 % | 0.147 mV | 67 % |
+
+Of 623 flagged limb-lead regions on the test pages, 35 were repaired, 20 of them aVR. The bound ≤ τ rule does select the good rebuilds: 71 % within τ, against 14 % for the rejected ones. Their median error falls from 0.164 to 0.061 mV. But at 29 % bad, repaired leads are still much less reliable than accepted ones (8.2 %), and their bound held only 57 % of the time (it is a triangle-inequality bound over bounds that each hold 90 % on average). This is the measurement for the open repair decision (ADR-043), now on the full test split: 71 % good here, against 55 % on the calibration pages before.
+
+**Runtime (seconds per page):**
+
+| Stage | Machine | Median | p90 |
+|---|---|---|---|
+| Digitizer | RTX 5090, gpu placement, 2 workers sharing the GPU (2,046 test pages) | 1.68 | 3.31 |
+| Inspector, batched scoring | RTX 5090, bf16 (733 regions/s) | 0.022 | — |
+| Digitizer | Mac MPS, hybrid (`ecgqg run`, 12 pages) | 2.46 | 8.07 |
+| Inspector, one page | Mac MPS, bf16 | 1.16 | 1.80 |
+| Whole page | Mac MPS (`ecgqg run`, v1-mps) | 3.64 | 9.76 |
+
+### Figures (section 8.2)
+
+All six are in `data/eval/results/figures/`, each with its numbers in `tables/`:
+1. `fig1_yield_vs_tau.png`: yield against τ at α 0.10.
+2. `fig2_far_realised_vs_target.png`: realised against target FAR, one panel per scorer, with intervals.
+3. `fig3_breakdown.png`: yield and FAR per acquisition type and artifact tag.
+4. `fig4_overlays.png`: an accepted scan, a page with one flagged chest lead and its suspect spans, and a page with aVR rebuilt from aVF and the rhythm strip (0.219 → 0.031 mV).
+5. `fig5_ablations.png`: Spearman and headline yield for every scorer.
+6. `fig6_pred_vs_true.png`: predicted against true log-error.
+
+The Figure 4 pages are chosen by a fixed rule (ADR-045), not by hand.
+
+### Problems found while building, and their fixes
+
+- **Baseline 2 scores some regions +∞** (62 test and 77 calibration regions with no ink near the trace). These are legal and rank last. A Spearman guard that used `np.std` turned them into a NaN warning, so it now checks for distinct values.
+- **The contract's anatomy rule** puts 98.8 % of bad regions in "scale". A shape-checked grouping is reported beside it (ADR-045).
+- **The Kaggle download hit one read timeout.** The fetch script skips complete files, so rerunning finished it.
+- **Environment drift, fixed.** A `uv run` at the start of the session synced the venv to a new `uv.lock` and upgraded five packages beyond the ADR-034 pins: boto3, botocore, filelock, idna and wfdb 6.1.0 → 6.3.0. The pins were restored with `uv pip sync requirements/macos.txt`, the lock file deleted, and the test labels rebuilt under the pinned wfdb. Before and after, they match the RTX labels exactly. Use `.venv/bin/...`, not `uv run`, in this repository.
+
+### Findings and open decisions
+
+- **Repair rule (ADR-043), still an open decision**, now with test-split numbers: applied rebuilds are 71 % within τ, against 92 % for accepted leads, and their bound holds 57 % of the time. Options:
+  - (a) keep the rule and report repaired leads separately;
+  - (b) repair off by default;
+  - (c) calibrate the repair cut-off on the calibration split.
+  - The data favours (a) or (c), not repair as an equal of acceptance.
+- **Per-group guarantee.** Rotated and mould-damaged pages exceed α (0.127, 0.122). If the product must promise α per page type, calibrate per acquisition type or artifact tag; with ~300 records a group, that is feasible for the larger groups.
+- **The ensemble and the overlay channels do not raise yield** at the guaranteed rate, only ranking. A single member reaches the same yield and guarantee at a fifth of the inspector cost. That is worth knowing before any retraining.
+- **Criterion 3 on a fresh machine** has not been tried. A fresh clone plus `make setup` plus `ecgqg run` with only the bundle would close it.
+
+### Reproduce
+
+```bash
+# once: the test split's ground truth, and its labels rebuilt from the RTX cache (1 min)
+.venv/bin/python scripts/fetch_truth.py --work data/rtx/data/build --split test \
+    --dataset data/rtx/data/ecg-image-database --out data/eval_test
+.venv/bin/ecgqg labels --cache data/rtx/data/build/cache --index data/eval_test/index.parquet \
+    --splits data/eval_test/splits.json --out data/eval_test/labels.parquet --workers 6
+# every result, figure and table (1.5 min) -> data/eval/results/
+scripts/evaluate_all.sh
+make test                                     # 242 passed, 1 skipped
+```
