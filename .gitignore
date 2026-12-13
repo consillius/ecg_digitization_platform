@@ -21,3 +21,6 @@ project_documentation/
 
 # secrets
 .env
+
+# private words for scripts/collect_evidence.py
+.evidence-scrub

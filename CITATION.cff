@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software or its trained model, please cite the paper below."
+title: "ECG digitization with learned error inspection"
+type: software
+authors:
+  - family-names: Ruziev
+    given-names: Salahiddin
+    affiliation: "Central Asian University, Tashkent, Uzbekistan"
+repository-code: "https://github.com/consillius/ecg_digitization_platform"
+url: "https://huggingface.co/consillius/ecg_digitizer_inspector"
+version: "0.1.0"
+license: Apache-2.0
+keywords:
+  - ECG digitization
+  - quality control
+  - Learn-then-Test
+  - risk control
+  - deep learning
+preferred-citation:
+  type: unpublished
+  title: "From Paper to Trusted Signal: A Deployable Pipeline for Error-Certified ECG Digitization"
+  authors:
+    - family-names: Ruziev
+      given-names: Salahiddin
+      affiliation: "Central Asian University, Tashkent, Uzbekistan"
+  year: 2026

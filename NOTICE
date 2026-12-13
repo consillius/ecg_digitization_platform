@@ -1,0 +1,7 @@
+ECG digitization with learned error inspection
+Copyright 2026 Salahiddin Ruziev
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The licence covers the source code in this repository. It does not cover:
+  - third-party software and data, which keep their own licences (see THIRD_PARTY.md);
+  - the trained model weights, published separately, whose licence is not yet decided.

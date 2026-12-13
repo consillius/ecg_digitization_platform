@@ -1,0 +1,36 @@
+# Lint and the fast test suite on every push to main and every pull request.
+# The runner installs the exact Linux lock (PyTorch's CUDA build runs on the CPU here). It has no
+# digitizer, dataset or network model downloads, so the tests that need them are skipped or
+# deselected: `make test-fast` leaves out the digitizer tests, and the PTB-XL tests skip themselves.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements/linux-cuda.txt
+
+      - name: Install the locked environment
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip sync --python .venv/bin/python requirements/linux-cuda.txt
+          uv pip install --python .venv/bin/python --no-deps -e .
+
+      - name: Lint
+        run: make lint
+
+      - name: Tests (without the digitizer)
+        run: make test-fast
+        env:
+          HF_HUB_OFFLINE: "1"

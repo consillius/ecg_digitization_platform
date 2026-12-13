@@ -1,0 +1,7 @@
+{"t": "2026-12-13T13:44:16Z", "service": "run", "event": "info", "message": "bundle v1.1-mps (ens_v1, 5 members), point headline, scorer mps bf16, digitizer mps"}
+{"t": "2026-12-13T13:44:16Z", "service": "run", "event": "info", "message": "[1/5] D1_000121_01.pdf: rejected (UNREADABLE: D1_000121_01.pdf: not a JPEG, PNG or TIFF file) in 0.0 s -> D1_000121_01"}
+{"t": "2026-12-13T13:44:42Z", "service": "run", "event": "info", "message": "[2/5] photos/D1_000121_06.jpeg: 7 accepted, 0 repaired, 6 flagged in 25.9 s -> photos__D1_000121_06"}
+{"t": "2026-12-13T13:45:04Z", "service": "run", "event": "info", "message": "[3/5] photos/D1_000800_06.jpeg: 9 accepted, 0 repaired, 4 flagged in 22.5 s -> photos__D1_000800_06"}
+{"t": "2026-12-13T13:45:07Z", "service": "run", "event": "info", "message": "[4/5] scans/D1_000861_04.jpeg: 13 accepted, 0 repaired, 0 flagged in 3.0 s -> scans__D1_000861_04"}
+{"t": "2026-12-13T13:45:07Z", "service": "run", "event": "info", "message": "[5/5] thumbnail_small.jpg: rejected (LOW_RESOLUTION: 800x620 px; the short side must be at least 1000 px) in 0.0 s -> thumbnail_small"}
+{"t": "2026-12-13T13:45:07Z", "service": "run", "event": "info", "message": "5 image(s): {'processed': 3, 'rejected': 2}; 10 flagged lead(s) -> data/demo_out/hf_v1.1-mps"}

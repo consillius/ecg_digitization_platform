@@ -2,7 +2,7 @@
 
 This folder holds what the pipeline produced when we ran it: example inputs and outputs, run reports,
 the test-split evaluation, training curves, bundle metadata and telemetry logs. It lets you check the
-results in `results.md` and the paper without downloading 30 GB of data or the model weights.
+results in `docs/results.md` and the paper without downloading 30 GB of data or the model weights.
 
 It is generated, not hand-edited. `scripts/collect_evidence.py` copies a selection from the git-ignored
 `data/` and `logs/` folders. On the way it replaces machine-specific paths (`/Users/…`, `/srv/…`) with

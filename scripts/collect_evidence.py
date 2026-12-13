@@ -20,14 +20,19 @@ from pathlib import Path
 
 from PIL import Image
 
-# Machine-specific prefixes are replaced so the files read the same on any checkout.
+# Machine-specific prefixes are replaced so the files read the same on any checkout. Host names
+# and other private words are listed, one per line, in the git-ignored file .evidence-scrub; each
+# becomes "build-host".
 SCRUB = [
-    (re.compile(r"/Users/[^/\s\"']+/Documents/ecg_digitilization/?"), ""),
+    (re.compile(r"/Users/[^/\s\"']+/Documents/[^/\s\"']+/?"), ""),
     (re.compile(r"/srv/[^/\s\"']+/?"), ""),
     (re.compile(r"/Users/[^/\s\"']+"), "~"),
     (re.compile(r"/home/[^/\s\"']+"), "~"),
-    (re.compile(r"\bbuild-host\b"), "rtx-host"),
 ]
+PRIVATE_WORDS = Path(__file__).resolve().parents[1] / ".evidence-scrub"
+if PRIVATE_WORDS.exists():
+    SCRUB += [(re.compile(rf"\b{re.escape(w.strip())}\b"), "build-host")
+              for w in PRIVATE_WORDS.read_text().splitlines() if w.strip() and not w.startswith("#")]
 TEXT_SUFFIXES = {".json", ".jsonl", ".md", ".yaml", ".yml", ".csv", ".log", ".txt", ".hea"}
 MAX_IMAGE_SIDE = 2000  # px; overlays and example figures above this are resized to JPEG
 

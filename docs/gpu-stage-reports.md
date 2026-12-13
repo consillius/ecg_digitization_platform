@@ -9,12 +9,11 @@ in `data/preflight/*.json` and `logs/stage*/`, and are copied to the Mac in `dat
 **Machine.** Ubuntu 24.04 (kernel 7.0), x86_64, 24 cores, 32 GB RAM (swap full before we started),
 RTX 5090 32 GB (sm_120), driver 595.99, PyTorch 2.15.0+cu132. Free disk 199 GB.
 
-**Shared GPU.** During the whole stage, other jobs on the same login were training on the GPU: about
+**Shared GPU.** During the whole stage, other jobs were training on the same GPU: about
 15 GB of the 32 GB in use and 70–85 % utilisation. Every timing below is therefore a lower bound, and
 the largest micro-batch is bounded by the memory free at the time, not by the card.
 
-**Network.** The remote connection to the machine dropped twice for a few
-minutes. Long jobs run in tmux on the machine, so a drop does not stop them.
+**Network.** The remote connection to the machine dropped twice for a few minutes. Long jobs run in tmux on the machine, so a drop does not stop them.
 
 ### Setup and environment
 
