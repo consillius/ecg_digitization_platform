@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "bundle_version": "v1.1-mps",
+  "operating_point": "headline",
+  "n_images": 5,
+  "counts_by_status": {
+    "processed": 3,
+    "rejected": 2
+  },
+  "images": [
+    {
+      "image_id": "1b3e1c88277d6e51",
+      "source_path": "D1_000121_01.pdf",
+      "status": "rejected",
+      "package": "D1_000121_01"
+    },
+    {
+      "image_id": "8c49b79974bb5e1e",
+      "source_path": "photos/D1_000121_06.jpeg",
+      "status": "processed",
+      "package": "photos__D1_000121_06"
+    },
+    {
+      "image_id": "208336b4046255f9",
+      "source_path": "photos/D1_000800_06.jpeg",
+      "status": "processed",
+      "package": "photos__D1_000800_06"
+    },
+    {
+      "image_id": "380061d3cfa46da1",
+      "source_path": "scans/D1_000861_04.jpeg",
+      "status": "processed",
+      "package": "scans__D1_000861_04"
+    },
+    {
+      "image_id": "3412de5f48187620",
+      "source_path": "thumbnail_small.jpg",
+      "status": "rejected",
+      "package": "thumbnail_small"
+    }
+  ],
+  "flagged_leads": [
+    {
+      "image_id": "8c49b79974bb5e1e",
+      "lead": "V1"
+    },
+    {
+      "image_id": "8c49b79974bb5e1e",
+      "lead": "V2"
+    },
+    {
+      "image_id": "8c49b79974bb5e1e",
+      "lead": "V3"
+    },
+    {
+      "image_id": "8c49b79974bb5e1e",
+      "lead": "V4"
+    },
+    {
+      "image_id": "8c49b79974bb5e1e",
+      "lead": "V5"
+    },
+    {
+      "image_id": "8c49b79974bb5e1e",
+      "lead": "V6"
+    },
+    {
+      "image_id": "208336b4046255f9",
+      "lead": "V2"
+    },
+    {
+      "image_id": "208336b4046255f9",
+      "lead": "V3"
+    },
+    {
+      "image_id": "208336b4046255f9",
+      "lead": "V4"
+    },
+    {
+      "image_id": "208336b4046255f9",
+      "lead": "II-rhythm"
+    }
+  ]
+}

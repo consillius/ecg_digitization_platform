@@ -1,0 +1,88 @@
+\documentclass[tikz,border=2pt]{standalone}
+\input{style.tex}
+\tikzset{
+  conn/.style={circle, draw=ccontainer, line width=0.6pt, fill=white, font=\scriptsize\bfseries,
+               text=ccontainer, inner sep=1pt, minimum size=0.45cm},
+  lanetitle/.style={font=\footnotesize\bfseries, text=ccontainer, anchor=south},
+  decision/.style={diamond, aspect=2.7, draw=ccontainer, line width=0.6pt, fill=white,
+                   align=center, text width=#1, inner sep=0pt, font=\scriptsize},
+  decision/.default=2.5cm,
+}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm, node distance=0.42cm]
+\def\xa{3.1}\def\xo{7.3}\def\xb{12.1}\def\xp{16.2}
+
+% ================= lane A: one image
+\node[lanetitle] at (\xa,0.35) {Per image};
+\node[terminal] (start) at (\xa,0) {Start: ecgqg run {-}{-}input {-}{-}output};
+\node[decision, below=of start] (dev) {Bundle's device class matches this machine?};
+\node[decision, below=0.55cm of dev] (left) {Image left in the input folder?};
+\node[decision, below=of left] (done) {Already packaged? (content hash)};
+\node[decision, below=of done] (intake) {Decodable, and short side $\ge$ 1000 px?};
+\node[step, below=of intake] (digit) {Digitize; if the page is upside down, turn it 180\textdegree{} and retry};
+\node[decision, below=of digit] (layout) {Layout found before the timeout?};
+\node[step, below=of layout] (regions) {Decide each of the 13 lead regions};
+\node[conn, below=0.42cm of regions] (w1) {W};
+\node[step, below=0.3cm of w1] (write) {Write the package in a temporary directory, then rename it into place};
+
+\node[outcome=cexternal] (refuse) at (\xo,0 |- dev) {Refuse to run\\{\tiny (override: {-}{-}allow-uncalibrated)}};
+\node[terminal=3.0cm] (end) at (\xo,0 |- left) {Write the run report; end};
+\node[outcome=cexternal] (rejected) at (\xo,0 |- intake) {Rejected: UNREADABLE or LOW\_RESOLUTION};
+\node[outcome=cexternal] (failed) at (\xo,0 |- layout) {Failed: NO\_LAYOUT or TIMEOUT};
+\node[conn] (r1) at (\xo-1.2,0 |- regions) {R};
+\node[font=\tiny, text=cedgetext, align=center, below=0.12cm of write] {A disk error stops the whole run (exit 3);\\ one bad image never does};
+
+\draw[arrow] (start) -- (dev);
+\draw[arrow] (dev) -- node[yes, right, pos=0.4] {yes} (left);
+\draw[arrow] (dev) -- node[yes, above] {no} (refuse);
+\draw[arrow] (left) -- node[yes, above] {no} (end);
+\draw[arrow] (left) -- node[yes, right] {yes} (done);
+\draw[arrow] (done) -- node[yes, right] {no} (intake);
+\coordinate (merge) at ($(dev.south)!0.5!(left.north)$);
+\draw[arrow] (done.east) -- node[yes, above, pos=0.5] {yes: skip} ++(3.9,0) |- (merge);
+\draw[arrow] (intake) -- node[yes, right] {yes} (digit);
+\draw[arrow] (intake) -- node[yes, above] {no} (rejected);
+\draw[arrow] (digit) -- (layout);
+\draw[arrow] (layout) -- node[yes, right] {yes} (regions);
+\draw[arrow] (layout) -- node[yes, above] {no} (failed);
+\draw[arrow] (regions) -- (r1);
+\draw[arrow] (w1) -- (write);
+\draw[cedge, line width=0.6pt] (rejected.east) -- (8.95,0 |- rejected.east);
+\draw[arrow] (failed.east) -- (8.95,0 |- failed.east) |- (write.east);
+\draw[cedge, line width=0.6pt] (8.95,0 |- rejected.east) -- (8.95,0 |- failed.east);
+\draw[arrow] (write.west) -- ++(-0.45,0) |- (merge);
+
+% ================= lane B: one lead region
+\node[lanetitle] at (\xb,0.35) {Per lead region};
+\node[conn] (r2) at (\xb,-1.75) {R};
+\node[decision, below=0.35cm of r2] (render) {Region crop renders?};
+\node[step, below=of render] (score) {Score $u$ = mean of the 5 members; 24-cell error map};
+\node[decision, below=of score] (gate) {$u \le \hat\lambda$\,?};
+\node[step, below=of gate] (flag) {Flag; mark suspect spans from the error map};
+\node[decision=2.35cm, below=of flag] (repair) {Limb lead, two independent accepted leads, bound $\le \tau$?};
+\node[step, below=of repair] (next) {Next region; after the 13th, back to the image};
+\node[conn, below=0.3cm of next] (w2) {W};
+
+\node[outcome=cexternal] (frender) at (\xp,0 |- render) {Flagged ($u = +\infty$)};
+\node[outcome=ccontainer] (accepted) at (\xp,0 |- gate) {Accepted, with bound\\$\hat q\,e^{u} - 0.01$ mV};
+\node[outcome=ccomponent] (repaired) at (\xp,0 |- repair) {Repaired: rebuilt from accepted leads};
+
+\draw[arrow] (r2) -- (render);
+\draw[arrow] (render) -- node[yes, right] {yes} (score);
+\draw[arrow] (render) -- node[yes, above] {no} (frender);
+\draw[arrow] (score) -- (gate);
+\draw[arrow] (gate) -- node[yes, above] {yes} (accepted);
+\draw[arrow] (gate) -- node[yes, right] {no} (flag);
+\draw[arrow] (flag) -- (repair);
+\draw[arrow] (repair) -- node[yes, above] {yes} (repaired);
+\draw[arrow] (repair) -- node[yes, right] {no: stays flagged} (next);
+\draw[arrow] (next) -- (w2);
+\coordinate (bus) at ($(\xp,0)+(1.75,0)$);
+\draw[arrow] (frender.east) -- (frender.east -| bus) |- (next.east);
+\draw[cedge, line width=0.6pt] (accepted.east) -- (accepted.east -| bus);
+\draw[cedge, line width=0.6pt] (repaired.east) -- (repaired.east -| bus);
+
+% lane separator
+\draw[cgroup, dashed, line width=0.5pt] (9.5,0.6) -- (9.35,0 |- write.south);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,93 @@
+05:30:52 shards done; running baselines
+[baselines     3.0s] features of 206512 labelled regions from 12907 images with 4 workers
+[baselines   173.7s] 500/12907 images, 8000 regions
+[baselines   393.8s] 1000/12907 images, 16000 regions
+[baselines   582.7s] 1500/12907 images, 24000 regions
+[baselines   814.3s] 2000/12907 images, 32000 regions
+[baselines  1050.2s] 2500/12907 images, 40000 regions
+[baselines  1270.9s] 3000/12907 images, 48000 regions
+[baselines  1514.9s] 3500/12907 images, 56000 regions
+[baselines  1725.5s] 4000/12907 images, 64000 regions
+[baselines  1956.3s] 4500/12907 images, 72000 regions
+[baselines  2168.7s] 5000/12907 images, 80000 regions
+[baselines  2424.0s] 5500/12907 images, 88000 regions
+[baselines  2663.1s] 6000/12907 images, 96000 regions
+[baselines  2910.3s] 6500/12907 images, 104000 regions
+[baselines  3142.9s] 7000/12907 images, 112000 regions
+[baselines  3380.0s] 7500/12907 images, 120000 regions
+[baselines  3615.8s] 8000/12907 images, 128000 regions
+[baselines  3843.7s] 8500/12907 images, 136000 regions
+[baselines  4077.7s] 9000/12907 images, 144000 regions
+[baselines  4310.4s] 9500/12907 images, 152000 regions
+[baselines  4555.7s] 10000/12907 images, 160000 regions
+[baselines  4792.9s] 10500/12907 images, 168000 regions
+[baselines  5028.9s] 11000/12907 images, 176000 regions
+[baselines  5266.5s] 11500/12907 images, 184000 regions
+[baselines  5520.7s] 12000/12907 images, 192000 regions
+[baselines  5747.3s] 12500/12907 images, 200000 regions
+[baselines  5955.4s] 206512 regions -> data/build/baselines/baseline_features.parquet
+[baselines  5958.1s] baseline 1: LightGBM on 130288 train regions
+[baselines  5958.4s] val baseline2: Spearman -0.0775, AUROC@0.1 0.515 (14448 regions)
+[baselines  5958.8s] val baseline1: Spearman 0.7570, AUROC@0.1 0.863 (14448 regions)
+[baselines  5959.6s] calib baseline2: Spearman -0.1052, AUROC@0.1 0.494 (30912 regions)
+[baselines  5960.1s] calib baseline1: Spearman 0.7610, AUROC@0.1 0.867 (30912 regions)
+[baselines  5960.8s] test baseline2: Spearman -0.0986, AUROC@0.1 0.507 (30864 regions)
+[baselines  5961.2s] test baseline1: Spearman 0.7610, AUROC@0.1 0.864 (30864 regions)
+[baselines  5961.2s] -> data/build/baselines/baselines_report.json
+{
+ "val": {
+  "baseline2": {
+   "n": 14448,
+   "non_finite_u": 53,
+   "spearman": -0.07752058248936414,
+   "auroc@0.05": 0.4617073639750996,
+   "auroc@0.1": 0.5145558272667025,
+   "auroc@0.2": 0.5806413073528166
+  },
+  "baseline1": {
+   "n": 14448,
+   "non_finite_u": 0,
+   "spearman": 0.7569502784179695,
+   "auroc@0.05": 0.8597317736411211,
+   "auroc@0.1": 0.8630895805404123,
+   "auroc@0.2": 0.9021191464137522
+  }
+ },
+ "calib": {
+  "baseline2": {
+   "n": 30912,
+   "non_finite_u": 77,
+   "spearman": -0.10522456699451764,
+   "auroc@0.05": 0.4446371635029469,
+   "auroc@0.1": 0.4943123717015358,
+   "auroc@0.2": 0.5606253566673792
+  },
+  "baseline1": {
+   "n": 30912,
+   "non_finite_u": 0,
+   "spearman": 0.7609516355820514,
+   "auroc@0.05": 0.8568005654472423,
+   "auroc@0.1": 0.8672242207269828,
+   "auroc@0.2": 0.9118008281364911
+  }
+ },
+ "test": {
+  "baseline2": {
+   "n": 30864,
+   "non_finite_u": 62,
+   "spearman": -0.09855999866825409,
+   "auroc@0.05": 0.4521274920689492,
+   "auroc@0.1": 0.5073670195296374,
+   "auroc@0.2": 0.5898567654395452
+  },
+  "baseline1": {
+   "n": 30864,
+   "non_finite_u": 0,
+   "spearman": 0.760954194326433,
+   "auroc@0.05": 0.8596660213365761,
+   "auroc@0.1": 0.8643851922361495,
+   "auroc@0.2": 0.9191032998438623
+  }
+ }
+}
+07:10:13 EXIT=0

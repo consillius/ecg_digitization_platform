@@ -759,3 +759,46 @@ Even one page per record kept every point within its α. Pages of one record sho
   - applied repairs are 71 % within τ;
   - baseline 2 accepts nothing at τ ≤ 0.15.
 - **Not covered.** Criterion 3 is checked on the machine that built the bundle, not a fresh one. The evaluation is about the RTX device class (`v1-cuda`); `v1-mps` has only the 12-page check.
+
+## Release format (2026-12-13)
+
+### ADR-046. Release bundles hold safetensors members and describe the model in runtime.yaml; a demo with expected results checks a setup
+
+**Status:** accepted (2026-12-13).
+
+**Context.** The bundles are to be published for others to download and run. A review of the release raised three points:
+- **Pickles.** A `.pt` member is a pickle, and loading an untrusted pickle can run code. Every load already used `torch.load(..., weights_only=True)`, but a public release should not depend on that flag.
+- **Training config inside the weights.** The architecture and input definition came from the training config stored inside each `.pt` member, not from the bundle's own description. `runtime.yaml` did not name the architecture, input, normalisation, output meaning or ensemble rule.
+- **The digitizer and the demo.** The digitizer is part of the inference environment, and someone who clones the repository needs a way to confirm their setup reproduces ours.
+
+**Decision.**
+- **Bundle schema 1.1.** Members are `model/member_k.safetensors`: tensors only, nothing executable. Training still writes `.pt` (it also carries optimiser state and provenance), and `ecgqg bundle` converts each member when it packages it.
+- **`runtime.yaml` gains a `model` section:**
+  - `architecture`: the class, timm backbone, head width, dropout and map length;
+  - `input`: channels, size, dtype and value range, and where the input comes from (the renderer version is in the manifest);
+  - `normalization`: per-channel mean and std, read from the weights' own buffers;
+  - `outputs`: what the scalar and the map mean;
+  - `ensemble`: u is the mean of the members' scalars, σ their population std, the map their position-wise mean, and II-rhythm the largest tile u;
+  - `timm`: the version used.
+- **`load_bundle` rebuilds members from `runtime.yaml` alone.** It refuses:
+  - normalisation that differs from the weights' buffers;
+  - an ensemble rule other than the one the code implements;
+  - any member format but safetensors.
+  An architecture that does not fit the weights fails when the weights are loaded into it. Each member records `source_sha256`, the `.pt` checksum the calibration report names, so the chain from bundle to calibration scores stays checkable.
+- **Schema 1.0 bundles are refused** with the conversion command. `ecgqg bundle-convert --src <1.0> --out <new>` rewrites one:
+  - the calibration and its report are copied byte for byte;
+  - every tensor is written, read back and compared with `torch.equal`;
+  - the manifest's provenance is carried over.
+  `v1-cuda` and `v1-mps` were converted to `v1.1-cuda` and `v1.1-mps`; the originals are kept.
+- **Digitizer pin.** The digitizer stays outside the pip lock (ADR-002): `make setup` fetches the pinned commit and checks its weights, and the adapter refuses any other commit or weights at run time. `tests/test_release_pins.py` checks that `scripts/fetch_digitizer.sh` and the adapter name the same commit and weight hashes. It also checks that every package on the inference path is pinned exactly in both locks. `safetensors` is now a declared dependency (the learn extra); the locks already pinned it (0.8.0), through timm.
+- **Demo.** `demo/inputs` holds five inputs: two photos, a scan, a PDF and a thumbnail. `demo/expected/v1.1-mps.json` holds each image's status and each lead's decision and u. `make demo` runs them and `scripts/demo_check.py` compares:
+  - statuses and reasons must match exactly;
+  - |Δu| must be at most 0.05;
+  - a decision may differ only where the recorded u is within 0.05 of the threshold (reported as borderline).
+  A run on another device class lists its differences without failing. `evidence/runtime/` uses the same five inputs rather than its own copies.
+
+**Consequences.**
+- A downloaded bundle can be loaded without trusting it to run code, and read without the training config.
+- The converted Mac bundle reproduces the old one exactly: on the five demo inputs, every u and decision equals the `v1-mps` run's at zero tolerance.
+- `expected/v1.1-cuda.json` still needs one demo run on the RTX 5090.
+- Bundles are the same size, because safetensors stores the same float32 tensors.

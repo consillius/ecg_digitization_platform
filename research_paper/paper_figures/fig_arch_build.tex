@@ -1,0 +1,91 @@
+\documentclass[tikz,border=2pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+% columns and rows
+\def\xa{2.0}\def\xb{6.5}\def\xc{11.0}\def\xd{15.5}
+\def\yE{0}\def\yC{-2.7}\def\yB{-5.6}\def\yS{-8.3}\def\yL{-11.1}\def\yR{-13.8}\def\yV{-16.5}
+
+% ---- external systems (outside the boundary)
+\node[external] (dataset) at (\xa,\yE) {\unit{ECG-Image-Database}{External system}{Scans and photos of printed ECGs with ground-truth signals}};
+\node[external] (oed) at (\xd,\yE) {\unit{Open-ECG-Digitizer}{External system}{Third-party digitizer, vendored unchanged, pinned by commit}};
+
+% ---- shared core
+\node[component] (adapter) at (\xb,\yC) {\unit{Digitizer adapter}{Python, read-only hooks}{Runs the pinned digitizer; exposes signals, lead boxes, grid, internals}};
+\node[component] (renderer) at (\xc,\yC) {\unit{Overlay renderer}{Python, OpenCV}{Redraws the digitized trace and grid onto the page crop}};
+
+% ---- build plane
+\node[container] (index) at (\xa,\yB) {\unit{Indexer and splitter}{ecgqg index, split \textperiodcentered{} RTX 5090}{Catalogues 13,770 pages; assigns each record to train, val, calib or test}};
+\node[container] (engine) at (\xb,\yB) {\unit{Data engine}{ecgqg digitize-all, worker processes \textperiodcentered{} RTX 5090}{Digitizes every page, test and calib first; one atomic cache entry per page}};
+\node[container] (labeler) at (\xc,\yB) {\unit{Label builder}{ecgqg labels \textperiodcentered{} RTX 5090}{True error of each lead region against its ground-truth signal}};
+\node[container] (sharder) at (\xd,\yB) {\unit{Shard writer}{ecgqg shards \textperiodcentered{} RTX 5090}{Renders each region's six-channel input and stores it with its label}};
+
+% ---- stores of the build plane
+\node[folder] (cache) at (\xb,\yS) {\unit{Digitizer cache}{files, fsync'd ledger}{one entry per page}};
+\node[table] (labels) at (\xc,\yS) {\unit{Label table}{Parquet}{206,512 labelled regions}};
+\node[folder] (shards) at (\xd,\yS) {\unit{Training shards}{tar}{inputs with labels}};
+
+% ---- learning plane (right to left)
+\node[container] (trainer) at (\xd,\yL) {\unit{Trainer}{ecgqg train, ConvNeXt-Tiny \textperiodcentered{} RTX 5090}{Five members from different seeds; early stop on validation Spearman}};
+\node[container] (scorer) at (\xc,\yL) {\unit{Scorer}{ecgqg score, PyTorch \textperiodcentered{} RTX 5090}{$u$ = mean of the five members' scores, plus a 24-cell error map}};
+\node[container] (calibrator) at (\xb,\yL) {\unit{Calibrator}{ecgqg calibrate, SciPy \textperiodcentered{} Mac}{Learn-then-Test threshold per operating point; conformal bound factor $\hat q$}};
+\node[container] (packager) at (\xa,\yL) {\unit{Bundle packager}{ecgqg bundle \textperiodcentered{} Mac}{Packs members and calibration; refuses mismatched versions}};
+
+% ---- stores of the learning plane
+\node[folder] (runs) at (\xd,\yR) {\unit{Model runs}{checkpoints}{5 members, 2 ablations}};
+\node[table] (preds) at ($(\xb,\yR)!0.5!(\xc,\yR)$) {\unit{Prediction tables}{Parquet}{$u$ and error map, calib and test}};
+\node[folder] (bundle) at (\xa,\yR) {\unit{Release bundle}{directory, SHA-256}{one per device class}};
+
+% ---- evaluation plane
+\node[container] (baselines) at (\xb,\yV) {\unit{Baseline scorer}{ecgqg baselines, LightGBM \textperiodcentered{} RTX 5090}{B1 from digitizer internals; B2 render-and-compare}};
+\node[container] (evaluator) at (\xc,\yV) {\unit{Evaluator}{ecgqg evaluate \textperiodcentered{} Mac}{Calibrates every scorer identically; test metrics with record bootstrap}};
+\node[folder] (results) at (\xd,\yV) {\unit{Evaluation results}{JSON, CSV, figures}{test-split metrics}};
+
+% ---- groups and boundary
+\coordinate (pc) at ($(adapter.north)+(0,0.3)$);
+\coordinate (pb) at ($(index.north)+(0,0.3)$);
+\coordinate (pl) at ($(trainer.north)+(0,0.3)$);
+\coordinate (pv) at ($(baselines.north)+(0,0.3)$);
+\begin{scope}[on background layer]
+\node[group, fit=(adapter)(renderer)(pc)] (gcore) {};
+\node[grouplabel] at (gcore.north west) {Shared core (library)};
+\coordinate (ps) at ($(gcore.north)+(0,0.35)$);
+\node[group, fit=(index)(engine)(labeler)(sharder)(pb)] (gbuild) {};
+\node[grouplabel] at (gbuild.north west) {Build plane (RTX 5090)};
+\node[group, fit=(trainer)(scorer)(calibrator)(packager)(pl)] (glearn) {};
+\node[grouplabel] at (glearn.north west) {Learning plane (training and scoring on the RTX 5090; calibration and bundling on the Mac)};
+\node[group, fit=(baselines)(evaluator)(pv)] (geval) {};
+\node[grouplabel] at (geval.north west) {Evaluation plane};
+\node[boundary, fit=(gcore)(gbuild)(cache)(glearn)(runs)(bundle)(geval)(results)(ps)] (sys) {};
+\node[grouplabel] at (sys.north west) {ECG quality-gating platform (ecgqg)};
+\end{scope}
+
+% ---- data flow
+\draw[flow] (index) -- node[lbl, pos=0.45] {Reads pages, ground truth\\{[HTTPS]}} (dataset);
+\draw[flow] (index) -- node[lbl] {Page index,\\splits} (engine);
+\draw[flow] (engine) -- node[lbl] {Digitizes through\\{[Python call]}} (adapter);
+\draw[flow] (adapter.north) |- node[lbl, pos=0.75] {Runs {[Python call]}} (oed.west);
+\draw[flow] (engine) -- node[lbl] {Writes} (cache);
+\draw[flow] (cache) -- node[lbl, pos=0.35] {Digitizer results} (labeler);
+\draw[flow] (labeler) -- node[lbl, pos=0.45] {Writes} (labels);
+\draw[flow] (labels) -- node[lbl, pos=0.35] {Labels} (sharder);
+\draw[flow] (sharder) -- node[lbl, pos=0.5] {Renders through\\{[Python call]}} (renderer);
+\draw[flow] (sharder) -- node[lbl, pos=0.45] {Writes} (shards);
+\draw[flow] (shards) -- node[lbl] {Train, val shards} (trainer);
+\draw[flow] (shards) -- node[lbl, pos=0.4] {Calib, test shards} (scorer);
+\draw[flow] (trainer) -- node[lbl] {Writes} (runs);
+\draw[flow] (runs) -- node[lbl, pos=0.45] {Five members} (scorer);
+\draw[flow] (scorer) -- node[lbl, pos=0.45] {Writes} (preds);
+\draw[flow] (preds) -- node[lbl, pos=0.55] {Calibration scores} (calibrator);
+\draw[flow] (labels) -- node[lbl, pos=0.3] {Calibration errors} (calibrator);
+\draw[flow] (calibrator) -- node[lbl, above=1pt] {Thresholds, $\hat q$} (packager);
+\draw[flow] (packager) -- node[lbl] {Writes} (bundle);
+\draw[flow] (cache.west) -- (4.25,\yS) -- node[lbl, pos=0.5] {Digitizer\\internals} (4.25,\yV) -- (baselines.west);
+\draw[flow] (baselines) -- node[lbl, pos=0.45] {Baseline scores} (preds);
+\draw[flow] (preds) -- node[lbl, pos=0.45] {All scorers} (evaluator);
+\draw[flow] (evaluator) -- node[lbl] {Writes} (results);
+\node[font=\tiny, text=cedgetext, align=left, anchor=north west] at ($(sys.south west)+(0,-0.08)$)
+  {Deployment: GPU stages ran on a shared RTX 5090 workstation (Ubuntu, PyTorch 2.15, CUDA 13.2, bf16); CPU stages and the runtime ran on an Apple-silicon MacBook Pro (PyTorch 2.15, MPS).\\
+   Both machines ran the same git commit; after scoring, model runs, prediction tables, labels and the calibration and test cache were copied to the Mac with rsync and their checksums verified.};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,8 @@
+{
+  "state": "finished",
+  "epoch": 6,
+  "global_step": 14058,
+  "best_epoch": 5,
+  "best_spearman": 0.9821346729055066,
+  "reason": "max_epochs"
+}

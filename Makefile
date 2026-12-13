@@ -2,7 +2,7 @@ PY := .venv/bin/python
 
 .PHONY: setup vendor test test-fast lint check-plane-a golden fetch-sample validate-sample fetch-all \
         build-all index split digitize-all labels shards check-plane-b variant-sheets \
-        train train-ensemble bench-train check-plane-c1 lock preflight preflight-machine preflight-digitizer preflight-train
+        train train-ensemble bench-train check-plane-c1 demo lock preflight preflight-machine preflight-digitizer preflight-train
 RECORDS ?= 3
 
 # Exact versions, the same on both platforms (requirements/*.txt, made by `make lock` from the tested
@@ -113,6 +113,14 @@ bench-train:        # Stage 0: training regions/s per precision and input size o
 
 check-plane-c1:     # verify the C1 guarantees on the runs in data/plane_c_real (see results.md)
 	$(PY) scripts/plane_c1_check.py --dir data/plane_c_real
+
+# ---------------------------------------------------------------- demo (demo/README.md)
+# Run the product on demo/inputs and compare with the result recorded for the bundle (ADR-046).
+BUNDLE ?= data/bundles/$(if $(filter Linux,$(shell uname -s)),v1.1-cuda,v1.1-mps)
+
+demo:               # make demo [BUNDLE=data/bundles/v1.1-cuda]: run demo/inputs, then check against demo/expected
+	$(ECGQG) run --input demo/inputs --output data/demo_out/$(notdir $(BUNDLE)) --bundle $(BUNDLE) --overwrite
+	$(PY) scripts/demo_check.py check data/demo_out/$(notdir $(BUNDLE))
 
 # ---------------------------------------------------------------- preflight (docs/runbook-rtx5090.md)
 preflight:          # machine, packages, GPU, driver, digitizer, disk, weights, dataset -> data/preflight/env.json

@@ -1,0 +1,106 @@
+{
+  "image_id": "3412de5f48187620",
+  "source_path": "thumbnail_small.jpg",
+  "bundle_version": "v1-mps",
+  "operating_point": "headline",
+  "status": "rejected",
+  "reason": "LOW_RESOLUTION",
+  "leads": {
+    "I": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "II": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "III": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "aVR": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "aVL": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "aVF": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "V1": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "V2": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "V3": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "V4": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "V5": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "V6": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "II-rhythm": {
+      "status": "flagged",
+      "u": null,
+      "error_bound_mv": null,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    }
+  },
+  "counts": {
+    "accepted": 0,
+    "repaired": 0,
+    "flagged": 13
+  }
+}

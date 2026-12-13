@@ -1,0 +1,241 @@
+{
+  "schema_version": "1.0",
+  "model_id": "ens_v1_m0",
+  "digitizer_commit": "345f44e3f94769be6c7eef43d30ec71a887d5fca",
+  "renderer_version": "1.1",
+  "split_hash": "7450143591f64f41a98bb3337d10576310e5982e7da529839256bb8a4cab2699",
+  "n_calib_regions": 30912,
+  "operating_points": [
+    {
+      "name": "tau0.03_alpha0.05",
+      "tau_mv": 0.03,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "threshold_u": -3.25,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.276268115942029,
+      "calib_far": 0.043676814988290395
+    },
+    {
+      "name": "tau0.03_alpha0.10",
+      "tau_mv": 0.03,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "threshold_u": -3.203125,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.30108048654244307,
+      "calib_far": 0.07811324809283335
+    },
+    {
+      "name": "tau0.03_alpha0.20",
+      "tau_mv": 0.03,
+      "alpha": 0.2,
+      "delta": 0.1,
+      "threshold_u": -3.078125,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.3620600414078675,
+      "calib_far": 0.19299499642601858
+    },
+    {
+      "name": "tau0.05_alpha0.05",
+      "tau_mv": 0.05,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "threshold_u": -2.8125,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.49563276397515527,
+      "calib_far": 0.0443182559885125
+    },
+    {
+      "name": "tau0.05_alpha0.10",
+      "tau_mv": 0.05,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "threshold_u": -2.734375,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.5319940476190477,
+      "calib_far": 0.08811188811188811
+    },
+    {
+      "name": "tau0.05_alpha0.20",
+      "tau_mv": 0.05,
+      "alpha": 0.2,
+      "delta": 0.1,
+      "threshold_u": -2.5625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.6110895445134575,
+      "calib_far": 0.1934356802541027
+    },
+    {
+      "name": "tau0.07_alpha0.05",
+      "tau_mv": 0.07,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "threshold_u": -2.484375,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.6443775879917184,
+      "calib_far": 0.047642953963552385
+    },
+    {
+      "name": "tau0.07_alpha0.10",
+      "tau_mv": 0.07,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "threshold_u": -2.390625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.6825504658385093,
+      "calib_far": 0.08986207877150576
+    },
+    {
+      "name": "tau0.07_alpha0.20",
+      "tau_mv": 0.07,
+      "alpha": 0.2,
+      "delta": 0.1,
+      "threshold_u": -2.140625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.7734860248447205,
+      "calib_far": 0.1931409452112087
+    },
+    {
+      "name": "tau0.10_alpha0.05",
+      "tau_mv": 0.1,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "threshold_u": -2.140625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.7734860248447205,
+      "calib_far": 0.03985780008364701
+    },
+    {
+      "name": "headline",
+      "tau_mv": 0.1,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "threshold_u": -1.984375,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.8209433229813664,
+      "calib_far": 0.08905702013634394
+    },
+    {
+      "name": "tau0.10_alpha0.20",
+      "tau_mv": 0.1,
+      "alpha": 0.2,
+      "delta": 0.1,
+      "threshold_u": -1.5078125,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.9305447722567288,
+      "calib_far": 0.19412480444985225
+    },
+    {
+      "name": "tau0.15_alpha0.05",
+      "tau_mv": 0.15,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "threshold_u": -1.6640625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.9008152173913043,
+      "calib_far": 0.04751131221719457
+    },
+    {
+      "name": "tau0.15_alpha0.10",
+      "tau_mv": 0.15,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "threshold_u": -1.3671875,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.9500517598343685,
+      "calib_far": 0.09544402070280578
+    },
+    {
+      "name": "tau0.15_alpha0.20",
+      "tau_mv": 0.15,
+      "alpha": 0.2,
+      "delta": 0.1,
+      "threshold_u": 0.1572265625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 1.0,
+      "calib_far": 0.14030150103519667
+    },
+    {
+      "name": "tau0.20_alpha0.05",
+      "tau_mv": 0.2,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "threshold_u": -1.28125,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 0.9601772774327122,
+      "calib_far": 0.04528149321114518
+    },
+    {
+      "name": "tau0.20_alpha0.10",
+      "tau_mv": 0.2,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "threshold_u": 0.1572265625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 1.0,
+      "calib_far": 0.08300983436853002
+    },
+    {
+      "name": "tau0.20_alpha0.20",
+      "tau_mv": 0.2,
+      "alpha": 0.2,
+      "delta": 0.1,
+      "threshold_u": 0.1572265625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 1.0,
+      "calib_far": 0.08300983436853002
+    },
+    {
+      "name": "tau0.30_alpha0.05",
+      "tau_mv": 0.3,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "threshold_u": 0.1572265625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 1.0,
+      "calib_far": 0.030311853002070392
+    },
+    {
+      "name": "tau0.30_alpha0.10",
+      "tau_mv": 0.3,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "threshold_u": 0.1572265625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 1.0,
+      "calib_far": 0.030311853002070392
+    },
+    {
+      "name": "tau0.30_alpha0.20",
+      "tau_mv": 0.3,
+      "alpha": 0.2,
+      "delta": 0.1,
+      "threshold_u": 0.1572265625,
+      "q_hat": 1.1197138094306756,
+      "accept_none": false,
+      "calib_yield": 1.0,
+      "calib_far": 0.030311853002070392
+    }
+  ]
+}

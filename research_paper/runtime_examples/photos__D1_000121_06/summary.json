@@ -1,0 +1,298 @@
+{
+  "image_id": "8c49b79974bb5e1e",
+  "source_path": "photos/D1_000121_06.jpeg",
+  "bundle_version": "v1-mps",
+  "operating_point": "headline",
+  "status": "processed",
+  "reason": null,
+  "leads": {
+    "I": {
+      "status": "accepted",
+      "u": -2.1,
+      "error_bound_mv": 0.12627990213735243,
+      "suspect_spans_s": [
+        [
+          0.3125,
+          0.5208
+        ],
+        [
+          0.9375,
+          1.0417
+        ],
+        [
+          1.6667,
+          1.7708
+        ]
+      ],
+      "repaired_from": null
+    },
+    "II": {
+      "status": "accepted",
+      "u": -3.05,
+      "error_bound_mv": 0.042705028828878965,
+      "suspect_spans_s": [],
+      "repaired_from": null
+    },
+    "III": {
+      "status": "accepted",
+      "u": -1.9875,
+      "error_bound_mv": 0.14250705765669988,
+      "suspect_spans_s": [
+        [
+          0.3125,
+          0.5208
+        ],
+        [
+          0.9375,
+          1.0417
+        ],
+        [
+          1.6667,
+          1.7708
+        ]
+      ],
+      "repaired_from": null
+    },
+    "aVR": {
+      "status": "accepted",
+      "u": -2.05625,
+      "error_bound_mv": 0.13237449498613693,
+      "suspect_spans_s": [
+        [
+          2.5,
+          2.6042
+        ],
+        [
+          2.9167,
+          3.125
+        ],
+        [
+          4.2708,
+          4.375
+        ],
+        [
+          4.7917,
+          4.8958
+        ]
+      ],
+      "repaired_from": null
+    },
+    "aVL": {
+      "status": "accepted",
+      "u": -2.19375,
+      "error_bound_mv": 0.11408426294391646,
+      "suspect_spans_s": [
+        [
+          2.9167,
+          3.125
+        ],
+        [
+          4.2708,
+          4.375
+        ],
+        [
+          4.7917,
+          5.0
+        ]
+      ],
+      "repaired_from": null
+    },
+    "aVF": {
+      "status": "accepted",
+      "u": -2.18125,
+      "error_bound_mv": 0.11564505083231187,
+      "suspect_spans_s": [
+        [
+          2.5,
+          2.6042
+        ],
+        [
+          2.9167,
+          3.125
+        ],
+        [
+          4.2708,
+          4.375
+        ],
+        [
+          4.7917,
+          4.8958
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V1": {
+      "status": "flagged",
+      "u": -1.4515625,
+      "error_bound_mv": 0.25064214503404353,
+      "suspect_spans_s": [
+        [
+          5.5208,
+          5.625
+        ],
+        [
+          6.0417,
+          6.1458
+        ],
+        [
+          6.7708,
+          6.9792
+        ],
+        [
+          7.2917,
+          7.5
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V2": {
+      "status": "flagged",
+      "u": -0.803125,
+      "error_bound_mv": 0.48849116929566333,
+      "suspect_spans_s": [
+        [
+          5.0,
+          5.1042
+        ],
+        [
+          5.5208,
+          5.625
+        ],
+        [
+          6.0417,
+          6.1458
+        ],
+        [
+          6.7708,
+          6.9792
+        ],
+        [
+          7.2917,
+          7.5
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V3": {
+      "status": "flagged",
+      "u": -1.7203125,
+      "error_bound_mv": 0.1892177354742772,
+      "suspect_spans_s": [
+        [
+          5.5208,
+          5.625
+        ],
+        [
+          6.0417,
+          6.1458
+        ],
+        [
+          6.7708,
+          6.9792
+        ],
+        [
+          7.2917,
+          7.5
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V4": {
+      "status": "flagged",
+      "u": -1.5671875,
+      "error_bound_mv": 0.2221824243857806,
+      "suspect_spans_s": [
+        [
+          8.125,
+          8.2292
+        ],
+        [
+          8.6458,
+          8.8542
+        ],
+        [
+          9.375,
+          9.5833
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V5": {
+      "status": "flagged",
+      "u": -1.7265625,
+      "error_bound_mv": 0.1879765075054186,
+      "suspect_spans_s": [
+        [
+          8.125,
+          8.2292
+        ],
+        [
+          8.6458,
+          8.8542
+        ],
+        [
+          9.375,
+          9.5833
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V6": {
+      "status": "flagged",
+      "u": -1.6359375,
+      "error_bound_mv": 0.20675623360982334,
+      "suspect_spans_s": [
+        [
+          8.125,
+          8.2292
+        ],
+        [
+          8.6458,
+          8.8542
+        ],
+        [
+          9.375,
+          9.5833
+        ]
+      ],
+      "repaired_from": null
+    },
+    "II-rhythm": {
+      "status": "accepted",
+      "u": -2.259375,
+      "error_bound_mv": 0.10620267614875337,
+      "suspect_spans_s": [
+        [
+          4.7917,
+          4.8958
+        ],
+        [
+          7.2917,
+          7.5
+        ],
+        [
+          8.125,
+          8.2292
+        ],
+        [
+          8.6458,
+          8.75
+        ],
+        [
+          9.375,
+          9.5833
+        ],
+        [
+          9.7917,
+          10.0
+        ]
+      ],
+      "repaired_from": null
+    }
+  },
+  "counts": {
+    "accepted": 7,
+    "repaired": 0,
+    "flagged": 6
+  }
+}

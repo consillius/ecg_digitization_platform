@@ -1,0 +1,358 @@
+{
+ "repair": {
+  "point": "headline",
+  "tau_mv": 0.1,
+  "flagged_limb_regions": 623,
+  "rebuildable": {
+   "n": 262,
+   "pages": 216,
+   "error_median_mv": 0.13550140607344507,
+   "error_p90_mv": 0.18419293655423086,
+   "share_le_tau": 0.21755725190839695,
+   "bound_holds": 0.8969465648854962,
+   "digitizer_error_median_mv": 0.1478241819550728,
+   "improved_share": 0.683206106870229,
+   "by_lead": {
+    "I": 32,
+    "II": 67,
+    "III": 38,
+    "aVF": 26,
+    "aVL": 26,
+    "aVR": 73
+   }
+  },
+  "applied": {
+   "n": 35,
+   "pages": 34,
+   "error_median_mv": 0.06063039906339128,
+   "error_p90_mv": 0.16346912588909757,
+   "share_le_tau": 0.7142857142857143,
+   "bound_holds": 0.5714285714285714,
+   "digitizer_error_median_mv": 0.16358256144759914,
+   "improved_share": 0.7714285714285715,
+   "by_lead": {
+    "I": 1,
+    "II": 1,
+    "III": 6,
+    "aVF": 5,
+    "aVL": 2,
+    "aVR": 20
+   }
+  },
+  "not_applied": {
+   "n": 227,
+   "pages": 189,
+   "error_median_mv": 0.13911263943698626,
+   "error_p90_mv": 0.1857431220607496,
+   "share_le_tau": 0.14096916299559473,
+   "bound_holds": 0.947136563876652,
+   "digitizer_error_median_mv": 0.14708657947399248,
+   "improved_share": 0.6696035242290749,
+   "by_lead": {
+    "I": 31,
+    "II": 66,
+    "III": 32,
+    "aVF": 21,
+    "aVL": 24,
+    "aVR": 53
+   }
+  },
+  "seconds": 71.1
+ },
+ "consistency": {
+  "runs": [
+   {
+    "run": "data/runtime_demo/out",
+    "bundle": "v1-cuda",
+    "calibrated": false,
+    "pages": 12,
+    "leads": 156,
+    "match": 156,
+    "match_share": 1.0
+   },
+   {
+    "run": "data/runtime_demo/out_mps",
+    "bundle": "v1-mps",
+    "calibrated": true,
+    "pages": 12,
+    "leads": 156,
+    "match": 156,
+    "match_share": 1.0
+   }
+  ]
+ },
+ "evaluator_version": "1.0",
+ "model": "ens_v1",
+ "test": {
+  "regions": 30864,
+  "records": 297,
+  "pages": 1929,
+  "unlabelable_regions": 1448,
+  "unlabelable_reasons": {
+   "non_standard_layout": 1064,
+   "image_failed:NO_LAYOUT": 384
+  },
+  "bad_share@0.1": 0.23266588906169,
+  "error_median_mv": 0.0475760048396411
+ },
+ "headline": {
+  "model": {
+   "model": "ens_v1",
+   "units": "regions",
+   "point": "headline",
+   "tau_mv": 0.1,
+   "alpha": 0.1,
+   "delta": 0.1,
+   "accept_none": false,
+   "threshold_u": -1.990625,
+   "calib_yield": 0.8201669254658385,
+   "calib_far": 0.08780026032422199,
+   "test_n": 30864,
+   "test_accepted": 25756,
+   "test_bad_accepted": 2112,
+   "test_yield": 0.8344997407983411,
+   "yield_lo": 0.8213872884182856,
+   "yield_hi": 0.8476619330388905,
+   "test_far": 0.08200031060723714,
+   "far_lo": 0.07717165233109034,
+   "far_hi": 0.08708932813410425,
+   "far_le_alpha": true,
+   "test_bad_share": 0.23266588906169
+  },
+  "baselines": {
+   "baseline1": {
+    "model": "baseline1",
+    "units": "regions",
+    "point": "headline",
+    "tau_mv": 0.1,
+    "alpha": 0.1,
+    "delta": 0.1,
+    "accept_none": false,
+    "threshold_u": -2.496935823915783,
+    "calib_yield": 0.6700310559006211,
+    "calib_far": 0.09545191193511009,
+    "test_n": 30864,
+    "test_accepted": 21469,
+    "test_bad_accepted": 2036,
+    "test_yield": 0.6956000518403318,
+    "yield_lo": 0.675776182010978,
+    "yield_hi": 0.7158331363116164,
+    "test_far": 0.09483441240858913,
+    "far_lo": 0.0871172420856559,
+    "far_hi": 0.10278276584597587,
+    "far_le_alpha": true,
+    "test_bad_share": 0.23266588906169
+   },
+   "baseline2": {
+    "model": "baseline2",
+    "units": "regions",
+    "point": "headline",
+    "tau_mv": 0.1,
+    "alpha": 0.1,
+    "delta": 0.1,
+    "accept_none": true,
+    "threshold_u": null,
+    "calib_yield": 0.0,
+    "calib_far": 0.0,
+    "test_n": 30864,
+    "test_accepted": 0,
+    "test_bad_accepted": 0,
+    "test_yield": 0.0,
+    "yield_lo": 0.0,
+    "yield_hi": 0.0,
+    "test_far": 0.0,
+    "far_lo": null,
+    "far_hi": null,
+    "far_le_alpha": true,
+    "test_bad_share": 0.23266588906169
+   }
+  },
+  "strict": {
+   "model": "ens_v1",
+   "units": "strict",
+   "point": "headline",
+   "tau_mv": 0.1,
+   "alpha": 0.1,
+   "delta": 0.1,
+   "accept_none": false,
+   "threshold_u": -2.04375,
+   "calib_yield": 0.8013468013468014,
+   "calib_far": 0.06722689075630252,
+   "test_n": 30864,
+   "test_accepted": 25295,
+   "test_bad_accepted": 1667,
+   "test_yield": 0.8195632452047693,
+   "yield_lo": 0.8057410578386606,
+   "yield_hi": 0.83354787588601,
+   "test_far": 0.06590235224352639,
+   "far_lo": 0.06186708657012087,
+   "far_hi": 0.06990614709781293,
+   "far_le_alpha": true,
+   "test_bad_share": 0.23266588906169
+  },
+  "worst_group": {
+   "acquisition": {
+    "group": "scan",
+    "n": 13888,
+    "accepted": 11265,
+    "yield": 0.8111319124423964,
+    "far": 0.10013315579227697,
+    "far_lo": 0.09282200172053218,
+    "far_hi": 0.10783545577068936
+   },
+   "artifact_tag": {
+    "group": "rotation",
+    "n": 6976,
+    "accepted": 5308,
+    "yield": 0.760894495412844,
+    "far": 0.12735493594574226,
+    "far_lo": 0.11763443223706707,
+    "far_hi": 0.13766820165965896
+   }
+  }
+ },
+ "success_criteria": {
+  "1_guarantee_holds": {
+   "met": true,
+   "measured": "test FAR 0.0820 (90 % CI 0.0772-0.0871) at tau 0.1 mV, alpha 0.1"
+  },
+  "2_beats_both_baselines": {
+   "met": true,
+   "measured": "yield 0.8345 vs baseline1 0.6956, baseline2 0.0000"
+  },
+  "3_run_end_to_end_from_bundle": {
+   "met": true,
+   "measured": "data/runtime_demo/out (v1-cuda, uncalibrated): 14/14 inputs packaged {'processed': 12, 'rejected': 2}, all package files present; data/runtime_demo/out_mps (v1-mps, calibrated): 14/14 inputs packaged {'processed': 12, 'rejected': 2}, all package files present. Checked on the machine that built the bundle, not a fresh one.",
+   "runs": [
+    {
+     "run": "data/runtime_demo/out",
+     "bundle": "v1-cuda",
+     "calibrated": false,
+     "n_images": 14,
+     "packaged": 14,
+     "counts": {
+      "processed": 12,
+      "rejected": 2
+     },
+     "complete": true,
+     "problems": []
+    },
+    {
+     "run": "data/runtime_demo/out_mps",
+     "bundle": "v1-mps",
+     "calibrated": true,
+     "n_images": 14,
+     "packaged": 14,
+     "counts": {
+      "processed": 12,
+      "rejected": 2
+     },
+     "complete": true,
+     "problems": []
+    }
+   ]
+  },
+  "4_regenerated_by_one_command": {
+   "met": null,
+   "measured": "compare digest.txt of a clean rerun (scripts/evaluate_all.sh)"
+  }
+ },
+ "bootstrap": {
+  "draws": 1000,
+  "seed": 0,
+  "interval": "90 %",
+  "unit": "record"
+ },
+ "inputs": {
+  "labels": {
+   "path": "data/rtx/data/build/labels.parquet",
+   "sha256": "b3c4b52ce7b8a7b8e5e29a51519b2e212b3b5008c77a55073fc52ce6851542a2"
+  },
+  "diagnostics": {
+   "path": "data/eval_test/label_diagnostics.parquet",
+   "sha256": "417b5d2e43bfdec5750f755d3672d25ae853973d9ebcca437e56c754660e454e"
+  },
+  "predictions": {
+   "ens_v1_m0": {
+    "path": "data/eval/predictions/test_ens_v1_m0.parquet",
+    "sha256": "b09fa67fcb468ff368053b86d6c84e1d1967fd29cc3f4644fd6393a9c19dc3ac"
+   },
+   "baseline1": {
+    "path": "data/rtx/data/build/baselines/test_baseline1.parquet",
+    "sha256": "04b5c431c7b7928b69bede68a4b49fd3a5cbc368f8b6bea727417282ebbd25a2"
+   },
+   "baseline2": {
+    "path": "data/rtx/data/build/baselines/test_baseline2.parquet",
+    "sha256": "2fdd5133063a8a58966d8eee8435547033b56ca1fcdbc7c9c3e21fe4ef5dd3a7"
+   },
+   "abl_image_only": {
+    "path": "data/rtx/data/build/predictions/test_abl_image_only.parquet",
+    "sha256": "4569504580d1e330f06d0a64d2bff6e38144c0e6de105ed75270e6c0f55b7b34"
+   },
+   "abl_no_grid": {
+    "path": "data/rtx/data/build/predictions/test_abl_no_grid.parquet",
+    "sha256": "304074ac136b38194163c53498f1417f5ad71616f196a2f8253188511b48a2f2"
+   },
+   "ens_v1": {
+    "path": "data/rtx/data/build/predictions/test_ens_v1.parquet",
+    "sha256": "16858d2e83a510802fef939d15e3b0afdd27f3f09ccf3782b0b20777ff730420"
+   }
+  },
+  "calibrations": {
+   "ens_v1_m0": {
+    "path": "data/eval/calibration/ens_v1_m0.json",
+    "sha256": "c9891fe8a498d5448db54811ae543d2ec0ebe4fafd0c8356d642165a1cb5cc9e"
+   },
+   "baseline1": {
+    "path": "data/eval/calibration/baseline1.json",
+    "sha256": "e66772510685572ab19cf71f943baa296d2556f52e73a253d329fa299e04b2e6"
+   },
+   "baseline2": {
+    "path": "data/eval/calibration/baseline2.json",
+    "sha256": "61b4e2e93aa55c4a573d46fdfb5487b5f5f5e97f7919bfb05c7f0eda2d113fbe"
+   },
+   "abl_image_only": {
+    "path": "data/eval/calibration/abl_image_only.json",
+    "sha256": "3b6bb982aa0fcbc6160ffad1bbec6ed80b76c92b1abd4a9b9e0168b662f16c05"
+   },
+   "abl_no_grid": {
+    "path": "data/eval/calibration/abl_no_grid.json",
+    "sha256": "b642744f0454692cf45baf9718ab6603bd11f629e1dd9a3476d6b8192e76c363"
+   },
+   "ens_v1": {
+    "path": "data/eval/calibration/ens_v1.json",
+    "sha256": "ba50b30d40fa30ebb7de8904445bd3e2199fb0b0d1ef5ca1675ca2d0a1925df3"
+   }
+  },
+  "split_hash": "7450143591f64f41a98bb3337d10576310e5982e7da529839256bb8a4cab2699",
+  "digitizer_commit": "345f44e3f94769be6c7eef43d30ec71a887d5fca",
+  "cache": "data/rtx/data/build/cache",
+  "index": "data/eval_test/index.parquet",
+  "runtime_out": [
+   "data/runtime_demo/out",
+   "data/runtime_demo/out_mps"
+  ]
+ },
+ "missing": [],
+ "figures": {
+  "fig1": "fig1_yield_vs_tau.png",
+  "fig2": "fig2_far_realised_vs_target.png",
+  "fig3": "fig3_breakdown.png",
+  "fig5": "fig5_ablations.png",
+  "fig6": "fig6_pred_vs_true.png",
+  "fig4": [
+   "fig4_overlays.png",
+   "fig4_accepted.png",
+   "fig4_flagged.png",
+   "fig4_repaired.png"
+  ],
+  "fig4_examples": {
+   "accepted": "96a1b2d054d55be6",
+   "repaired": "18947d6f1e99c68e",
+   "flagged": "f3bf6d3e1d605733"
+  }
+ },
+ "created_at": "2026-12-12T15:02:43Z",
+ "code_commit": "0576ca35a3a9e3e1e3545f71bd068ec666e099f7+dirty",
+ "seconds": 76.9
+}

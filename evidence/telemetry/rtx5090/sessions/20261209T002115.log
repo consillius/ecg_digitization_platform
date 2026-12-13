@@ -1,0 +1,1151 @@
+[session 00:21:15] commit 72ecffa, steps: digitize labels shards check train:0, deadline 2026-12-09 08:45
+[session 00:21:15] start digitize: .venv/bin/python -m ecgqg.cli digitize-all --index data/build/index.parquet --splits data/build/splits.json --cache data/build/cache --workers 2 --device cuda --placement gpu
+[digitize-all     0.4s] 13770 images planned ({'test': 2070, 'calib': 2070, 'val': 960, 'train': 8670}); skipping {}; 13770 to digitize with 2 worker(s) on cuda, gpu_slots=1
+[digitize-all     0.9s] 0/13770 this run (0 failed), 0 img/h, ETA nan min, {}
+[digitize-all     3.5s] worker 0 (pid 640122) loaded in 2.9 s
+[digitize-all     3.5s] worker 1 (pid 640123) loaded in 2.9 s
+[digitize-all    31.2s] 21/13770 this run (0 failed), 2454 img/h, ETA 336.1 min, {'test': '21+0f'}
+[digitize-all    61.3s] 48/13770 this run (0 failed), 2840 img/h, ETA 289.9 min, {'test': '48+0f'}
+[digitize-all    91.6s] 85/13770 this run (0 failed), 3356 img/h, ETA 244.6 min, {'test': '85+0f'}
+[digitize-all   121.8s] 115/13770 this run (0 failed), 3410 img/h, ETA 240.2 min, {'test': '115+0f'}
+[digitize-all   151.9s] 146/13770 this run (0 failed), 3469 img/h, ETA 235.6 min, {'test': '146+0f'}
+[digitize-all   182.3s] 176/13770 this run (1 failed), 3483 img/h, ETA 234.1 min, {'test': '175+1f'}
+[digitize-all   212.6s] 196/13770 this run (1 failed), 3325 img/h, ETA 244.9 min, {'test': '195+1f'}
+[digitize-all   243.1s] 225/13770 this run (1 failed), 3338 img/h, ETA 243.4 min, {'test': '224+1f'}
+[digitize-all   273.4s] 248/13770 this run (1 failed), 3271 img/h, ETA 248.0 min, {'test': '247+1f'}
+[digitize-all   303.6s] 279/13770 this run (1 failed), 3313 img/h, ETA 244.3 min, {'test': '278+1f'}
+[digitize-all   333.7s] 309/13770 this run (2 failed), 3337 img/h, ETA 242.0 min, {'test': '307+2f'}
+[digitize-all   364.0s] 333/13770 this run (2 failed), 3298 img/h, ETA 244.5 min, {'test': '331+2f'}
+[digitize-all   394.1s] 363/13770 this run (2 failed), 3319 img/h, ETA 242.3 min, {'test': '361+2f'}
+[digitize-all   424.2s] 390/13770 this run (2 failed), 3313 img/h, ETA 242.3 min, {'test': '388+2f'}
+[digitize-all   454.6s] 408/13770 this run (2 failed), 3234 img/h, ETA 247.9 min, {'test': '406+2f'}
+[digitize-all   484.9s] 434/13770 this run (2 failed), 3225 img/h, ETA 248.1 min, {'test': '432+2f'}
+[digitize-all   515.3s] 464/13770 this run (3 failed), 3244 img/h, ETA 246.0 min, {'test': '461+3f'}
+[digitize-all   545.3s] 484/13770 this run (4 failed), 3198 img/h, ETA 249.3 min, {'test': '480+4f'}
+[digitize-all   575.5s] 493/13770 this run (4 failed), 3086 img/h, ETA 258.1 min, {'test': '489+4f'}
+[digitize-all   605.5s] 517/13770 this run (4 failed), 3076 img/h, ETA 258.5 min, {'test': '513+4f'}
+[digitize-all   635.6s] 545/13770 this run (6 failed), 3089 img/h, ETA 256.8 min, {'test': '539+6f'}
+[digitize-all   665.8s] 559/13770 this run (6 failed), 3024 img/h, ETA 262.1 min, {'test': '553+6f'}
+[digitize-all   696.1s] 584/13770 this run (7 failed), 3022 img/h, ETA 261.8 min, {'test': '577+7f'}
+[digitize-all   726.2s] 615/13770 this run (8 failed), 3051 img/h, ETA 258.7 min, {'test': '607+8f'}
+[digitize-all   756.2s] 633/13770 this run (8 failed), 3015 img/h, ETA 261.4 min, {'test': '625+8f'}
+[digitize-all   786.5s] 654/13770 this run (8 failed), 2995 img/h, ETA 262.7 min, {'test': '646+8f'}
+[digitize-all   816.5s] 677/13770 this run (8 failed), 2986 img/h, ETA 263.0 min, {'test': '669+8f'}
+[digitize-all   847.0s] 708/13770 this run (8 failed), 3011 img/h, ETA 260.3 min, {'test': '700+8f'}
+[digitize-all   877.1s] 734/13770 this run (9 failed), 3014 img/h, ETA 259.5 min, {'test': '725+9f'}
+[digitize-all   907.5s] 752/13770 this run (9 failed), 2985 img/h, ETA 261.7 min, {'test': '743+9f'}
+[digitize-all   937.5s] 772/13770 this run (10 failed), 2966 img/h, ETA 262.9 min, {'test': '762+10f'}
+[digitize-all   967.7s] 805/13770 this run (10 failed), 2996 img/h, ETA 259.6 min, {'test': '795+10f'}
+[digitize-all   998.2s] 836/13770 this run (10 failed), 3016 img/h, ETA 257.2 min, {'test': '826+10f'}
+[digitize-all  1028.6s] 871/13770 this run (10 failed), 3050 img/h, ETA 253.8 min, {'test': '861+10f'}
+[digitize-all  1059.0s] 903/13770 this run (11 failed), 3071 img/h, ETA 251.4 min, {'test': '892+11f'}
+[digitize-all  1089.3s] 933/13770 this run (12 failed), 3085 img/h, ETA 249.7 min, {'test': '921+12f'}
+[digitize-all  1119.3s] 966/13770 this run (12 failed), 3108 img/h, ETA 247.1 min, {'test': '954+12f'}
+[digitize-all  1149.7s] 990/13770 this run (12 failed), 3101 img/h, ETA 247.2 min, {'test': '978+12f'}
+[digitize-all  1180.1s] 1003/13770 this run (12 failed), 3061 img/h, ETA 250.2 min, {'test': '991+12f'}
+[digitize-all  1210.2s] 1030/13770 this run (13 failed), 3065 img/h, ETA 249.4 min, {'test': '1017+13f'}
+[digitize-all  1240.5s] 1062/13770 this run (13 failed), 3083 img/h, ETA 247.3 min, {'test': '1049+13f'}
+[digitize-all  1270.8s] 1100/13770 this run (13 failed), 3117 img/h, ETA 243.8 min, {'test': '1087+13f'}
+[digitize-all  1301.0s] 1126/13770 this run (14 failed), 3117 img/h, ETA 243.4 min, {'test': '1112+14f'}
+[digitize-all  1331.0s] 1150/13770 this run (14 failed), 3111 img/h, ETA 243.3 min, {'test': '1136+14f'}
+[digitize-all  1361.3s] 1179/13770 this run (15 failed), 3119 img/h, ETA 242.2 min, {'test': '1164+15f'}
+[digitize-all  1391.6s] 1204/13770 this run (15 failed), 3116 img/h, ETA 242.0 min, {'test': '1189+15f'}
+[digitize-all  1421.6s] 1232/13770 this run (15 failed), 3121 img/h, ETA 241.0 min, {'test': '1217+15f'}
+[digitize-all  1451.8s] 1256/13770 this run (16 failed), 3115 img/h, ETA 241.0 min, {'test': '1240+16f'}
+[digitize-all  1482.1s] 1275/13770 this run (17 failed), 3098 img/h, ETA 242.0 min, {'test': '1258+17f'}
+[digitize-all  1512.1s] 1306/13770 this run (17 failed), 3110 img/h, ETA 240.4 min, {'test': '1289+17f'}
+[digitize-all  1542.3s] 1336/13770 this run (17 failed), 3119 img/h, ETA 239.1 min, {'test': '1319+17f'}
+[digitize-all  1572.4s] 1371/13770 this run (17 failed), 3140 img/h, ETA 236.9 min, {'test': '1354+17f'}
+[digitize-all  1602.6s] 1391/13770 this run (18 failed), 3126 img/h, ETA 237.6 min, {'test': '1373+18f'}
+[digitize-all  1632.6s] 1426/13770 this run (18 failed), 3145 img/h, ETA 235.5 min, {'test': '1408+18f'}
+[digitize-all  1662.7s] 1450/13770 this run (18 failed), 3140 img/h, ETA 235.4 min, {'test': '1432+18f'}
+[digitize-all  1693.0s] 1480/13770 this run (18 failed), 3148 img/h, ETA 234.2 min, {'test': '1462+18f'}
+[digitize-all  1723.3s] 1493/13770 this run (19 failed), 3120 img/h, ETA 236.1 min, {'test': '1474+19f'}
+[digitize-all  1753.6s] 1520/13770 this run (20 failed), 3121 img/h, ETA 235.5 min, {'test': '1500+20f'}
+[digitize-all  1783.8s] 1550/13770 this run (20 failed), 3129 img/h, ETA 234.3 min, {'test': '1530+20f'}
+[digitize-all  1814.1s] 1572/13770 this run (20 failed), 3120 img/h, ETA 234.5 min, {'test': '1552+20f'}
+[digitize-all  1844.2s] 1604/13770 this run (20 failed), 3132 img/h, ETA 233.1 min, {'test': '1584+20f'}
+[digitize-all  1874.4s] 1637/13770 this run (21 failed), 3145 img/h, ETA 231.5 min, {'test': '1616+21f'}
+[digitize-all  1904.7s] 1664/13770 this run (21 failed), 3146 img/h, ETA 230.9 min, {'test': '1643+21f'}
+[digitize-all  1935.0s] 1687/13770 this run (21 failed), 3139 img/h, ETA 230.9 min, {'test': '1666+21f'}
+[digitize-all  1965.3s] 1715/13770 this run (21 failed), 3142 img/h, ETA 230.2 min, {'test': '1694+21f'}
+[digitize-all  1995.6s] 1743/13770 this run (21 failed), 3145 img/h, ETA 229.4 min, {'test': '1722+21f'}
+[digitize-all  2025.9s] 1761/13770 this run (21 failed), 3130 img/h, ETA 230.2 min, {'test': '1740+21f'}
+[digitize-all  2056.4s] 1792/13770 this run (22 failed), 3138 img/h, ETA 229.0 min, {'test': '1770+22f'}
+[digitize-all  2086.9s] 1818/13770 this run (22 failed), 3137 img/h, ETA 228.6 min, {'test': '1796+22f'}
+[digitize-all  2117.1s] 1836/13770 this run (22 failed), 3123 img/h, ETA 229.3 min, {'test': '1814+22f'}
+[digitize-all  2147.3s] 1860/13770 this run (23 failed), 3119 img/h, ETA 229.1 min, {'test': '1837+23f'}
+[digitize-all  2177.4s] 1892/13770 this run (23 failed), 3129 img/h, ETA 227.8 min, {'test': '1869+23f'}
+[digitize-all  2207.5s] 1915/13770 this run (23 failed), 3124 img/h, ETA 227.7 min, {'test': '1892+23f'}
+[digitize-all  2237.7s] 1944/13770 this run (23 failed), 3128 img/h, ETA 226.8 min, {'test': '1921+23f'}
+[digitize-all  2267.9s] 1971/13770 this run (23 failed), 3129 img/h, ETA 226.2 min, {'test': '1948+23f'}
+[digitize-all  2297.9s] 2004/13770 this run (24 failed), 3140 img/h, ETA 224.8 min, {'test': '1980+24f'}
+[digitize-all  2328.3s] 2033/13770 this run (24 failed), 3144 img/h, ETA 224.0 min, {'test': '2009+24f'}
+[digitize-all  2358.4s] 2054/13770 this run (24 failed), 3136 img/h, ETA 224.1 min, {'test': '2030+24f'}
+[digitize-all  2388.5s] 2066/13770 this run (24 failed), 3115 img/h, ETA 225.4 min, {'test': '2042+24f'}
+[digitize-all  2418.7s] 2091/13770 this run (24 failed), 3113 img/h, ETA 225.1 min, {'test': '2046+24f', 'calib': '21+0f'}
+[digitize-all  2449.2s] 2120/13770 this run (25 failed), 3117 img/h, ETA 224.2 min, {'test': '2046+24f', 'calib': '49+1f'}
+[digitize-all  2479.5s] 2146/13770 this run (25 failed), 3116 img/h, ETA 223.8 min, {'test': '2046+24f', 'calib': '75+1f'}
+[digitize-all  2509.9s] 2178/13770 this run (25 failed), 3124 img/h, ETA 222.6 min, {'test': '2046+24f', 'calib': '107+1f'}
+[digitize-all  2540.0s] 2205/13770 this run (25 failed), 3126 img/h, ETA 222.0 min, {'test': '2046+24f', 'calib': '134+1f'}
+[digitize-all  2570.2s] 2225/13770 this run (25 failed), 3117 img/h, ETA 222.2 min, {'test': '2046+24f', 'calib': '154+1f'}
+[digitize-all  2600.6s] 2249/13770 this run (26 failed), 3114 img/h, ETA 222.0 min, {'test': '2046+24f', 'calib': '177+2f'}
+[digitize-all  2630.8s] 2267/13770 this run (26 failed), 3103 img/h, ETA 222.4 min, {'test': '2046+24f', 'calib': '195+2f'}
+[digitize-all  2661.0s] 2297/13770 this run (26 failed), 3108 img/h, ETA 221.4 min, {'test': '2046+24f', 'calib': '225+2f'}
+[digitize-all  2691.2s] 2323/13770 this run (26 failed), 3108 img/h, ETA 220.9 min, {'test': '2046+24f', 'calib': '251+2f'}
+[digitize-all  2721.6s] 2349/13770 this run (27 failed), 3108 img/h, ETA 220.5 min, {'test': '2046+24f', 'calib': '276+3f'}
+[digitize-all  2751.9s] 2375/13770 this run (27 failed), 3107 img/h, ETA 220.0 min, {'test': '2046+24f', 'calib': '302+3f'}
+[digitize-all  2782.3s] 2400/13770 this run (27 failed), 3106 img/h, ETA 219.6 min, {'test': '2046+24f', 'calib': '327+3f'}
+[digitize-all  2812.4s] 2429/13770 this run (27 failed), 3110 img/h, ETA 218.8 min, {'test': '2046+24f', 'calib': '356+3f'}
+[digitize-all  2842.4s] 2450/13770 this run (28 failed), 3103 img/h, ETA 218.8 min, {'test': '2046+24f', 'calib': '376+4f'}
+[digitize-all  2872.8s] 2470/13770 this run (28 failed), 3096 img/h, ETA 219.0 min, {'test': '2046+24f', 'calib': '396+4f'}
+[digitize-all  2903.2s] 2490/13770 this run (29 failed), 3088 img/h, ETA 219.1 min, {'test': '2046+24f', 'calib': '415+5f'}
+[digitize-all  2933.2s] 2505/13770 this run (29 failed), 3075 img/h, ETA 219.8 min, {'test': '2046+24f', 'calib': '430+5f'}
+[digitize-all  2963.4s] 2530/13770 this run (29 failed), 3074 img/h, ETA 219.4 min, {'test': '2046+24f', 'calib': '455+5f'}
+[digitize-all  2993.7s] 2553/13770 this run (31 failed), 3070 img/h, ETA 219.2 min, {'test': '2046+24f', 'calib': '476+7f'}
+[digitize-all  3024.0s] 2585/13770 this run (31 failed), 3078 img/h, ETA 218.0 min, {'test': '2046+24f', 'calib': '508+7f'}
+[digitize-all  3054.1s] 2609/13770 this run (31 failed), 3076 img/h, ETA 217.7 min, {'test': '2046+24f', 'calib': '532+7f'}
+[digitize-all  3084.4s] 2621/13770 this run (31 failed), 3060 img/h, ETA 218.6 min, {'test': '2046+24f', 'calib': '544+7f'}
+[digitize-all  3114.6s] 2638/13770 this run (32 failed), 3049 img/h, ETA 219.0 min, {'test': '2046+24f', 'calib': '560+8f'}
+[digitize-all  3144.8s] 2665/13770 this run (32 failed), 3051 img/h, ETA 218.4 min, {'test': '2046+24f', 'calib': '587+8f'}
+[digitize-all  3175.2s] 2686/13770 this run (32 failed), 3046 img/h, ETA 218.3 min, {'test': '2046+24f', 'calib': '608+8f'}
+[digitize-all  3205.4s] 2711/13770 this run (32 failed), 3045 img/h, ETA 217.9 min, {'test': '2046+24f', 'calib': '633+8f'}
+[digitize-all  3235.7s] 2741/13770 this run (32 failed), 3050 img/h, ETA 216.9 min, {'test': '2046+24f', 'calib': '663+8f'}
+[digitize-all  3265.8s] 2765/13770 this run (33 failed), 3048 img/h, ETA 216.6 min, {'test': '2046+24f', 'calib': '686+9f'}
+[digitize-all  3296.0s] 2795/13770 this run (33 failed), 3053 img/h, ETA 215.6 min, {'test': '2046+24f', 'calib': '716+9f'}
+[digitize-all  3326.1s] 2824/13770 this run (33 failed), 3057 img/h, ETA 214.8 min, {'test': '2046+24f', 'calib': '745+9f'}
+[digitize-all  3356.6s] 2844/13770 this run (34 failed), 3051 img/h, ETA 214.9 min, {'test': '2046+24f', 'calib': '764+10f'}
+[digitize-all  3386.9s] 2871/13770 this run (34 failed), 3052 img/h, ETA 214.2 min, {'test': '2046+24f', 'calib': '791+10f'}
+[digitize-all  3417.1s] 2900/13770 this run (34 failed), 3056 img/h, ETA 213.4 min, {'test': '2046+24f', 'calib': '820+10f'}
+[digitize-all  3447.4s] 2923/13770 this run (34 failed), 3053 img/h, ETA 213.1 min, {'test': '2046+24f', 'calib': '843+10f'}
+[digitize-all  3477.7s] 2944/13770 this run (35 failed), 3048 img/h, ETA 213.1 min, {'test': '2046+24f', 'calib': '863+11f'}
+[digitize-all  3508.0s] 2971/13770 this run (35 failed), 3049 img/h, ETA 212.5 min, {'test': '2046+24f', 'calib': '890+11f'}
+[digitize-all  3538.4s] 2988/13770 this run (35 failed), 3040 img/h, ETA 212.8 min, {'test': '2046+24f', 'calib': '907+11f'}
+[digitize-all  3568.7s] 3022/13770 this run (35 failed), 3049 img/h, ETA 211.5 min, {'test': '2046+24f', 'calib': '941+11f'}
+[digitize-all  3599.1s] 3049/13770 this run (35 failed), 3050 img/h, ETA 210.9 min, {'test': '2046+24f', 'calib': '968+11f'}
+[digitize-all  3629.5s] 3065/13770 this run (36 failed), 3040 img/h, ETA 211.2 min, {'test': '2046+24f', 'calib': '983+12f'}
+[digitize-all  3659.7s] 3094/13770 this run (36 failed), 3044 img/h, ETA 210.4 min, {'test': '2046+24f', 'calib': '1012+12f'}
+[digitize-all  3690.2s] 3121/13770 this run (36 failed), 3045 img/h, ETA 209.8 min, {'test': '2046+24f', 'calib': '1039+12f'}
+[digitize-all  3720.3s] 3145/13770 this run (36 failed), 3044 img/h, ETA 209.4 min, {'test': '2046+24f', 'calib': '1063+12f'}
+[digitize-all  3750.6s] 3172/13770 this run (38 failed), 3045 img/h, ETA 208.8 min, {'test': '2046+24f', 'calib': '1088+14f'}
+[digitize-all  3780.6s] 3197/13770 this run (40 failed), 3045 img/h, ETA 208.3 min, {'test': '2046+24f', 'calib': '1111+16f'}
+[digitize-all  3810.7s] 3224/13770 this run (41 failed), 3046 img/h, ETA 207.7 min, {'test': '2046+24f', 'calib': '1137+17f'}
+[digitize-all  3841.1s] 3245/13770 this run (41 failed), 3042 img/h, ETA 207.6 min, {'test': '2046+24f', 'calib': '1158+17f'}
+[digitize-all  3871.4s] 3268/13770 this run (41 failed), 3039 img/h, ETA 207.3 min, {'test': '2046+24f', 'calib': '1181+17f'}
+[digitize-all  3901.5s] 3291/13770 this run (41 failed), 3037 img/h, ETA 207.0 min, {'test': '2046+24f', 'calib': '1204+17f'}
+[digitize-all  3931.8s] 3314/13770 this run (41 failed), 3035 img/h, ETA 206.7 min, {'test': '2046+24f', 'calib': '1227+17f'}
+[digitize-all  3961.9s] 3337/13770 this run (42 failed), 3032 img/h, ETA 206.4 min, {'test': '2046+24f', 'calib': '1249+18f'}
+[digitize-all  3991.9s] 3361/13770 this run (42 failed), 3031 img/h, ETA 206.0 min, {'test': '2046+24f', 'calib': '1273+18f'}
+[digitize-all  4022.2s] 3392/13770 this run (42 failed), 3036 img/h, ETA 205.0 min, {'test': '2046+24f', 'calib': '1304+18f'}
+[digitize-all  4052.5s] 3419/13770 this run (42 failed), 3038 img/h, ETA 204.4 min, {'test': '2046+24f', 'calib': '1331+18f'}
+[digitize-all  4082.6s] 3449/13770 this run (42 failed), 3042 img/h, ETA 203.6 min, {'test': '2046+24f', 'calib': '1361+18f'}
+[digitize-all  4112.7s] 3477/13770 this run (43 failed), 3044 img/h, ETA 202.9 min, {'test': '2046+24f', 'calib': '1388+19f'}
+[digitize-all  4143.1s] 3508/13770 this run (43 failed), 3048 img/h, ETA 201.9 min, {'test': '2046+24f', 'calib': '1419+19f'}
+[digitize-all  4173.5s] 3539/13770 this run (43 failed), 3053 img/h, ETA 201.0 min, {'test': '2046+24f', 'calib': '1450+19f'}
+[digitize-all  4203.8s] 3565/13770 this run (43 failed), 3053 img/h, ETA 200.5 min, {'test': '2046+24f', 'calib': '1476+19f'}
+[digitize-all  4234.2s] 3591/13770 this run (43 failed), 3053 img/h, ETA 200.0 min, {'test': '2046+24f', 'calib': '1502+19f'}
+[digitize-all  4264.3s] 3615/13770 this run (43 failed), 3052 img/h, ETA 199.6 min, {'test': '2046+24f', 'calib': '1526+19f'}
+[digitize-all  4294.6s] 3641/13770 this run (44 failed), 3052 img/h, ETA 199.1 min, {'test': '2046+24f', 'calib': '1551+20f'}
+[digitize-all  4324.7s] 3674/13770 this run (44 failed), 3059 img/h, ETA 198.0 min, {'test': '2046+24f', 'calib': '1584+20f'}
+[digitize-all  4354.9s] 3698/13770 this run (44 failed), 3057 img/h, ETA 197.6 min, {'test': '2046+24f', 'calib': '1608+20f'}
+[digitize-all  4384.9s] 3727/13770 this run (44 failed), 3060 img/h, ETA 196.9 min, {'test': '2046+24f', 'calib': '1637+20f'}
+[digitize-all  4415.2s] 3752/13770 this run (45 failed), 3060 img/h, ETA 196.4 min, {'test': '2046+24f', 'calib': '1661+21f'}
+[digitize-all  4445.7s] 3781/13770 this run (45 failed), 3062 img/h, ETA 195.7 min, {'test': '2046+24f', 'calib': '1690+21f'}
+[digitize-all  4475.7s] 3789/13770 this run (46 failed), 3048 img/h, ETA 196.5 min, {'test': '2046+24f', 'calib': '1697+22f'}
+[digitize-all  4505.8s] 3816/13770 this run (48 failed), 3049 img/h, ETA 195.8 min, {'test': '2046+24f', 'calib': '1722+24f'}
+[digitize-all  4535.9s] 3841/13770 this run (49 failed), 3049 img/h, ETA 195.4 min, {'test': '2046+24f', 'calib': '1746+25f'}
+[digitize-all  4566.3s] 3870/13770 this run (49 failed), 3051 img/h, ETA 194.6 min, {'test': '2046+24f', 'calib': '1775+25f'}
+[digitize-all  4596.5s] 3888/13770 this run (49 failed), 3045 img/h, ETA 194.7 min, {'test': '2046+24f', 'calib': '1793+25f'}
+[digitize-all  4626.7s] 3906/13770 this run (50 failed), 3040 img/h, ETA 194.7 min, {'test': '2046+24f', 'calib': '1810+26f'}
+[digitize-all  4657.0s] 3939/13770 this run (51 failed), 3045 img/h, ETA 193.7 min, {'test': '2046+24f', 'calib': '1842+27f'}
+[digitize-all  4687.3s] 3968/13770 this run (51 failed), 3048 img/h, ETA 192.9 min, {'test': '2046+24f', 'calib': '1871+27f'}
+[digitize-all  4717.4s] 3991/13770 this run (51 failed), 3046 img/h, ETA 192.6 min, {'test': '2046+24f', 'calib': '1894+27f'}
+[digitize-all  4747.7s] 4009/13770 this run (51 failed), 3040 img/h, ETA 192.6 min, {'test': '2046+24f', 'calib': '1912+27f'}
+[digitize-all  4777.9s] 4031/13770 this run (51 failed), 3037 img/h, ETA 192.3 min, {'test': '2046+24f', 'calib': '1934+27f'}
+[digitize-all  4808.3s] 4048/13770 this run (51 failed), 3031 img/h, ETA 192.4 min, {'test': '2046+24f', 'calib': '1951+27f'}
+[digitize-all  4838.5s] 4067/13770 this run (51 failed), 3026 img/h, ETA 192.3 min, {'test': '2046+24f', 'calib': '1970+27f'}
+[digitize-all  4868.7s] 4088/13770 this run (51 failed), 3023 img/h, ETA 192.1 min, {'test': '2046+24f', 'calib': '1991+27f'}
+[digitize-all  4898.8s] 4113/13770 this run (51 failed), 3023 img/h, ETA 191.6 min, {'test': '2046+24f', 'calib': '2016+27f'}
+[digitize-all  4929.2s] 4144/13770 this run (51 failed), 3027 img/h, ETA 190.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '4+0f'}
+[digitize-all  4959.5s] 4164/13770 this run (51 failed), 3023 img/h, ETA 190.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '24+0f'}
+[digitize-all  4989.7s] 4188/13770 this run (52 failed), 3022 img/h, ETA 190.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '47+1f'}
+[digitize-all  5019.9s] 4216/13770 this run (53 failed), 3024 img/h, ETA 189.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '74+2f'}
+[digitize-all  5050.2s] 4248/13770 this run (53 failed), 3028 img/h, ETA 188.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '106+2f'}
+[digitize-all  5080.4s] 4271/13770 this run (54 failed), 3027 img/h, ETA 188.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '128+3f'}
+[digitize-all  5110.9s] 4298/13770 this run (55 failed), 3028 img/h, ETA 187.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '154+4f'}
+[digitize-all  5141.4s] 4319/13770 this run (55 failed), 3024 img/h, ETA 187.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '175+4f'}
+[digitize-all  5171.7s] 4345/13770 this run (55 failed), 3025 img/h, ETA 186.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '201+4f'}
+[digitize-all  5201.9s] 4369/13770 this run (55 failed), 3024 img/h, ETA 186.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '225+4f'}
+[digitize-all  5232.3s] 4394/13770 this run (55 failed), 3023 img/h, ETA 186.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '250+4f'}
+[digitize-all  5262.4s] 4419/13770 this run (55 failed), 3023 img/h, ETA 185.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '275+4f'}
+[digitize-all  5292.5s] 4435/13770 this run (55 failed), 3017 img/h, ETA 185.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '291+4f'}
+[digitize-all  5322.6s] 4462/13770 this run (55 failed), 3018 img/h, ETA 185.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '318+4f'}
+[digitize-all  5353.1s] 4487/13770 this run (55 failed), 3018 img/h, ETA 184.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '343+4f'}
+[digitize-all  5383.2s] 4516/13770 this run (55 failed), 3020 img/h, ETA 183.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '372+4f'}
+[digitize-all  5413.4s] 4543/13770 this run (55 failed), 3021 img/h, ETA 183.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '399+4f'}
+[digitize-all  5443.6s] 4565/13770 this run (55 failed), 3019 img/h, ETA 182.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '421+4f'}
+[digitize-all  5473.8s] 4589/13770 this run (55 failed), 3018 img/h, ETA 182.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '445+4f'}
+[digitize-all  5504.3s] 4611/13770 this run (55 failed), 3016 img/h, ETA 182.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '467+4f'}
+[digitize-all  5534.6s] 4629/13770 this run (55 failed), 3011 img/h, ETA 182.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '485+4f'}
+[digitize-all  5564.7s] 4659/13770 this run (55 failed), 3014 img/h, ETA 181.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '515+4f'}
+[digitize-all  5595.0s] 4678/13770 this run (56 failed), 3010 img/h, ETA 181.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '533+5f'}
+[digitize-all  5625.2s] 4705/13770 this run (56 failed), 3011 img/h, ETA 180.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '560+5f'}
+[digitize-all  5655.7s] 4726/13770 this run (56 failed), 3008 img/h, ETA 180.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '581+5f'}
+[digitize-all  5685.7s] 4750/13770 this run (56 failed), 3008 img/h, ETA 179.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '605+5f'}
+[digitize-all  5716.0s] 4773/13770 this run (56 failed), 3006 img/h, ETA 179.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '628+5f'}
+[digitize-all  5746.1s] 4795/13770 this run (56 failed), 3004 img/h, ETA 179.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '650+5f'}
+[digitize-all  5776.2s] 4828/13770 this run (57 failed), 3009 img/h, ETA 178.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '682+6f'}
+[digitize-all  5806.3s] 4860/13770 this run (57 failed), 3013 img/h, ETA 177.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '714+6f'}
+[digitize-all  5836.5s] 4888/13770 this run (57 failed), 3015 img/h, ETA 176.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '742+6f'}
+[digitize-all  5866.7s] 4913/13770 this run (57 failed), 3015 img/h, ETA 176.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '767+6f'}
+[digitize-all  5896.9s] 4937/13770 this run (57 failed), 3014 img/h, ETA 175.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '791+6f'}
+[digitize-all  5927.3s] 4964/13770 this run (57 failed), 3015 img/h, ETA 175.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '818+6f'}
+[digitize-all  5957.5s] 4987/13770 this run (59 failed), 3014 img/h, ETA 174.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '839+8f'}
+[digitize-all  5987.5s] 5001/13770 this run (59 failed), 3007 img/h, ETA 174.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '853+8f'}
+[digitize-all  6017.7s] 5024/13770 this run (59 failed), 3006 img/h, ETA 174.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '876+8f'}
+[digitize-all  6047.8s] 5048/13770 this run (60 failed), 3005 img/h, ETA 174.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '899+9f'}
+[digitize-all  6078.1s] 5081/13770 this run (60 failed), 3010 img/h, ETA 173.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '932+9f'}
+[digitize-all  6108.3s] 5108/13770 this run (60 failed), 3011 img/h, ETA 172.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8+0f'}
+[digitize-all  6138.8s] 5120/13770 this run (60 failed), 3003 img/h, ETA 172.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '20+0f'}
+[digitize-all  6168.8s] 5138/13770 this run (60 failed), 2999 img/h, ETA 172.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '38+0f'}
+[digitize-all  6199.2s] 5171/13770 this run (60 failed), 3003 img/h, ETA 171.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '71+0f'}
+[digitize-all  6229.3s] 5204/13770 this run (60 failed), 3008 img/h, ETA 170.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '104+0f'}
+[digitize-all  6259.4s] 5233/13770 this run (60 failed), 3010 img/h, ETA 170.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '133+0f'}
+[digitize-all  6289.9s] 5256/13770 this run (60 failed), 3008 img/h, ETA 169.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '156+0f'}
+[digitize-all  6320.3s] 5273/13770 this run (60 failed), 3004 img/h, ETA 169.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '173+0f'}
+[digitize-all  6350.7s] 5292/13770 this run (60 failed), 3000 img/h, ETA 169.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '192+0f'}
+[digitize-all  6381.1s] 5305/13770 this run (60 failed), 2993 img/h, ETA 169.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '205+0f'}
+[digitize-all  6411.1s] 5332/13770 this run (60 failed), 2994 img/h, ETA 169.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '232+0f'}
+[digitize-all  6441.2s] 5359/13770 this run (60 failed), 2995 img/h, ETA 168.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '259+0f'}
+[digitize-all  6471.4s] 5388/13770 this run (60 failed), 2997 img/h, ETA 167.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '288+0f'}
+[digitize-all  6501.8s] 5422/13770 this run (60 failed), 3002 img/h, ETA 166.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '322+0f'}
+[digitize-all  6532.1s] 5453/13770 this run (60 failed), 3005 img/h, ETA 166.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '353+0f'}
+[digitize-all  6562.3s] 5475/13770 this run (60 failed), 3004 img/h, ETA 165.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '375+0f'}
+[digitize-all  6592.7s] 5505/13770 this run (61 failed), 3006 img/h, ETA 164.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '404+1f'}
+[digitize-all  6623.1s] 5536/13770 this run (62 failed), 3009 img/h, ETA 164.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '434+2f'}
+[digitize-all  6653.5s] 5562/13770 this run (62 failed), 3010 img/h, ETA 163.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '460+2f'}
+[digitize-all  6683.7s] 5590/13770 this run (62 failed), 3011 img/h, ETA 163.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '488+2f'}
+[digitize-all  6714.0s] 5609/13770 this run (64 failed), 3008 img/h, ETA 162.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '505+4f'}
+[digitize-all  6744.0s] 5632/13770 this run (64 failed), 3007 img/h, ETA 162.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '528+4f'}
+[digitize-all  6774.2s] 5651/13770 this run (64 failed), 3003 img/h, ETA 162.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '547+4f'}
+[digitize-all  6804.3s] 5664/13770 this run (64 failed), 2997 img/h, ETA 162.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '560+4f'}
+[digitize-all  6834.5s] 5686/13770 this run (65 failed), 2995 img/h, ETA 161.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '581+5f'}
+[digitize-all  6864.9s] 5713/13770 this run (65 failed), 2996 img/h, ETA 161.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '608+5f'}
+[digitize-all  6894.9s] 5745/13770 this run (65 failed), 3000 img/h, ETA 160.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '640+5f'}
+[digitize-all  6925.3s] 5769/13770 this run (65 failed), 2999 img/h, ETA 160.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '664+5f'}
+[digitize-all  6955.6s] 5794/13770 this run (65 failed), 2999 img/h, ETA 159.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '689+5f'}
+[digitize-all  6986.0s] 5816/13770 this run (65 failed), 2997 img/h, ETA 159.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '711+5f'}
+[digitize-all  7016.3s] 5842/13770 this run (66 failed), 2998 img/h, ETA 158.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '736+6f'}
+[digitize-all  7046.3s] 5868/13770 this run (67 failed), 2998 img/h, ETA 158.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '761+7f'}
+[digitize-all  7076.7s] 5896/13770 this run (67 failed), 3000 img/h, ETA 157.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '789+7f'}
+[digitize-all  7106.7s] 5923/13770 this run (68 failed), 3001 img/h, ETA 156.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '815+8f'}
+[digitize-all  7136.8s] 5948/13770 this run (68 failed), 3001 img/h, ETA 156.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '840+8f'}
+[digitize-all  7167.2s] 5974/13770 this run (68 failed), 3001 img/h, ETA 155.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '866+8f'}
+[digitize-all  7197.3s] 5994/13770 this run (69 failed), 2998 img/h, ETA 155.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '885+9f'}
+[digitize-all  7227.7s] 6015/13770 this run (69 failed), 2996 img/h, ETA 155.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '906+9f'}
+[digitize-all  7258.1s] 6040/13770 this run (69 failed), 2996 img/h, ETA 154.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '931+9f'}
+[digitize-all  7288.2s] 6066/13770 this run (69 failed), 2996 img/h, ETA 154.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '957+9f'}
+[digitize-all  7318.5s] 6080/13770 this run (71 failed), 2991 img/h, ETA 154.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '969+11f'}
+[digitize-all  7348.8s] 6109/13770 this run (71 failed), 2993 img/h, ETA 153.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '998+11f'}
+[digitize-all  7378.9s] 6122/13770 this run (72 failed), 2987 img/h, ETA 153.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1010+12f'}
+[digitize-all  7409.1s] 6155/13770 this run (72 failed), 2991 img/h, ETA 152.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1043+12f'}
+[digitize-all  7439.1s] 6173/13770 this run (72 failed), 2987 img/h, ETA 152.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1061+12f'}
+[digitize-all  7469.2s] 6198/13770 this run (72 failed), 2987 img/h, ETA 152.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1086+12f'}
+[digitize-all  7499.4s] 6225/13770 this run (72 failed), 2988 img/h, ETA 151.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1113+12f'}
+[digitize-all  7529.8s] 6253/13770 this run (73 failed), 2990 img/h, ETA 150.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1140+13f'}
+[digitize-all  7562.0s] 6266/13770 this run (73 failed), 2983 img/h, ETA 150.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1153+13f'}
+[digitize-all  7592.2s] 6290/13770 this run (73 failed), 2983 img/h, ETA 150.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1177+13f'}
+[digitize-all  7622.7s] 6324/13770 this run (73 failed), 2987 img/h, ETA 149.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1211+13f'}
+[digitize-all  7652.9s] 6356/13770 this run (73 failed), 2990 img/h, ETA 148.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1243+13f'}
+[digitize-all  7683.0s] 6379/13770 this run (73 failed), 2989 img/h, ETA 148.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1266+13f'}
+[digitize-all  7713.2s] 6404/13770 this run (73 failed), 2989 img/h, ETA 147.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1291+13f'}
+[digitize-all  7743.7s] 6433/13770 this run (73 failed), 2991 img/h, ETA 147.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1320+13f'}
+[digitize-all  7773.8s] 6456/13770 this run (73 failed), 2990 img/h, ETA 146.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1343+13f'}
+[digitize-all  7804.0s] 6471/13770 this run (74 failed), 2985 img/h, ETA 146.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1357+14f'}
+[digitize-all  7834.4s] 6499/13770 this run (74 failed), 2987 img/h, ETA 146.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1385+14f'}
+[digitize-all  7864.6s] 6524/13770 this run (75 failed), 2987 img/h, ETA 145.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1409+15f'}
+[digitize-all  7894.6s] 6544/13770 this run (76 failed), 2984 img/h, ETA 145.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1428+16f'}
+[digitize-all  7925.0s] 6566/13770 this run (76 failed), 2983 img/h, ETA 144.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1450+16f'}
+[digitize-all  7955.3s] 6591/13770 this run (76 failed), 2983 img/h, ETA 144.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1475+16f'}
+[digitize-all  7986.1s] 6605/13770 this run (76 failed), 2978 img/h, ETA 144.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1489+16f'}
+[digitize-all  8016.1s] 6628/13770 this run (77 failed), 2977 img/h, ETA 143.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1511+17f'}
+[digitize-all  8046.1s] 6655/13770 this run (77 failed), 2978 img/h, ETA 143.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1538+17f'}
+[digitize-all  8076.5s] 6677/13770 this run (78 failed), 2976 img/h, ETA 142.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1559+18f'}
+[digitize-all  8107.3s] 6692/13770 this run (78 failed), 2972 img/h, ETA 142.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1574+18f'}
+[digitize-all  8137.3s] 6715/13770 this run (78 failed), 2971 img/h, ETA 142.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1597+18f'}
+[digitize-all  8169.1s] 6747/13770 this run (78 failed), 2973 img/h, ETA 141.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1629+18f'}
+[digitize-all  8199.3s] 6774/13770 this run (79 failed), 2974 img/h, ETA 141.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1655+19f'}
+[digitize-all  8229.7s] 6799/13770 this run (79 failed), 2974 img/h, ETA 140.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1680+19f'}
+[digitize-all  8260.1s] 6824/13770 this run (80 failed), 2974 img/h, ETA 140.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1704+20f'}
+[digitize-all  8290.6s] 6856/13770 this run (80 failed), 2977 img/h, ETA 139.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1736+20f'}
+[digitize-all  8320.7s] 6887/13770 this run (80 failed), 2980 img/h, ETA 138.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1767+20f'}
+[digitize-all  8351.1s] 6917/13770 this run (80 failed), 2982 img/h, ETA 137.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1797+20f'}
+[digitize-all  8381.2s] 6959/13770 this run (81 failed), 2989 img/h, ETA 136.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1838+21f'}
+[digitize-all  8411.2s] 6992/13770 this run (81 failed), 2993 img/h, ETA 135.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1871+21f'}
+[digitize-all  8441.5s] 7028/13770 this run (81 failed), 2997 img/h, ETA 134.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1907+21f'}
+[digitize-all  8471.8s] 7049/13770 this run (82 failed), 2996 img/h, ETA 134.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1927+22f'}
+[digitize-all  8502.2s] 7066/13770 this run (82 failed), 2992 img/h, ETA 134.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1944+22f'}
+[digitize-all  8532.4s] 7084/13770 this run (82 failed), 2989 img/h, ETA 134.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1962+22f'}
+[digitize-all  8562.4s] 7115/13770 this run (83 failed), 2992 img/h, ETA 133.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '1992+23f'}
+[digitize-all  8592.5s] 7154/13770 this run (83 failed), 2997 img/h, ETA 132.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2031+23f'}
+[digitize-all  8622.7s] 7190/13770 this run (85 failed), 3002 img/h, ETA 131.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2065+25f'}
+[digitize-all  8652.9s] 7228/13770 this run (85 failed), 3007 img/h, ETA 130.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2103+25f'}
+[digitize-all  8683.2s] 7261/13770 this run (85 failed), 3011 img/h, ETA 129.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2136+25f'}
+[digitize-all  8713.6s] 7297/13770 this run (86 failed), 3015 img/h, ETA 128.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2171+26f'}
+[digitize-all  8743.7s] 7329/13770 this run (87 failed), 3018 img/h, ETA 128.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2202+27f'}
+[digitize-all  8774.0s] 7375/13770 this run (87 failed), 3026 img/h, ETA 126.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2248+27f'}
+[digitize-all  8804.0s] 7405/13770 this run (87 failed), 3028 img/h, ETA 126.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2278+27f'}
+[digitize-all  8834.5s] 7443/13770 this run (88 failed), 3033 img/h, ETA 125.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2315+28f'}
+[digitize-all  8864.8s] 7482/13770 this run (89 failed), 3039 img/h, ETA 124.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2353+29f'}
+[digitize-all  8894.9s] 7514/13770 this run (89 failed), 3041 img/h, ETA 123.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2385+29f'}
+[digitize-all  8925.1s] 7541/13770 this run (89 failed), 3042 img/h, ETA 122.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2412+29f'}
+[digitize-all  8955.2s] 7577/13770 this run (90 failed), 3046 img/h, ETA 121.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2447+30f'}
+[digitize-all  8985.3s] 7614/13770 this run (91 failed), 3051 img/h, ETA 121.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2483+31f'}
+[digitize-all  9015.6s] 7652/13770 this run (92 failed), 3056 img/h, ETA 120.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2520+32f'}
+[digitize-all  9046.0s] 7678/13770 this run (94 failed), 3056 img/h, ETA 119.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2544+34f'}
+[digitize-all  9076.4s] 7710/13770 this run (95 failed), 3058 img/h, ETA 118.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2575+35f'}
+[digitize-all  9106.4s] 7720/13770 this run (97 failed), 3052 img/h, ETA 118.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2583+37f'}
+[digitize-all  9136.8s] 7758/13770 this run (97 failed), 3057 img/h, ETA 118.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2621+37f'}
+[digitize-all  9167.1s] 7787/13770 this run (97 failed), 3058 img/h, ETA 117.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2650+37f'}
+[digitize-all  9197.4s] 7817/13770 this run (97 failed), 3060 img/h, ETA 116.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2680+37f'}
+[digitize-all  9227.5s] 7848/13770 this run (98 failed), 3062 img/h, ETA 116.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2710+38f'}
+[digitize-all  9257.7s] 7892/13770 this run (98 failed), 3069 img/h, ETA 114.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2754+38f'}
+[digitize-all  9288.1s] 7917/13770 this run (99 failed), 3069 img/h, ETA 114.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2778+39f'}
+[digitize-all  9318.5s] 7951/13770 this run (101 failed), 3072 img/h, ETA 113.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2810+41f'}
+[digitize-all  9348.7s] 7980/13770 this run (102 failed), 3073 img/h, ETA 113.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2838+42f'}
+[digitize-all  9379.0s] 8002/13770 this run (102 failed), 3072 img/h, ETA 112.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2860+42f'}
+[digitize-all  9409.1s] 8032/13770 this run (102 failed), 3073 img/h, ETA 112.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2890+42f'}
+[digitize-all  9439.3s] 8064/13770 this run (102 failed), 3076 img/h, ETA 111.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2922+42f'}
+[digitize-all  9469.4s] 8092/13770 this run (103 failed), 3076 img/h, ETA 110.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2949+43f'}
+[digitize-all  9500.7s] 8118/13770 this run (104 failed), 3076 img/h, ETA 110.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2974+44f'}
+[digitize-all  9530.8s] 8137/13770 this run (104 failed), 3074 img/h, ETA 109.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '2993+44f'}
+[digitize-all  9560.9s] 8159/13770 this run (104 failed), 3072 img/h, ETA 109.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3015+44f'}
+[digitize-all  9593.6s] 8177/13770 this run (104 failed), 3069 img/h, ETA 109.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3033+44f'}
+[digitize-all  9623.9s] 8206/13770 this run (105 failed), 3070 img/h, ETA 108.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3061+45f'}
+[digitize-all  9654.4s] 8234/13770 this run (105 failed), 3070 img/h, ETA 108.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3089+45f'}
+[digitize-all  9684.7s] 8259/13770 this run (105 failed), 3070 img/h, ETA 107.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3114+45f'}
+[digitize-all  9714.8s] 8283/13770 this run (105 failed), 3070 img/h, ETA 107.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3138+45f'}
+[digitize-all  9745.1s] 8312/13770 this run (106 failed), 3071 img/h, ETA 106.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3166+46f'}
+[digitize-all  9775.6s] 8342/13770 this run (106 failed), 3072 img/h, ETA 106.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3196+46f'}
+[digitize-all  9806.4s] 8370/13770 this run (106 failed), 3073 img/h, ETA 105.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3224+46f'}
+[digitize-all  9836.7s] 8402/13770 this run (106 failed), 3075 img/h, ETA 104.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3256+46f'}
+[digitize-all  9866.9s] 8438/13770 this run (107 failed), 3079 img/h, ETA 103.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3291+47f'}
+[digitize-all  9897.2s] 8476/13770 this run (107 failed), 3083 img/h, ETA 103.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3329+47f'}
+[digitize-all  9927.4s] 8493/13770 this run (107 failed), 3080 img/h, ETA 102.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3346+47f'}
+[digitize-all  9957.8s] 8518/13770 this run (107 failed), 3080 img/h, ETA 102.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3371+47f'}
+[digitize-all  9987.9s] 8537/13770 this run (107 failed), 3077 img/h, ETA 102.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3390+47f'}
+[digitize-all 10018.1s] 8568/13770 this run (107 failed), 3079 img/h, ETA 101.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3421+47f'}
+[digitize-all 10048.5s] 8598/13770 this run (108 failed), 3080 img/h, ETA 100.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3450+48f'}
+[digitize-all 10078.7s] 8628/13770 this run (109 failed), 3082 img/h, ETA 100.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3479+49f'}
+[digitize-all 10109.0s] 8650/13770 this run (109 failed), 3081 img/h, ETA 99.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3501+49f'}
+[digitize-all 10139.4s] 8674/13770 this run (109 failed), 3080 img/h, ETA 99.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3525+49f'}
+[digitize-all 10169.6s] 8699/13770 this run (109 failed), 3080 img/h, ETA 98.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3550+49f'}
+[digitize-all 10199.6s] 8725/13770 this run (111 failed), 3080 img/h, ETA 98.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3574+51f'}
+[digitize-all 10229.6s] 8753/13770 this run (112 failed), 3080 img/h, ETA 97.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3601+52f'}
+[digitize-all 10259.8s] 8784/13770 this run (112 failed), 3082 img/h, ETA 97.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3632+52f'}
+[digitize-all 10290.2s] 8807/13770 this run (113 failed), 3081 img/h, ETA 96.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3654+53f'}
+[digitize-all 10320.3s] 8831/13770 this run (114 failed), 3081 img/h, ETA 96.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3677+54f'}
+[digitize-all 10350.6s] 8860/13770 this run (114 failed), 3082 img/h, ETA 95.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3706+54f'}
+[digitize-all 10381.1s] 8890/13770 this run (114 failed), 3083 img/h, ETA 94.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3736+54f'}
+[digitize-all 10411.1s] 8909/13770 this run (115 failed), 3081 img/h, ETA 94.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3754+55f'}
+[digitize-all 10441.3s] 8943/13770 this run (115 failed), 3084 img/h, ETA 93.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3788+55f'}
+[digitize-all 10471.4s] 8982/13770 this run (115 failed), 3088 img/h, ETA 93.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3827+55f'}
+[digitize-all 10501.5s] 9015/13770 this run (115 failed), 3091 img/h, ETA 92.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3860+55f'}
+[digitize-all 10531.6s] 9050/13770 this run (115 failed), 3094 img/h, ETA 91.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3895+55f'}
+[digitize-all 10561.6s] 9089/13770 this run (115 failed), 3098 img/h, ETA 90.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3934+55f'}
+[digitize-all 10591.7s] 9119/13770 this run (115 failed), 3100 img/h, ETA 90.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3964+55f'}
+[digitize-all 10622.1s] 9147/13770 this run (115 failed), 3100 img/h, ETA 89.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '3992+55f'}
+[digitize-all 10652.3s] 9169/13770 this run (115 failed), 3099 img/h, ETA 89.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4014+55f'}
+[digitize-all 10682.7s] 9200/13770 this run (116 failed), 3100 img/h, ETA 88.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4044+56f'}
+[digitize-all 10713.1s] 9227/13770 this run (116 failed), 3101 img/h, ETA 87.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4071+56f'}
+[digitize-all 10743.3s] 9252/13770 this run (117 failed), 3100 img/h, ETA 87.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4095+57f'}
+[digitize-all 10773.4s] 9289/13770 this run (117 failed), 3104 img/h, ETA 86.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4132+57f'}
+[digitize-all 10803.7s] 9322/13770 this run (118 failed), 3106 img/h, ETA 85.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4164+58f'}
+[digitize-all 10834.2s] 9350/13770 this run (119 failed), 3107 img/h, ETA 85.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4191+59f'}
+[digitize-all 10864.2s] 9390/13770 this run (119 failed), 3112 img/h, ETA 84.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4231+59f'}
+[digitize-all 10894.5s] 9402/13770 this run (119 failed), 3107 img/h, ETA 84.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4243+59f'}
+[digitize-all 10924.7s] 9422/13770 this run (119 failed), 3105 img/h, ETA 84.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4263+59f'}
+[digitize-all 10955.1s] 9455/13770 this run (119 failed), 3107 img/h, ETA 83.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4296+59f'}
+[digitize-all 10986.1s] 9484/13770 this run (120 failed), 3108 img/h, ETA 82.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4324+60f'}
+[digitize-all 11016.5s] 9512/13770 this run (120 failed), 3108 img/h, ETA 82.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4352+60f'}
+[digitize-all 11047.0s] 9542/13770 this run (120 failed), 3110 img/h, ETA 81.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4382+60f'}
+[digitize-all 11077.1s] 9578/13770 this run (120 failed), 3113 img/h, ETA 80.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4418+60f'}
+[digitize-all 11107.3s] 9607/13770 this run (120 failed), 3114 img/h, ETA 80.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4447+60f'}
+[digitize-all 11137.7s] 9638/13770 this run (120 failed), 3115 img/h, ETA 79.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4478+60f'}
+[digitize-all 11167.7s] 9678/13770 this run (120 failed), 3120 img/h, ETA 78.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4518+60f'}
+[digitize-all 11197.8s] 9709/13770 this run (120 failed), 3121 img/h, ETA 78.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4549+60f'}
+[digitize-all 11228.0s] 9735/13770 this run (121 failed), 3121 img/h, ETA 77.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4574+61f'}
+[digitize-all 11258.4s] 9766/13770 this run (122 failed), 3123 img/h, ETA 76.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4604+62f'}
+[digitize-all 11288.5s] 9800/13770 this run (123 failed), 3125 img/h, ETA 76.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4637+63f'}
+[digitize-all 11318.9s] 9827/13770 this run (123 failed), 3126 img/h, ETA 75.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4664+63f'}
+[digitize-all 11349.3s] 9852/13770 this run (124 failed), 3125 img/h, ETA 75.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4688+64f'}
+[digitize-all 11379.4s] 9880/13770 this run (125 failed), 3126 img/h, ETA 74.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4715+65f'}
+[digitize-all 11409.8s] 9917/13770 this run (125 failed), 3129 img/h, ETA 73.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4752+65f'}
+[digitize-all 11440.1s] 9950/13770 this run (125 failed), 3131 img/h, ETA 73.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4785+65f'}
+[digitize-all 11470.6s] 9977/13770 this run (125 failed), 3131 img/h, ETA 72.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4812+65f'}
+[digitize-all 11500.8s] 10009/13770 this run (125 failed), 3133 img/h, ETA 72.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4844+65f'}
+[digitize-all 11530.8s] 10028/13770 this run (125 failed), 3131 img/h, ETA 71.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4863+65f'}
+[digitize-all 11561.1s] 10050/13770 this run (127 failed), 3130 img/h, ETA 71.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4883+67f'}
+[digitize-all 11591.6s] 10064/13770 this run (127 failed), 3126 img/h, ETA 71.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4897+67f'}
+[digitize-all 11621.8s] 10094/13770 this run (128 failed), 3127 img/h, ETA 70.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4926+68f'}
+[digitize-all 11651.9s] 10119/13770 this run (128 failed), 3127 img/h, ETA 70.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4951+68f'}
+[digitize-all 11682.0s] 10152/13770 this run (128 failed), 3129 img/h, ETA 69.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '4984+68f'}
+[digitize-all 11712.4s] 10174/13770 this run (128 failed), 3127 img/h, ETA 69.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5006+68f'}
+[digitize-all 11742.8s] 10204/13770 this run (129 failed), 3128 img/h, ETA 68.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5035+69f'}
+[digitize-all 11773.0s] 10238/13770 this run (129 failed), 3131 img/h, ETA 67.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5069+69f'}
+[digitize-all 11803.4s] 10270/13770 this run (129 failed), 3132 img/h, ETA 67.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5101+69f'}
+[digitize-all 11833.7s] 10298/13770 this run (129 failed), 3133 img/h, ETA 66.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5129+69f'}
+[digitize-all 11863.9s] 10328/13770 this run (129 failed), 3134 img/h, ETA 65.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5159+69f'}
+[digitize-all 11894.2s] 10356/13770 this run (129 failed), 3135 img/h, ETA 65.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5187+69f'}
+[digitize-all 11924.4s] 10387/13770 this run (129 failed), 3136 img/h, ETA 64.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5218+69f'}
+[digitize-all 11954.8s] 10415/13770 this run (129 failed), 3136 img/h, ETA 64.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5246+69f'}
+[digitize-all 11985.2s] 10439/13770 this run (130 failed), 3136 img/h, ETA 63.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5269+70f'}
+[digitize-all 12015.6s] 10473/13770 this run (130 failed), 3138 img/h, ETA 63.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5303+70f'}
+[digitize-all 12045.9s] 10502/13770 this run (130 failed), 3139 img/h, ETA 62.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5332+70f'}
+[digitize-all 12076.0s] 10518/13770 this run (130 failed), 3136 img/h, ETA 62.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5348+70f'}
+[digitize-all 12106.5s] 10549/13770 this run (130 failed), 3137 img/h, ETA 61.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5379+70f'}
+[digitize-all 12136.6s] 10579/13770 this run (130 failed), 3138 img/h, ETA 61.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5409+70f'}
+[digitize-all 12167.0s] 10598/13770 this run (130 failed), 3136 img/h, ETA 60.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5428+70f'}
+[digitize-all 12197.2s] 10626/13770 this run (130 failed), 3136 img/h, ETA 60.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5456+70f'}
+[digitize-all 12227.3s] 10645/13770 this run (130 failed), 3134 img/h, ETA 59.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5475+70f'}
+[digitize-all 12257.3s] 10672/13770 this run (130 failed), 3134 img/h, ETA 59.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5502+70f'}
+[digitize-all 12287.4s] 10705/13770 this run (130 failed), 3136 img/h, ETA 58.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5535+70f'}
+[digitize-all 12317.7s] 10730/13770 this run (130 failed), 3136 img/h, ETA 58.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5560+70f'}
+[digitize-all 12347.8s] 10757/13770 this run (131 failed), 3136 img/h, ETA 57.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5586+71f'}
+[digitize-all 12378.3s] 10770/13770 this run (131 failed), 3132 img/h, ETA 57.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5599+71f'}
+[digitize-all 12408.6s] 10800/13770 this run (131 failed), 3133 img/h, ETA 56.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5629+71f'}
+[digitize-all 12439.0s] 10832/13770 this run (133 failed), 3135 img/h, ETA 56.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5659+73f'}
+[digitize-all 12469.3s] 10858/13770 this run (134 failed), 3135 img/h, ETA 55.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5684+74f'}
+[digitize-all 12499.8s] 10875/13770 this run (135 failed), 3132 img/h, ETA 55.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5700+75f'}
+[digitize-all 12529.9s] 10887/13770 this run (135 failed), 3128 img/h, ETA 55.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5712+75f'}
+[digitize-all 12560.4s] 10913/13770 this run (135 failed), 3128 img/h, ETA 54.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5738+75f'}
+[digitize-all 12590.6s] 10937/13770 this run (135 failed), 3127 img/h, ETA 54.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5762+75f'}
+[digitize-all 12620.6s] 10967/13770 this run (136 failed), 3128 img/h, ETA 53.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5791+76f'}
+[digitize-all 12650.7s] 10995/13770 this run (136 failed), 3129 img/h, ETA 53.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5819+76f'}
+[digitize-all 12680.8s] 11029/13770 this run (136 failed), 3131 img/h, ETA 52.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5853+76f'}
+[digitize-all 12710.9s] 11045/13770 this run (136 failed), 3128 img/h, ETA 52.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5869+76f'}
+[digitize-all 12741.0s] 11061/13770 this run (137 failed), 3125 img/h, ETA 52.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5884+77f'}
+[digitize-all 12771.1s] 11070/13770 this run (138 failed), 3121 img/h, ETA 51.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5892+78f'}
+[digitize-all 12801.6s] 11096/13770 this run (138 failed), 3120 img/h, ETA 51.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5918+78f'}
+[digitize-all 12831.9s] 11129/13770 this run (138 failed), 3122 img/h, ETA 50.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5951+78f'}
+[digitize-all 12862.0s] 11158/13770 this run (138 failed), 3123 img/h, ETA 50.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '5980+78f'}
+[digitize-all 12892.4s] 11189/13770 this run (139 failed), 3124 img/h, ETA 49.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6010+79f'}
+[digitize-all 12922.8s] 11213/13770 this run (141 failed), 3124 img/h, ETA 49.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6032+81f'}
+[digitize-all 12952.9s] 11240/13770 this run (142 failed), 3124 img/h, ETA 48.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6058+82f'}
+[digitize-all 12983.0s] 11272/13770 this run (142 failed), 3126 img/h, ETA 47.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6090+82f'}
+[digitize-all 13013.2s] 11296/13770 this run (142 failed), 3125 img/h, ETA 47.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6114+82f'}
+[digitize-all 13043.2s] 11323/13770 this run (142 failed), 3125 img/h, ETA 46.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6141+82f'}
+[digitize-all 13073.4s] 11351/13770 this run (142 failed), 3126 img/h, ETA 46.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6169+82f'}
+[digitize-all 13103.8s] 11378/13770 this run (143 failed), 3126 img/h, ETA 45.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6195+83f'}
+[digitize-all 13134.0s] 11396/13770 this run (143 failed), 3124 img/h, ETA 45.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6213+83f'}
+[digitize-all 13164.2s] 11426/13770 this run (143 failed), 3125 img/h, ETA 45.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6243+83f'}
+[digitize-all 13194.2s] 11449/13770 this run (144 failed), 3124 img/h, ETA 44.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6265+84f'}
+[digitize-all 13224.5s] 11479/13770 this run (144 failed), 3125 img/h, ETA 43.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6295+84f'}
+[digitize-all 13254.7s] 11500/13770 this run (144 failed), 3124 img/h, ETA 43.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6316+84f'}
+[digitize-all 13285.2s] 11539/13770 this run (144 failed), 3127 img/h, ETA 42.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6355+84f'}
+[digitize-all 13315.3s] 11566/13770 this run (147 failed), 3127 img/h, ETA 42.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6379+87f'}
+[digitize-all 13345.8s] 11607/13770 this run (147 failed), 3131 img/h, ETA 41.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6420+87f'}
+[digitize-all 13375.8s] 11642/13770 this run (148 failed), 3133 img/h, ETA 40.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6454+88f'}
+[digitize-all 13406.1s] 11673/13770 this run (148 failed), 3135 img/h, ETA 40.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6485+88f'}
+[digitize-all 13436.3s] 11699/13770 this run (149 failed), 3135 img/h, ETA 39.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6510+89f'}
+[digitize-all 13466.3s] 11737/13770 this run (150 failed), 3138 img/h, ETA 38.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6547+90f'}
+[digitize-all 13496.3s] 11772/13770 this run (150 failed), 3140 img/h, ETA 38.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6582+90f'}
+[digitize-all 13526.4s] 11804/13770 this run (151 failed), 3142 img/h, ETA 37.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6613+91f'}
+[digitize-all 13556.6s] 11837/13770 this run (153 failed), 3143 img/h, ETA 36.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6644+93f'}
+[digitize-all 13586.9s] 11869/13770 this run (153 failed), 3145 img/h, ETA 36.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6676+93f'}
+[digitize-all 13617.0s] 11888/13770 this run (154 failed), 3143 img/h, ETA 35.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6694+94f'}
+[digitize-all 13647.3s] 11919/13770 this run (154 failed), 3144 img/h, ETA 35.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6725+94f'}
+[digitize-all 13677.6s] 11948/13770 this run (154 failed), 3145 img/h, ETA 34.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6754+94f'}
+[digitize-all 13707.9s] 11965/13770 this run (155 failed), 3142 img/h, ETA 34.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6770+95f'}
+[digitize-all 13738.1s] 11991/13770 this run (157 failed), 3142 img/h, ETA 33.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6794+97f'}
+[digitize-all 13768.2s] 12019/13770 this run (157 failed), 3143 img/h, ETA 33.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6822+97f'}
+[digitize-all 13798.5s] 12051/13770 this run (157 failed), 3144 img/h, ETA 32.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6854+97f'}
+[digitize-all 13828.6s] 12079/13770 this run (158 failed), 3145 img/h, ETA 32.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6881+98f'}
+[digitize-all 13859.0s] 12101/13770 this run (158 failed), 3143 img/h, ETA 31.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6903+98f'}
+[digitize-all 13889.0s] 12124/13770 this run (159 failed), 3143 img/h, ETA 31.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6925+99f'}
+[digitize-all 13919.4s] 12150/13770 this run (159 failed), 3142 img/h, ETA 30.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6951+99f'}
+[digitize-all 13949.4s] 12183/13770 this run (159 failed), 3144 img/h, ETA 30.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '6984+99f'}
+[digitize-all 13979.8s] 12214/13770 this run (160 failed), 3145 img/h, ETA 29.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7014+100f'}
+[digitize-all 14009.8s] 12245/13770 this run (160 failed), 3147 img/h, ETA 29.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7045+100f'}
+[digitize-all 14040.2s] 12271/13770 this run (160 failed), 3146 img/h, ETA 28.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7071+100f'}
+[digitize-all 14070.4s] 12297/13770 this run (161 failed), 3146 img/h, ETA 28.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7096+101f'}
+[digitize-all 14100.7s] 12331/13770 this run (161 failed), 3148 img/h, ETA 27.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7130+101f'}
+[digitize-all 14130.8s] 12367/13770 this run (161 failed), 3151 img/h, ETA 26.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7166+101f'}
+[digitize-all 14161.0s] 12392/13770 this run (162 failed), 3150 img/h, ETA 26.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7190+102f'}
+[digitize-all 14191.2s] 12425/13770 this run (163 failed), 3152 img/h, ETA 25.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7222+103f'}
+[digitize-all 14221.4s] 12454/13770 this run (164 failed), 3153 img/h, ETA 25.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7250+104f'}
+[digitize-all 14251.4s] 12487/13770 this run (164 failed), 3154 img/h, ETA 24.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7283+104f'}
+[digitize-all 14281.7s] 12522/13770 this run (164 failed), 3157 img/h, ETA 23.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7318+104f'}
+[digitize-all 14311.8s] 12548/13770 this run (165 failed), 3156 img/h, ETA 23.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7343+105f'}
+[digitize-all 14342.3s] 12573/13770 this run (166 failed), 3156 img/h, ETA 22.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7367+106f'}
+[digitize-all 14372.5s] 12597/13770 this run (166 failed), 3155 img/h, ETA 22.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7391+106f'}
+[digitize-all 14402.6s] 12622/13770 this run (166 failed), 3155 img/h, ETA 21.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7416+106f'}
+[digitize-all 14432.8s] 12649/13770 this run (166 failed), 3155 img/h, ETA 21.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7443+106f'}
+[digitize-all 14463.1s] 12680/13770 this run (166 failed), 3156 img/h, ETA 20.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7474+106f'}
+[digitize-all 14493.2s] 12710/13770 this run (166 failed), 3157 img/h, ETA 20.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7504+106f'}
+[digitize-all 14523.5s] 12745/13770 this run (166 failed), 3159 img/h, ETA 19.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7539+106f'}
+[digitize-all 14553.7s] 12771/13770 this run (167 failed), 3159 img/h, ETA 18.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7564+107f'}
+[digitize-all 14583.8s] 12808/13770 this run (167 failed), 3162 img/h, ETA 18.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7601+107f'}
+[digitize-all 14614.3s] 12840/13770 this run (167 failed), 3163 img/h, ETA 17.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7633+107f'}
+[digitize-all 14644.3s] 12861/13770 this run (167 failed), 3162 img/h, ETA 17.2 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7654+107f'}
+[digitize-all 14674.8s] 12886/13770 this run (167 failed), 3161 img/h, ETA 16.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7679+107f'}
+[digitize-all 14704.9s] 12919/13770 this run (167 failed), 3163 img/h, ETA 16.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7712+107f'}
+[digitize-all 14735.3s] 12956/13770 this run (168 failed), 3165 img/h, ETA 15.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7748+108f'}
+[digitize-all 14765.4s] 12978/13770 this run (169 failed), 3164 img/h, ETA 15.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7769+109f'}
+[digitize-all 14795.5s] 13001/13770 this run (169 failed), 3163 img/h, ETA 14.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7792+109f'}
+[digitize-all 14825.9s] 13023/13770 this run (170 failed), 3162 img/h, ETA 14.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7813+110f'}
+[digitize-all 14856.0s] 13057/13770 this run (170 failed), 3164 img/h, ETA 13.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7847+110f'}
+[digitize-all 14886.0s] 13083/13770 this run (170 failed), 3164 img/h, ETA 13.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7873+110f'}
+[digitize-all 14916.0s] 13104/13770 this run (171 failed), 3163 img/h, ETA 12.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7893+111f'}
+[digitize-all 14946.1s] 13132/13770 this run (171 failed), 3163 img/h, ETA 12.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7921+111f'}
+[digitize-all 14976.4s] 13142/13770 this run (173 failed), 3159 img/h, ETA 11.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7929+113f'}
+[digitize-all 15006.8s] 13173/13770 this run (174 failed), 3160 img/h, ETA 11.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7959+114f'}
+[digitize-all 15037.0s] 13209/13770 this run (174 failed), 3162 img/h, ETA 10.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '7995+114f'}
+[digitize-all 15067.4s] 13236/13770 this run (174 failed), 3163 img/h, ETA 10.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8022+114f'}
+[digitize-all 15097.8s] 13264/13770 this run (174 failed), 3163 img/h, ETA 9.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8050+114f'}
+[digitize-all 15128.2s] 13295/13770 this run (175 failed), 3164 img/h, ETA 9.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8080+115f'}
+[digitize-all 15158.4s] 13321/13770 this run (175 failed), 3164 img/h, ETA 8.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8106+115f'}
+[digitize-all 15188.8s] 13358/13770 this run (176 failed), 3166 img/h, ETA 7.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8142+116f'}
+[digitize-all 15219.1s] 13392/13770 this run (176 failed), 3168 img/h, ETA 7.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8176+116f'}
+[digitize-all 15249.3s] 13432/13770 this run (176 failed), 3171 img/h, ETA 6.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8216+116f'}
+[digitize-all 15279.5s] 13462/13770 this run (177 failed), 3172 img/h, ETA 5.8 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8245+117f'}
+[digitize-all 15309.8s] 13484/13770 this run (177 failed), 3171 img/h, ETA 5.4 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8267+117f'}
+[digitize-all 15339.9s] 13512/13770 this run (177 failed), 3171 img/h, ETA 4.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8295+117f'}
+[digitize-all 15370.2s] 13532/13770 this run (178 failed), 3170 img/h, ETA 4.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8314+118f'}
+[digitize-all 15400.5s] 13564/13770 this run (178 failed), 3171 img/h, ETA 3.9 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8346+118f'}
+[digitize-all 15431.0s] 13593/13770 this run (178 failed), 3171 img/h, ETA 3.3 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8375+118f'}
+[digitize-all 15461.3s] 13625/13770 this run (178 failed), 3173 img/h, ETA 2.7 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8407+118f'}
+[digitize-all 15491.3s] 13656/13770 this run (178 failed), 3174 img/h, ETA 2.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8438+118f'}
+[digitize-all 15521.7s] 13685/13770 this run (178 failed), 3174 img/h, ETA 1.6 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8467+118f'}
+[digitize-all 15552.2s] 13716/13770 this run (178 failed), 3175 img/h, ETA 1.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8498+118f'}
+[digitize-all 15582.3s] 13742/13770 this run (178 failed), 3175 img/h, ETA 0.5 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8524+118f'}
+[digitize-all 15612.4s] 13764/13770 this run (179 failed), 3174 img/h, ETA 0.1 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8545+119f'}
+[digitize-all 15624.3s] FINAL 13770/13770 this run (179 failed), 3173 img/h, ETA 0.0 min, {'test': '2046+24f', 'calib': '2043+27f', 'val': '951+9f', 'train': '8551+119f'}
+[digitize-all 15624.3s] run 20261209T002116-640043: {'test:done': 2046, 'done': 13591, 'test:failed': 24, 'failed': 179, 'calib:done': 2043, 'calib:failed': 27, 'val:done': 951, 'val:failed': 9, 'train:done': 8551, 'train:failed': 119, 'not_started': 0}
+[session 04:41:41] end digitize: exit 0
+[session 04:41:41] start labels: .venv/bin/python -m ecgqg.cli labels --cache data/build/cache --index data/build/index.parquet --splits data/build/splits.json --out data/build/labels.parquet --workers 12
+[labels    95.0s] 215484 regions from {'done': 13591, 'failed': 179} images: 206512 ok, unlabelable {'non_standard_layout': 6108, 'image_failed:NO_LAYOUT': 2864}; median error 0.049 mV, share > 0.1 mV 0.240
+[session 04:43:21] end labels: exit 0
+[session 04:43:21] start shards: .venv/bin/python -m ecgqg.cli shards --split all --labels data/build/labels.parquet --splits data/build/splits.json --cache data/build/cache --out data/build/shards --workers 12
+[shards     2.7s] train: rendering 130288 regions from 8143 images with 12 workers
+[shards  1032.8s] train: 130288 samples, 24 shard(s), 24000.5 MB (184 kB/sample), 0 skipped
+[shards  1035.3s] val: rendering 14448 regions from 903 images with 12 workers
+[shards  1150.1s] val: 14448 samples, 3 shard(s), 2658.4 MB (184 kB/sample), 0 skipped
+[shards  1152.6s] calib: rendering 30912 regions from 1932 images with 12 workers
+[shards  1394.9s] calib: 30912 samples, 6 shard(s), 5704.9 MB (185 kB/sample), 0 skipped
+[shards  1397.5s] test: rendering 30864 regions from 1929 images with 12 workers
+[shards  1643.6s] test: 30864 samples, 6 shard(s), 5670.1 MB (184 kB/sample), 0 skipped
+[session 05:10:50] end shards: exit 0
+[session 05:10:50] start check: .venv/bin/python scripts/plane_b_check.py --work data/build
+PASS  B1 every file indexed or rejected, exactly once  {"files": 18320, "indexed": 13770, "rejected": 4550, "reasons": {"NOT_RASTER": 2954, "EXCLUDED_SOURCE": 1596}}
+PASS  B1 image_id = adapter id of the file bytes  {"mismatches": 0}
+PASS  B2 every indexed record assigned exactly once  {"records": 1977}
+PASS  B2 deterministic from seed and records  {}
+PASS  B2 70/15/15 by source on the full 1,977-record listing  {"counts": {"ptbxl": {"test": 147, "calib": 147, "train": 615, "val": 68}, "emory": {"test": 150, "calib": 150, "train": 630, "val": 70}}}
+PASS  B3 every indexed image has a complete cache entry  {"states": {"done": 13591, "failed": 179}, "failures": {"failed:NO_LAYOUT": 179}}
+PASS  B3 zero rework: no image digitized twice by a worker  {"runs": 1, "twice": {}, "recovered": 0}
+PASS  B3 priority order test, calib, val, train  {"inversions": 0}
+PASS  B3 engine output identical to plane A's direct adapter run  {"compared": 0, "identical": 0}
+PASS  B4 one row per region of every digitized image (16 per failed image)  {"rows": 215484, "partial_layouts": {"D0/D0_000022/D0_000022_07.jpeg": 8, "D0/D0_000066/D0_000066_07.jpeg": 8, "D0/D0_000077/D0_000077_07.jpeg": 4, "D0/D0_000085/D0_000085_07.jpeg": 4, "D0/D0_000112/D
+PASS  B4 >= 95 % of standard-layout regions labelled  {"share": 1.0, "reasons": {"non_standard_layout": 6108, "image_failed:NO_LAYOUT": 2864}}
+PASS  B4 label table carries the split hash  {}
+PASS  B4 labels equal the independent oracle (gap-free regions)  {"compared": 600, "max_abs_diff": 5.551115123125783e-17}
+PASS  B5 manifests valid, hashes verified, one sample per ok label  {"shards": {"test": {"samples": 30864, "shards": 6, "MB": 5670.1, "kB_per_sample": 183.7, "stream_decode_per_s_1core": 432.3, "skipped": 0}, "calib": {"samples": 30912, "shards": 6, "MB": 5704.9, "kB_
+PASS  B5 stored samples decode to the canonical render exactly  {"tested": 60, "exact": 60}
+label examples -> data/build/label_examples.jpg
+ALL PASS -> data/build/plane_b_report.json
+[session 05:30:46] end check: exit 0
+[session 05:30:46] start train:0: .venv/bin/python -m ecgqg.cli train --config configs/model.yaml --seed 0 --out runs/ens_v1/seed0 --shards data/build/shards
+[train     0.2s] model config configs/model.yaml (ens_v1), machine config cuda, seed 0
+[train    23.4s] seed 0 on {'device': 'cuda', 'device_class': 'cuda', 'amp_dtype': 'bf16', 'torch': '2.15.0+cu132', 'gpu': 'NVIDIA GeForce RTX 5090'}; 130288 train / 14448 val regions; 2343 steps x 64 per epoch (2 x 32); hard share 0.24 natural
+.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[train    44.3s] ep 0 step 50/2343 loss 0.9805 153 reg/s
+[train    55.4s] ep 0 step 100/2343 loss 0.2052 290 reg/s
+[train    65.8s] ep 0 step 150/2343 loss 0.1572 306 reg/s
+[train    77.2s] ep 0 step 200/2343 loss 0.1776 280 reg/s
+[train    87.0s] ep 0 step 250/2343 loss 0.1622 329 reg/s
+[train    97.7s] ep 0 step 300/2343 loss 0.1554 298 reg/s
+[train   107.3s] ep 0 step 350/2343 loss 0.1569 333 reg/s
+[train   118.8s] ep 0 step 400/2343 loss 0.1248 280 reg/s
+[train   129.5s] ep 0 step 450/2343 loss 0.1274 298 reg/s
+[train   139.3s] ep 0 step 500/2343 loss 0.1264 326 reg/s
+[train   150.3s] ep 0 step 550/2343 loss 0.1108 293 reg/s
+[train   160.4s] ep 0 step 600/2343 loss 0.1216 315 reg/s
+[train   171.3s] ep 0 step 650/2343 loss 0.1083 294 reg/s
+[train   181.3s] ep 0 step 700/2343 loss 0.1066 320 reg/s
+[train   191.9s] ep 0 step 750/2343 loss 0.1064 302 reg/s
+[train   203.1s] ep 0 step 800/2343 loss 0.1013 286 reg/s
+[train   213.0s] ep 0 step 850/2343 loss 0.0931 321 reg/s
+[train   224.5s] ep 0 step 900/2343 loss 0.0940 278 reg/s
+[train   234.5s] ep 0 step 950/2343 loss 0.0889 321 reg/s
+[train   244.7s] ep 0 step 1000/2343 loss 0.0960 316 reg/s
+[train   255.0s] ep 0 step 1050/2343 loss 0.0813 310 reg/s
+[train   266.4s] ep 0 step 1100/2343 loss 0.0827 281 reg/s
+[train   276.5s] ep 0 step 1150/2343 loss 0.0840 316 reg/s
+[train   286.7s] ep 0 step 1200/2343 loss 0.0808 313 reg/s
+[train   297.0s] ep 0 step 1250/2343 loss 0.0833 313 reg/s
+[train   308.0s] ep 0 step 1300/2343 loss 0.0826 290 reg/s
+[train   318.4s] ep 0 step 1350/2343 loss 0.0764 307 reg/s
+[train   329.1s] ep 0 step 1400/2343 loss 0.0770 300 reg/s
+[train   339.8s] ep 0 step 1450/2343 loss 0.0764 300 reg/s
+[train   350.4s] ep 0 step 1500/2343 loss 0.0749 300 reg/s
+[train   361.0s] ep 0 step 1550/2343 loss 0.0743 304 reg/s
+[train   371.0s] ep 0 step 1600/2343 loss 0.0731 321 reg/s
+[train   382.3s] ep 0 step 1650/2343 loss 0.0770 283 reg/s
+[train   392.1s] ep 0 step 1700/2343 loss 0.0790 327 reg/s
+[train   402.5s] ep 0 step 1750/2343 loss 0.0686 307 reg/s
+[train   412.6s] ep 0 step 1800/2343 loss 0.0719 317 reg/s
+[train   423.1s] ep 0 step 1850/2343 loss 0.0658 306 reg/s
+[train   434.2s] ep 0 step 1900/2343 loss 0.0672 287 reg/s
+[train   444.0s] ep 0 step 1950/2343 loss 0.0703 328 reg/s
+[train   454.5s] ep 0 step 2000/2343 loss 0.0769 303 reg/s
+[train   465.3s] ep 0 step 2050/2343 loss 0.0645 296 reg/s
+[train   476.0s] ep 0 step 2100/2343 loss 0.0664 301 reg/s
+[train   486.1s] ep 0 step 2150/2343 loss 0.0636 315 reg/s
+[train   497.0s] ep 0 step 2200/2343 loss 0.0642 294 reg/s
+[train   507.6s] ep 0 step 2250/2343 loss 0.0617 302 reg/s
+[train   517.9s] ep 0 step 2300/2343 loss 0.0592 311 reg/s
+[train   525.4s] ep 0 step 2343/2343 loss 0.0609 366 reg/s
+[train   552.3s] epoch 0: train loss 0.1143, val Spearman 0.9434, AUROC@0.1 0.975 (best)
+[train   555.4s] ep 1 step 7/2343 loss 0.0514 165 reg/s
+[train   566.6s] ep 1 step 57/2343 loss 0.0644 286 reg/s
+[train   576.9s] ep 1 step 107/2343 loss 0.0621 309 reg/s
+[train   587.1s] ep 1 step 157/2343 loss 0.0588 315 reg/s
+[train   597.7s] ep 1 step 207/2343 loss 0.0591 303 reg/s
+[train   608.3s] ep 1 step 257/2343 loss 0.0593 300 reg/s
+[train   619.8s] ep 1 step 307/2343 loss 0.0593 280 reg/s
+[train   630.1s] ep 1 step 357/2343 loss 0.0584 310 reg/s
+[train   640.2s] ep 1 step 407/2343 loss 0.0640 318 reg/s
+[train   651.0s] ep 1 step 457/2343 loss 0.0609 296 reg/s
+[train   662.2s] ep 1 step 507/2343 loss 0.0584 285 reg/s
+[train   671.8s] ep 1 step 557/2343 loss 0.0578 334 reg/s
+[train   681.8s] ep 1 step 607/2343 loss 0.0571 319 reg/s
+[train   693.0s] ep 1 step 657/2343 loss 0.0542 286 reg/s
+[train   702.4s] ep 1 step 707/2343 loss 0.0603 340 reg/s
+[train   712.9s] ep 1 step 757/2343 loss 0.0524 305 reg/s
+[train   723.3s] ep 1 step 807/2343 loss 0.0539 310 reg/s
+[train   733.4s] ep 1 step 857/2343 loss 0.0553 317 reg/s
+[train   743.9s] ep 1 step 907/2343 loss 0.0571 304 reg/s
+[train   754.9s] ep 1 step 957/2343 loss 0.0497 291 reg/s
+[train   765.7s] ep 1 step 1007/2343 loss 0.0554 296 reg/s
+[train   776.0s] ep 1 step 1057/2343 loss 0.0523 312 reg/s
+[train   786.5s] ep 1 step 1107/2343 loss 0.0536 303 reg/s
+[train   796.6s] ep 1 step 1157/2343 loss 0.0558 319 reg/s
+[train   806.7s] ep 1 step 1207/2343 loss 0.0518 315 reg/s
+[train   817.1s] ep 1 step 1257/2343 loss 0.0524 309 reg/s
+[train   827.1s] ep 1 step 1307/2343 loss 0.0552 319 reg/s
+[train   837.5s] ep 1 step 1357/2343 loss 0.0508 307 reg/s
+[train   848.0s] ep 1 step 1407/2343 loss 0.0493 306 reg/s
+[train   859.1s] ep 1 step 1457/2343 loss 0.0488 288 reg/s
+[train   868.8s] ep 1 step 1507/2343 loss 0.0530 331 reg/s
+[train   878.6s] ep 1 step 1557/2343 loss 0.0514 326 reg/s
+[train   888.5s] ep 1 step 1607/2343 loss 0.0500 323 reg/s
+[train   898.5s] ep 1 step 1657/2343 loss 0.0514 320 reg/s
+[train   908.7s] ep 1 step 1707/2343 loss 0.0531 315 reg/s
+[train   918.9s] ep 1 step 1757/2343 loss 0.0502 315 reg/s
+[train   929.0s] ep 1 step 1807/2343 loss 0.0507 317 reg/s
+[train   939.1s] ep 1 step 1857/2343 loss 0.0487 316 reg/s
+[train   949.2s] ep 1 step 1907/2343 loss 0.0479 317 reg/s
+[train   959.6s] ep 1 step 1957/2343 loss 0.0514 308 reg/s
+[train   969.4s] ep 1 step 2007/2343 loss 0.0559 327 reg/s
+[train   979.7s] ep 1 step 2057/2343 loss 0.0459 311 reg/s
+[train   989.9s] ep 1 step 2107/2343 loss 0.0495 313 reg/s
+[train  1000.0s] ep 1 step 2157/2343 loss 0.0472 319 reg/s
+[train  1010.4s] ep 1 step 2207/2343 loss 0.0487 306 reg/s
+[train  1020.1s] ep 1 step 2257/2343 loss 0.0513 330 reg/s
+[train  1029.8s] ep 1 step 2307/2343 loss 0.0460 332 reg/s
+[train  1035.8s] ep 1 step 2343/2343 loss 0.0482 384 reg/s
+[train  1054.9s] epoch 1: train loss 0.0538, val Spearman 0.9555, AUROC@0.1 0.979 (best)
+[train  1059.0s] ep 2 step 14/2343 loss 0.0525 241 reg/s
+[train  1070.1s] ep 2 step 64/2343 loss 0.0489 288 reg/s
+[train  1081.4s] ep 2 step 114/2343 loss 0.0514 283 reg/s
+[train  1092.1s] ep 2 step 164/2343 loss 0.0482 301 reg/s
+[train  1102.9s] ep 2 step 214/2343 loss 0.0479 295 reg/s
+[train  1112.9s] ep 2 step 264/2343 loss 0.0540 321 reg/s
+[train  1124.0s] ep 2 step 314/2343 loss 0.0473 289 reg/s
+[train  1135.3s] ep 2 step 364/2343 loss 0.0474 283 reg/s
+[train  1145.6s] ep 2 step 414/2343 loss 0.0431 311 reg/s
+[train  1155.8s] ep 2 step 464/2343 loss 0.0500 312 reg/s
+[train  1165.7s] ep 2 step 514/2343 loss 0.0458 325 reg/s
+[train  1176.2s] ep 2 step 564/2343 loss 0.0474 306 reg/s
+[train  1186.8s] ep 2 step 614/2343 loss 0.0514 301 reg/s
+[train  1197.6s] ep 2 step 664/2343 loss 0.0496 297 reg/s
+[train  1208.4s] ep 2 step 714/2343 loss 0.0461 294 reg/s
+[train  1218.3s] ep 2 step 764/2343 loss 0.0427 323 reg/s
+[train  1228.1s] ep 2 step 814/2343 loss 0.0453 328 reg/s
+[train  1239.4s] ep 2 step 864/2343 loss 0.0469 284 reg/s
+[train  1249.8s] ep 2 step 914/2343 loss 0.0452 306 reg/s
+[train  1260.1s] ep 2 step 964/2343 loss 0.0420 313 reg/s
+[train  1270.0s] ep 2 step 1014/2343 loss 0.0417 322 reg/s
+[train  1280.1s] ep 2 step 1064/2343 loss 0.0401 317 reg/s
+[train  1289.6s] ep 2 step 1114/2343 loss 0.0457 337 reg/s
+[train  1299.8s] ep 2 step 1164/2343 loss 0.0438 313 reg/s
+[train  1310.5s] ep 2 step 1214/2343 loss 0.0427 299 reg/s
+[train  1320.9s] ep 2 step 1264/2343 loss 0.0446 308 reg/s
+[train  1331.0s] ep 2 step 1314/2343 loss 0.0417 318 reg/s
+[train  1341.0s] ep 2 step 1364/2343 loss 0.0447 321 reg/s
+[train  1352.3s] ep 2 step 1414/2343 loss 0.0424 283 reg/s
+[train  1362.5s] ep 2 step 1464/2343 loss 0.0414 312 reg/s
+[train  1372.2s] ep 2 step 1514/2343 loss 0.0425 334 reg/s
+[train  1382.4s] ep 2 step 1564/2343 loss 0.0422 313 reg/s
+[train  1392.1s] ep 2 step 1614/2343 loss 0.0409 329 reg/s
+[train  1402.7s] ep 2 step 1664/2343 loss 0.0406 301 reg/s
+[train  1412.7s] ep 2 step 1714/2343 loss 0.0420 321 reg/s
+[train  1423.5s] ep 2 step 1764/2343 loss 0.0407 294 reg/s
+[train  1433.7s] ep 2 step 1814/2343 loss 0.0404 315 reg/s
+[train  1443.8s] ep 2 step 1864/2343 loss 0.0397 317 reg/s
+[train  1453.4s] ep 2 step 1914/2343 loss 0.0438 332 reg/s
+[train  1463.5s] ep 2 step 1964/2343 loss 0.0409 319 reg/s
+[train  1474.3s] ep 2 step 2014/2343 loss 0.0392 295 reg/s
+[train  1484.0s] ep 2 step 2064/2343 loss 0.0424 331 reg/s
+[train  1494.0s] ep 2 step 2114/2343 loss 0.0398 318 reg/s
+[train  1504.3s] ep 2 step 2164/2343 loss 0.0445 312 reg/s
+[train  1514.7s] ep 2 step 2214/2343 loss 0.0443 308 reg/s
+[train  1524.5s] ep 2 step 2264/2343 loss 0.0392 327 reg/s
+[train  1534.4s] ep 2 step 2314/2343 loss 0.0443 322 reg/s
+[train  1539.3s] ep 2 step 2343/2343 loss 0.0366 378 reg/s
+[train  1558.9s] epoch 2: train loss 0.0442, val Spearman 0.9685, AUROC@0.1 0.986 (best)
+[train  1565.5s] ep 3 step 21/2343 loss 0.0408 223 reg/s
+[train  1576.5s] ep 3 step 71/2343 loss 0.0371 290 reg/s
+[train  1587.7s] ep 3 step 121/2343 loss 0.0416 287 reg/s
+[train  1598.6s] ep 3 step 171/2343 loss 0.0411 292 reg/s
+[train  1609.6s] ep 3 step 221/2343 loss 0.0456 292 reg/s
+[train  1620.4s] ep 3 step 271/2343 loss 0.0385 298 reg/s
+[train  1630.8s] ep 3 step 321/2343 loss 0.0427 306 reg/s
+[train  1641.0s] ep 3 step 371/2343 loss 0.0409 313 reg/s
+[train  1651.3s] ep 3 step 421/2343 loss 0.0371 312 reg/s
+[train  1662.8s] ep 3 step 471/2343 loss 0.0374 280 reg/s
+[train  1672.7s] ep 3 step 521/2343 loss 0.0381 322 reg/s
+[train  1682.8s] ep 3 step 571/2343 loss 0.0385 316 reg/s
+[train  1693.1s] ep 3 step 621/2343 loss 0.0382 312 reg/s
+[train  1704.3s] ep 3 step 671/2343 loss 0.0408 284 reg/s
+[train  1715.0s] ep 3 step 721/2343 loss 0.0352 300 reg/s
+[train  1725.7s] ep 3 step 771/2343 loss 0.0429 299 reg/s
+[train  1735.3s] ep 3 step 821/2343 loss 0.0372 334 reg/s
+[train  1745.9s] ep 3 step 871/2343 loss 0.0405 302 reg/s
+[train  1756.4s] ep 3 step 921/2343 loss 0.0344 305 reg/s
+[train  1767.7s] ep 3 step 971/2343 loss 0.0369 283 reg/s
+[train  1777.9s] ep 3 step 1021/2343 loss 0.0361 313 reg/s
+[train  1788.2s] ep 3 step 1071/2343 loss 0.0378 311 reg/s
+[train  1798.6s] ep 3 step 1121/2343 loss 0.0374 310 reg/s
+[train  1810.2s] ep 3 step 1171/2343 loss 0.0379 275 reg/s
+[train  1820.3s] ep 3 step 1221/2343 loss 0.0430 317 reg/s
+[train  1831.2s] ep 3 step 1271/2343 loss 0.0370 294 reg/s
+[train  1841.3s] ep 3 step 1321/2343 loss 0.0374 318 reg/s
+[train  1851.3s] ep 3 step 1371/2343 loss 0.0344 319 reg/s
+[train  1861.4s] ep 3 step 1421/2343 loss 0.0387 318 reg/s
+[train  1871.7s] ep 3 step 1471/2343 loss 0.0344 311 reg/s
+[train  1881.8s] ep 3 step 1521/2343 loss 0.0411 315 reg/s
+[train  1893.7s] ep 3 step 1571/2343 loss 0.0338 269 reg/s
+[train  1904.3s] ep 3 step 1621/2343 loss 0.0362 301 reg/s
+[train  1914.2s] ep 3 step 1671/2343 loss 0.0387 325 reg/s
+[train  1924.3s] ep 3 step 1721/2343 loss 0.0360 315 reg/s
+[train  1934.2s] ep 3 step 1771/2343 loss 0.0341 323 reg/s
+[train  1944.7s] ep 3 step 1821/2343 loss 0.0341 308 reg/s
+[train  1954.9s] ep 3 step 1871/2343 loss 0.0377 312 reg/s
+[train  1965.7s] ep 3 step 1921/2343 loss 0.0388 295 reg/s
+[train  1975.5s] ep 3 step 1971/2343 loss 0.0344 328 reg/s
+[train  1986.0s] ep 3 step 2021/2343 loss 0.0348 304 reg/s
+[train  1996.6s] ep 3 step 2071/2343 loss 0.0347 304 reg/s
+[train  2008.0s] ep 3 step 2121/2343 loss 0.0329 280 reg/s
+[train  2017.1s] ep 3 step 2171/2343 loss 0.0369 354 reg/s
+[train  2027.9s] ep 3 step 2221/2343 loss 0.0337 296 reg/s
+[train  2037.7s] ep 3 step 2271/2343 loss 0.0321 327 reg/s
+[train  2048.3s] ep 3 step 2321/2343 loss 0.0378 302 reg/s
+[train  2051.8s] ep 3 step 2343/2343 loss 0.0313 397 reg/s
+[train  2070.8s] epoch 3: train loss 0.0375, val Spearman 0.9721, AUROC@0.1 0.987 (best)
+[train  2079.2s] ep 4 step 28/2343 loss 0.0312 229 reg/s
+[train  2091.1s] ep 4 step 78/2343 loss 0.0326 269 reg/s
+[train  2101.5s] ep 4 step 128/2343 loss 0.0366 307 reg/s
+[train  2112.2s] ep 4 step 178/2343 loss 0.0324 301 reg/s
+[train  2123.0s] ep 4 step 228/2343 loss 0.0331 296 reg/s
+[train  2132.9s] ep 4 step 278/2343 loss 0.0332 322 reg/s
+[train  2143.1s] ep 4 step 328/2343 loss 0.0341 315 reg/s
+[train  2153.1s] ep 4 step 378/2343 loss 0.0344 318 reg/s
+[train  2163.3s] ep 4 step 428/2343 loss 0.0347 316 reg/s
+[train  2173.9s] ep 4 step 478/2343 loss 0.0316 302 reg/s
+[train  2185.9s] ep 4 step 528/2343 loss 0.0310 266 reg/s
+[train  2196.0s] ep 4 step 578/2343 loss 0.0330 316 reg/s
+[train  2206.5s] ep 4 step 628/2343 loss 0.0324 305 reg/s
+[train  2217.2s] ep 4 step 678/2343 loss 0.0339 301 reg/s
+[train  2228.8s] ep 4 step 728/2343 loss 0.0316 275 reg/s
+[train  2239.6s] ep 4 step 778/2343 loss 0.0351 297 reg/s
+[train  2250.0s] ep 4 step 828/2343 loss 0.0299 306 reg/s
+[train  2260.8s] ep 4 step 878/2343 loss 0.0329 297 reg/s
+[train  2272.8s] ep 4 step 928/2343 loss 0.0309 268 reg/s
+[train  2283.2s] ep 4 step 978/2343 loss 0.0324 307 reg/s
+[train  2294.2s] ep 4 step 1028/2343 loss 0.0306 290 reg/s
+[train  2304.5s] ep 4 step 1078/2343 loss 0.0295 312 reg/s
+[train  2315.9s] ep 4 step 1128/2343 loss 0.0318 279 reg/s
+[train  2326.0s] ep 4 step 1178/2343 loss 0.0302 316 reg/s
+[train  2336.1s] ep 4 step 1228/2343 loss 0.0307 318 reg/s
+[train  2347.0s] ep 4 step 1278/2343 loss 0.0296 294 reg/s
+[train  2356.8s] ep 4 step 1328/2343 loss 0.0304 325 reg/s
+[train  2367.1s] ep 4 step 1378/2343 loss 0.0293 313 reg/s
+[train  2377.0s] ep 4 step 1428/2343 loss 0.0307 322 reg/s
+[train  2386.3s] ep 4 step 1478/2343 loss 0.0295 344 reg/s
+[train  2396.6s] ep 4 step 1528/2343 loss 0.0298 312 reg/s
+[train  2406.2s] ep 4 step 1578/2343 loss 0.0322 332 reg/s
+[train  2415.7s] ep 4 step 1628/2343 loss 0.0297 339 reg/s
+[train  2426.1s] ep 4 step 1678/2343 loss 0.0313 308 reg/s
+[train  2436.2s] ep 4 step 1728/2343 loss 0.0304 316 reg/s
+[train  2445.6s] ep 4 step 1778/2343 loss 0.0281 343 reg/s
+[train  2455.7s] ep 4 step 1828/2343 loss 0.0333 315 reg/s
+[train  2465.6s] ep 4 step 1878/2343 loss 0.0300 324 reg/s
+[train  2475.3s] ep 4 step 1928/2343 loss 0.0278 332 reg/s
+[train  2484.7s] ep 4 step 1978/2343 loss 0.0307 339 reg/s
+[train  2494.7s] ep 4 step 2028/2343 loss 0.0301 321 reg/s
+[train  2504.9s] ep 4 step 2078/2343 loss 0.0305 313 reg/s
+[train  2515.0s] ep 4 step 2128/2343 loss 0.0303 317 reg/s
+[train  2525.0s] ep 4 step 2178/2343 loss 0.0300 319 reg/s
+[train  2534.7s] ep 4 step 2228/2343 loss 0.0302 332 reg/s
+[train  2545.0s] ep 4 step 2278/2343 loss 0.0275 308 reg/s
+[train  2555.0s] ep 4 step 2328/2343 loss 0.0280 320 reg/s
+[train  2557.0s] ep 4 step 2343/2343 loss 0.0265 481 reg/s
+[train  2577.2s] epoch 4: train loss 0.0312, val Spearman 0.9747, AUROC@0.1 0.988 (best)
+[train  2587.0s] ep 5 step 35/2343 loss 0.0282 239 reg/s
+[train  2596.6s] ep 5 step 85/2343 loss 0.0269 333 reg/s
+[train  2606.1s] ep 5 step 135/2343 loss 0.0318 337 reg/s
+[train  2615.5s] ep 5 step 185/2343 loss 0.0281 341 reg/s
+[train  2625.9s] ep 5 step 235/2343 loss 0.0302 307 reg/s
+[train  2637.1s] ep 5 step 285/2343 loss 0.0268 287 reg/s
+[train  2646.6s] ep 5 step 335/2343 loss 0.0274 338 reg/s
+[train  2656.7s] ep 5 step 385/2343 loss 0.0268 314 reg/s
+[train  2666.9s] ep 5 step 435/2343 loss 0.0269 315 reg/s
+[train  2678.1s] ep 5 step 485/2343 loss 0.0273 285 reg/s
+[train  2688.4s] ep 5 step 535/2343 loss 0.0324 311 reg/s
+[train  2698.7s] ep 5 step 585/2343 loss 0.0286 312 reg/s
+[train  2708.4s] ep 5 step 635/2343 loss 0.0288 329 reg/s
+[train  2718.2s] ep 5 step 685/2343 loss 0.0274 326 reg/s
+[train  2728.7s] ep 5 step 735/2343 loss 0.0269 304 reg/s
+[train  2738.2s] ep 5 step 785/2343 loss 0.0270 339 reg/s
+[train  2748.6s] ep 5 step 835/2343 loss 0.0272 308 reg/s
+[train  2758.9s] ep 5 step 885/2343 loss 0.0280 311 reg/s
+[train  2769.1s] ep 5 step 935/2343 loss 0.0270 313 reg/s
+[train  2778.9s] ep 5 step 985/2343 loss 0.0252 326 reg/s
+[train  2789.2s] ep 5 step 1035/2343 loss 0.0272 312 reg/s
+[train  2799.9s] ep 5 step 1085/2343 loss 0.0339 298 reg/s
+[train  2810.1s] ep 5 step 1135/2343 loss 0.0268 316 reg/s
+[train  2820.5s] ep 5 step 1185/2343 loss 0.0264 305 reg/s
+[train  2830.2s] ep 5 step 1235/2343 loss 0.0257 330 reg/s
+[train  2840.8s] ep 5 step 1285/2343 loss 0.0304 304 reg/s
+[train  2850.4s] ep 5 step 1335/2343 loss 0.0280 333 reg/s
+[train  2860.2s] ep 5 step 1385/2343 loss 0.0251 325 reg/s
+[train  2870.5s] ep 5 step 1435/2343 loss 0.0277 313 reg/s
+[train  2880.4s] ep 5 step 1485/2343 loss 0.0279 322 reg/s
+[train  2890.5s] ep 5 step 1535/2343 loss 0.0252 315 reg/s
+[train  2900.1s] ep 5 step 1585/2343 loss 0.0270 336 reg/s
+[train  2910.3s] ep 5 step 1635/2343 loss 0.0256 311 reg/s
+[train  2921.1s] ep 5 step 1685/2343 loss 0.0265 296 reg/s
+[train  2930.8s] ep 5 step 1735/2343 loss 0.0253 332 reg/s
+[train  2940.8s] ep 5 step 1785/2343 loss 0.0264 318 reg/s
+[train  2951.5s] ep 5 step 1835/2343 loss 0.0251 299 reg/s
+[train  2962.2s] ep 5 step 1885/2343 loss 0.0248 300 reg/s
+[train  2972.4s] ep 5 step 1935/2343 loss 0.0267 315 reg/s
+[train  2982.8s] ep 5 step 1985/2343 loss 0.0268 306 reg/s
+[train  2992.9s] ep 5 step 2035/2343 loss 0.0261 320 reg/s
+[train  3002.5s] ep 5 step 2085/2343 loss 0.0255 334 reg/s
+[train  3012.7s] ep 5 step 2135/2343 loss 0.0260 314 reg/s
+[train  3023.4s] ep 5 step 2185/2343 loss 0.0264 299 reg/s
+[train  3033.3s] ep 5 step 2235/2343 loss 0.0252 323 reg/s
+[train  3044.2s] ep 5 step 2285/2343 loss 0.0233 293 reg/s
+[train  3053.8s] ep 5 step 2335/2343 loss 0.0250 336 reg/s
+[train  3054.8s] ep 5 step 2343/2343 loss 0.0252 483 reg/s
+[train  3073.4s] epoch 5: train loss 0.0271, val Spearman 0.9781, AUROC@0.1 0.990 (best)
+[train  3084.1s] ep 6 step 42/2343 loss 0.0239 263 reg/s
+[train  3094.1s] ep 6 step 92/2343 loss 0.0270 320 reg/s
+[train  3103.7s] ep 6 step 142/2343 loss 0.0257 330 reg/s
+[train  3114.4s] ep 6 step 192/2343 loss 0.0268 300 reg/s
+[train  3124.2s] ep 6 step 242/2343 loss 0.0251 329 reg/s
+[train  3133.8s] ep 6 step 292/2343 loss 0.0251 331 reg/s
+[train  3143.9s] ep 6 step 342/2343 loss 0.0245 319 reg/s
+[train  3154.3s] ep 6 step 392/2343 loss 0.0241 307 reg/s
+[train  3164.4s] ep 6 step 442/2343 loss 0.0246 316 reg/s
+[train  3174.8s] ep 6 step 492/2343 loss 0.0236 308 reg/s
+[train  3185.4s] ep 6 step 542/2343 loss 0.0245 304 reg/s
+[train  3195.7s] ep 6 step 592/2343 loss 0.0256 311 reg/s
+[train  3206.0s] ep 6 step 642/2343 loss 0.0239 310 reg/s
+[train  3216.4s] ep 6 step 692/2343 loss 0.0243 309 reg/s
+[train  3227.4s] ep 6 step 742/2343 loss 0.0238 289 reg/s
+[train  3237.7s] ep 6 step 792/2343 loss 0.0236 312 reg/s
+[train  3247.6s] ep 6 step 842/2343 loss 0.0231 324 reg/s
+[train  3258.4s] ep 6 step 892/2343 loss 0.0231 295 reg/s
+[train  3268.8s] ep 6 step 942/2343 loss 0.0246 308 reg/s
+[train  3279.7s] ep 6 step 992/2343 loss 0.0238 295 reg/s
+[train  3290.2s] ep 6 step 1042/2343 loss 0.0243 303 reg/s
+[train  3299.7s] ep 6 step 1092/2343 loss 0.0226 339 reg/s
+[train  3310.4s] ep 6 step 1142/2343 loss 0.0230 297 reg/s
+[train  3319.9s] ep 6 step 1192/2343 loss 0.0241 337 reg/s
+[train  3330.6s] ep 6 step 1242/2343 loss 0.0241 301 reg/s
+[train  3341.5s] ep 6 step 1292/2343 loss 0.0221 294 reg/s
+[train  3351.1s] ep 6 step 1342/2343 loss 0.0223 331 reg/s
+[train  3361.6s] ep 6 step 1392/2343 loss 0.0242 306 reg/s
+[train  3371.8s] ep 6 step 1442/2343 loss 0.0237 313 reg/s
+[train  3382.3s] ep 6 step 1492/2343 loss 0.0225 304 reg/s
+[train  3393.2s] ep 6 step 1542/2343 loss 0.0229 295 reg/s
+[train  3402.8s] ep 6 step 1592/2343 loss 0.0241 333 reg/s
+[train  3413.6s] ep 6 step 1642/2343 loss 0.0236 297 reg/s
+[train  3423.4s] ep 6 step 1692/2343 loss 0.0223 325 reg/s
+[train  3433.3s] ep 6 step 1742/2343 loss 0.0223 324 reg/s
+[train  3444.2s] ep 6 step 1792/2343 loss 0.0206 294 reg/s
+[train  3455.3s] ep 6 step 1842/2343 loss 0.0241 287 reg/s
+[train  3466.1s] ep 6 step 1892/2343 loss 0.0218 297 reg/s
+[train  3477.7s] ep 6 step 1942/2343 loss 0.0221 276 reg/s
+[train  3488.4s] ep 6 step 1992/2343 loss 0.0240 297 reg/s
+[train  3498.9s] ep 6 step 2042/2343 loss 0.0226 305 reg/s
+[train  3510.4s] ep 6 step 2092/2343 loss 0.0222 279 reg/s
+[train  3522.1s] ep 6 step 2142/2343 loss 0.0226 272 reg/s
+[train  3533.1s] ep 6 step 2192/2343 loss 0.0215 291 reg/s
+[train  3544.9s] ep 6 step 2242/2343 loss 0.0217 272 reg/s
+[train  3556.4s] ep 6 step 2292/2343 loss 0.0230 278 reg/s
+[train  3566.7s] ep 6 step 2342/2343 loss 0.0221 311 reg/s
+[train  3566.8s] ep 6 step 2343/2343 loss 0.0221 492 reg/s
+[train  3588.7s] epoch 6: train loss 0.0236, val Spearman 0.9798, AUROC@0.1 0.990 (best)
+[train  3600.8s] ep 7 step 49/2343 loss 0.0218 270 reg/s
+[train  3611.9s] ep 7 step 99/2343 loss 0.0210 289 reg/s
+[train  3623.7s] ep 7 step 149/2343 loss 0.0205 272 reg/s
+[train  3634.9s] ep 7 step 199/2343 loss 0.0219 286 reg/s
+[train  3647.1s] ep 7 step 249/2343 loss 0.0232 261 reg/s
+[train  3658.0s] ep 7 step 299/2343 loss 0.0208 294 reg/s
+[train  3669.3s] ep 7 step 349/2343 loss 0.0203 283 reg/s
+[train  3679.1s] ep 7 step 399/2343 loss 0.0219 329 reg/s
+[train  3690.6s] ep 7 step 449/2343 loss 0.0223 279 reg/s
+[train  3701.0s] ep 7 step 499/2343 loss 0.0208 307 reg/s
+[train  3710.2s] ep 7 step 549/2343 loss 0.0231 346 reg/s
+[train  3720.4s] ep 7 step 599/2343 loss 0.0215 315 reg/s
+[train  3731.5s] ep 7 step 649/2343 loss 0.0200 288 reg/s
+[train  3741.6s] ep 7 step 699/2343 loss 0.0209 319 reg/s
+[train  3752.4s] ep 7 step 749/2343 loss 0.0208 297 reg/s
+[train  3762.9s] ep 7 step 799/2343 loss 0.0213 303 reg/s
+[train  3774.1s] ep 7 step 849/2343 loss 0.0199 287 reg/s
+[train  3783.6s] ep 7 step 899/2343 loss 0.0207 336 reg/s
+[train  3794.0s] ep 7 step 949/2343 loss 0.0201 306 reg/s
+[train  3805.3s] ep 7 step 999/2343 loss 0.0206 283 reg/s
+[train  3814.9s] ep 7 step 1049/2343 loss 0.0212 334 reg/s
+[train  3825.6s] ep 7 step 1099/2343 loss 0.0200 299 reg/s
+[train  3835.5s] ep 7 step 1149/2343 loss 0.0205 324 reg/s
+[train  3845.7s] ep 7 step 1199/2343 loss 0.0209 314 reg/s
+[train  3856.0s] ep 7 step 1249/2343 loss 0.0210 312 reg/s
+[train  3866.6s] ep 7 step 1299/2343 loss 0.0202 301 reg/s
+[train  3876.8s] ep 7 step 1349/2343 loss 0.0217 316 reg/s
+[train  3886.9s] ep 7 step 1399/2343 loss 0.0192 316 reg/s
+[train  3897.8s] ep 7 step 1449/2343 loss 0.0195 293 reg/s
+[train  3908.5s] ep 7 step 1499/2343 loss 0.0199 300 reg/s
+[train  3918.8s] ep 7 step 1549/2343 loss 0.0204 311 reg/s
+[train  3928.6s] ep 7 step 1599/2343 loss 0.0203 324 reg/s
+[train  3939.2s] ep 7 step 1649/2343 loss 0.0199 302 reg/s
+[train  3948.5s] ep 7 step 1699/2343 loss 0.0205 345 reg/s
+[train  3959.4s] ep 7 step 1749/2343 loss 0.0209 294 reg/s
+[train  3970.9s] ep 7 step 1799/2343 loss 0.0207 277 reg/s
+[train  3981.7s] ep 7 step 1849/2343 loss 0.0190 297 reg/s
+[train  3992.4s] ep 7 step 1899/2343 loss 0.0197 300 reg/s
+[train  4002.8s] ep 7 step 1949/2343 loss 0.0204 307 reg/s
+[train  4012.1s] ep 7 step 1999/2343 loss 0.0183 344 reg/s
+[train  4021.8s] ep 7 step 2049/2343 loss 0.0200 330 reg/s
+[train  4032.5s] ep 7 step 2099/2343 loss 0.0195 298 reg/s
+[train  4043.4s] ep 7 step 2149/2343 loss 0.0184 296 reg/s
+[train  4053.7s] ep 7 step 2199/2343 loss 0.0183 310 reg/s
+[train  4065.1s] ep 7 step 2249/2343 loss 0.0185 281 reg/s
+[train  4075.6s] ep 7 step 2299/2343 loss 0.0182 303 reg/s
+[train  4082.8s] ep 7 step 2343/2343 loss 0.0201 394 reg/s
+[train  4101.9s] epoch 7: train loss 0.0204, val Spearman 0.9815, AUROC@0.1 0.991 (best)
+[train  4105.0s] ep 8 step 6/2343 loss 0.0160 146 reg/s
+[train  4115.1s] ep 8 step 56/2343 loss 0.0193 317 reg/s
+[train  4124.7s] ep 8 step 106/2343 loss 0.0183 332 reg/s
+[train  4134.1s] ep 8 step 156/2343 loss 0.0190 340 reg/s
+[train  4144.1s] ep 8 step 206/2343 loss 0.0195 319 reg/s
+[train  4154.1s] ep 8 step 256/2343 loss 0.0190 320 reg/s
+[train  4163.9s] ep 8 step 306/2343 loss 0.0182 328 reg/s
+[train  4173.7s] ep 8 step 356/2343 loss 0.0182 324 reg/s
+[train  4184.2s] ep 8 step 406/2343 loss 0.0184 307 reg/s
+[train  4194.9s] ep 8 step 456/2343 loss 0.0189 298 reg/s
+[train  4206.0s] ep 8 step 506/2343 loss 0.0185 289 reg/s
+[train  4215.0s] ep 8 step 556/2343 loss 0.0188 356 reg/s
+[train  4225.7s] ep 8 step 606/2343 loss 0.0183 299 reg/s
+[train  4236.6s] ep 8 step 656/2343 loss 0.0187 294 reg/s
+[train  4246.8s] ep 8 step 706/2343 loss 0.0181 312 reg/s
+[train  4257.6s] ep 8 step 756/2343 loss 0.0191 297 reg/s
+[train  4266.9s] ep 8 step 806/2343 loss 0.0183 343 reg/s
+[train  4277.5s] ep 8 step 856/2343 loss 0.0195 302 reg/s
+[train  4287.2s] ep 8 step 906/2343 loss 0.0194 332 reg/s
+[train  4297.8s] ep 8 step 956/2343 loss 0.0184 301 reg/s
+[train  4307.5s] ep 8 step 1006/2343 loss 0.0186 332 reg/s
+[train  4318.1s] ep 8 step 1056/2343 loss 0.0182 300 reg/s
+[train  4328.4s] ep 8 step 1106/2343 loss 0.0177 312 reg/s
+[train  4337.7s] ep 8 step 1156/2343 loss 0.0180 342 reg/s
+[train  4348.8s] ep 8 step 1206/2343 loss 0.0173 290 reg/s
+[train  4359.3s] ep 8 step 1256/2343 loss 0.0177 306 reg/s
+[train  4369.5s] ep 8 step 1306/2343 loss 0.0182 314 reg/s
+[train  4379.8s] ep 8 step 1356/2343 loss 0.0174 310 reg/s
+[train  4390.0s] ep 8 step 1406/2343 loss 0.0182 314 reg/s
+[train  4400.4s] ep 8 step 1456/2343 loss 0.0181 307 reg/s
+[train  4410.6s] ep 8 step 1506/2343 loss 0.0189 313 reg/s
+[train  4421.0s] ep 8 step 1556/2343 loss 0.0179 308 reg/s
+[train  4431.4s] ep 8 step 1606/2343 loss 0.0193 308 reg/s
+[train  4442.0s] ep 8 step 1656/2343 loss 0.0170 304 reg/s
+[train  4452.1s] ep 8 step 1706/2343 loss 0.0175 316 reg/s
+[train  4461.2s] ep 8 step 1756/2343 loss 0.0183 351 reg/s
+[train  4473.0s] ep 8 step 1806/2343 loss 0.0182 271 reg/s
+[train  4482.8s] ep 8 step 1856/2343 loss 0.0174 328 reg/s
+[train  4492.6s] ep 8 step 1906/2343 loss 0.0174 326 reg/s
+[train  4503.0s] ep 8 step 1956/2343 loss 0.0176 306 reg/s
+[train  4512.9s] ep 8 step 2006/2343 loss 0.0176 323 reg/s
+[train  4523.2s] ep 8 step 2056/2343 loss 0.0178 311 reg/s
+[train  4532.8s] ep 8 step 2106/2343 loss 0.0170 337 reg/s
+[train  4543.2s] ep 8 step 2156/2343 loss 0.0188 306 reg/s
+[train  4553.0s] ep 8 step 2206/2343 loss 0.0167 326 reg/s
+[train  4563.4s] ep 8 step 2256/2343 loss 0.0173 308 reg/s
+[train  4573.6s] ep 8 step 2306/2343 loss 0.0172 314 reg/s
+[train  4579.9s] ep 8 step 2343/2343 loss 0.0182 376 reg/s
+[train  4598.8s] epoch 8: train loss 0.0182, val Spearman 0.9819, AUROC@0.1 0.991 (best)
+[train  4603.1s] ep 9 step 13/2343 loss 0.0218 216 reg/s
+[train  4612.4s] ep 9 step 63/2343 loss 0.0167 346 reg/s
+[train  4622.0s] ep 9 step 113/2343 loss 0.0169 333 reg/s
+[train  4631.4s] ep 9 step 163/2343 loss 0.0171 340 reg/s
+[train  4641.4s] ep 9 step 213/2343 loss 0.0165 318 reg/s
+[train  4650.8s] ep 9 step 263/2343 loss 0.0171 340 reg/s
+[train  4660.8s] ep 9 step 313/2343 loss 0.0187 321 reg/s
+[train  4671.5s] ep 9 step 363/2343 loss 0.0170 299 reg/s
+[train  4681.8s] ep 9 step 413/2343 loss 0.0169 313 reg/s
+[train  4692.6s] ep 9 step 463/2343 loss 0.0174 297 reg/s
+[train  4702.3s] ep 9 step 513/2343 loss 0.0157 327 reg/s
+[train  4711.6s] ep 9 step 563/2343 loss 0.0161 345 reg/s
+[train  4722.2s] ep 9 step 613/2343 loss 0.0174 303 reg/s
+[train  4732.7s] ep 9 step 663/2343 loss 0.0157 303 reg/s
+[train  4743.4s] ep 9 step 713/2343 loss 0.0170 300 reg/s
+[train  4753.8s] ep 9 step 763/2343 loss 0.0170 309 reg/s
+[train  4763.3s] ep 9 step 813/2343 loss 0.0165 337 reg/s
+[train  4773.0s] ep 9 step 863/2343 loss 0.0164 328 reg/s
+[train  4783.5s] ep 9 step 913/2343 loss 0.0172 307 reg/s
+[train  4793.7s] ep 9 step 963/2343 loss 0.0173 314 reg/s
+[train  4804.2s] ep 9 step 1013/2343 loss 0.0169 303 reg/s
+[train  4814.3s] ep 9 step 1063/2343 loss 0.0168 317 reg/s
+[train  4824.1s] ep 9 step 1113/2343 loss 0.0169 327 reg/s
+[train  4835.0s] ep 9 step 1163/2343 loss 0.0162 295 reg/s
+[train  4845.1s] ep 9 step 1213/2343 loss 0.0170 315 reg/s
+[train  4855.8s] ep 9 step 1263/2343 loss 0.0164 300 reg/s
+[train  4865.8s] ep 9 step 1313/2343 loss 0.0163 318 reg/s
+[train  4875.2s] ep 9 step 1363/2343 loss 0.0163 341 reg/s
+[train  4886.4s] ep 9 step 1413/2343 loss 0.0182 285 reg/s
+[train  4897.6s] ep 9 step 1463/2343 loss 0.0164 287 reg/s
+[train  4907.0s] ep 9 step 1513/2343 loss 0.0164 339 reg/s
+[train  4919.0s] ep 9 step 1563/2343 loss 0.0169 267 reg/s
+[train  4928.9s] ep 9 step 1613/2343 loss 0.0173 324 reg/s
+[train  4939.4s] ep 9 step 1663/2343 loss 0.0173 305 reg/s
+[train  4950.1s] ep 9 step 1713/2343 loss 0.0160 298 reg/s
+[train  4961.1s] ep 9 step 1763/2343 loss 0.0167 292 reg/s
+[train  4972.2s] ep 9 step 1813/2343 loss 0.0165 288 reg/s
+[train  4983.2s] ep 9 step 1863/2343 loss 0.0163 291 reg/s
+[train  4994.0s] ep 9 step 1913/2343 loss 0.0158 297 reg/s
+[train  5005.1s] ep 9 step 1963/2343 loss 0.0171 287 reg/s
+[train  5016.0s] ep 9 step 2013/2343 loss 0.0165 294 reg/s
+[train  5027.6s] ep 9 step 2063/2343 loss 0.0160 275 reg/s
+[train  5039.5s] ep 9 step 2113/2343 loss 0.0170 269 reg/s
+[train  5050.4s] ep 9 step 2163/2343 loss 0.0164 294 reg/s
+[train  5062.5s] ep 9 step 2213/2343 loss 0.0164 264 reg/s
+[train  5072.1s] ep 9 step 2263/2343 loss 0.0161 335 reg/s
+[train  5083.1s] ep 9 step 2313/2343 loss 0.0158 289 reg/s
+[train  5088.6s] ep 9 step 2343/2343 loss 0.0155 353 reg/s
+[train  5109.4s] epoch 9: train loss 0.0167, val Spearman 0.9828, AUROC@0.1 0.991 (best)
+[train  5115.4s] ep 10 step 20/2343 loss 0.0142 230 reg/s
+[train  5126.2s] ep 10 step 70/2343 loss 0.0165 298 reg/s
+[train  5136.2s] ep 10 step 120/2343 loss 0.0161 320 reg/s
+[train  5146.7s] ep 10 step 170/2343 loss 0.0154 305 reg/s
+[train  5157.1s] ep 10 step 220/2343 loss 0.0175 306 reg/s
+[train  5167.6s] ep 10 step 270/2343 loss 0.0165 308 reg/s
+[train  5177.1s] ep 10 step 320/2343 loss 0.0163 334 reg/s
+[train  5188.4s] ep 10 step 370/2343 loss 0.0161 286 reg/s
+[train  5198.3s] ep 10 step 420/2343 loss 0.0170 323 reg/s
+[train  5209.1s] ep 10 step 470/2343 loss 0.0162 296 reg/s
+[train  5220.0s] ep 10 step 520/2343 loss 0.0151 292 reg/s
+[train  5230.0s] ep 10 step 570/2343 loss 0.0150 321 reg/s
+[train  5240.0s] ep 10 step 620/2343 loss 0.0161 319 reg/s
+[train  5252.0s] ep 10 step 670/2343 loss 0.0159 268 reg/s
+[train  5262.8s] ep 10 step 720/2343 loss 0.0160 295 reg/s
+[train  5273.5s] ep 10 step 770/2343 loss 0.0148 301 reg/s
+[train  5284.9s] ep 10 step 820/2343 loss 0.0152 281 reg/s
+[train  5295.2s] ep 10 step 870/2343 loss 0.0169 309 reg/s
+[train  5306.1s] ep 10 step 920/2343 loss 0.0157 294 reg/s
+[train  5316.2s] ep 10 step 970/2343 loss 0.0153 316 reg/s
+[train  5326.6s] ep 10 step 1020/2343 loss 0.0159 308 reg/s
+[train  5336.8s] ep 10 step 1070/2343 loss 0.0158 315 reg/s
+[train  5346.4s] ep 10 step 1120/2343 loss 0.0155 332 reg/s
+[train  5356.4s] ep 10 step 1170/2343 loss 0.0162 322 reg/s
+[train  5365.6s] ep 10 step 1220/2343 loss 0.0157 347 reg/s
+[train  5375.3s] ep 10 step 1270/2343 loss 0.0151 329 reg/s
+[train  5385.6s] ep 10 step 1320/2343 loss 0.0157 311 reg/s
+[train  5396.3s] ep 10 step 1370/2343 loss 0.0159 300 reg/s
+[train  5406.0s] ep 10 step 1420/2343 loss 0.0170 331 reg/s
+[train  5416.3s] ep 10 step 1470/2343 loss 0.0165 312 reg/s
+[train  5426.9s] ep 10 step 1520/2343 loss 0.0155 302 reg/s
+[train  5436.8s] ep 10 step 1570/2343 loss 0.0163 323 reg/s
+[train  5446.3s] ep 10 step 1620/2343 loss 0.0157 335 reg/s
+[train  5457.2s] ep 10 step 1670/2343 loss 0.0159 293 reg/s
+[train  5467.8s] ep 10 step 1720/2343 loss 0.0150 303 reg/s
+[train  5478.0s] ep 10 step 1770/2343 loss 0.0157 314 reg/s
+[train  5488.2s] ep 10 step 1820/2343 loss 0.0162 315 reg/s
+[train  5498.9s] ep 10 step 1870/2343 loss 0.0155 300 reg/s
+[train  5509.6s] ep 10 step 1920/2343 loss 0.0158 298 reg/s
+[train  5519.7s] ep 10 step 1970/2343 loss 0.0170 317 reg/s
+[train  5529.2s] ep 10 step 2020/2343 loss 0.0155 336 reg/s
+[train  5539.7s] ep 10 step 2070/2343 loss 0.0154 305 reg/s
+[train  5549.8s] ep 10 step 2120/2343 loss 0.0150 317 reg/s
+[train  5559.5s] ep 10 step 2170/2343 loss 0.0152 332 reg/s
+[train  5570.0s] ep 10 step 2220/2343 loss 0.0150 303 reg/s
+[train  5580.6s] ep 10 step 2270/2343 loss 0.0150 303 reg/s
+[train  5590.1s] ep 10 step 2320/2343 loss 0.0151 336 reg/s
+[train  5593.8s] ep 10 step 2343/2343 loss 0.0157 406 reg/s
+[train  5613.2s] epoch 10: train loss 0.0158, val Spearman 0.9831, AUROC@0.1 0.992 (best)
+[train  5620.9s] ep 11 step 27/2343 loss 0.0148 241 reg/s
+[train  5631.3s] ep 11 step 77/2343 loss 0.0167 306 reg/s
+[train  5641.4s] ep 11 step 127/2343 loss 0.0154 318 reg/s
+[train  5651.8s] ep 11 step 177/2343 loss 0.0160 307 reg/s
+[train  5662.1s] ep 11 step 227/2343 loss 0.0150 312 reg/s
+[train  5672.0s] ep 11 step 277/2343 loss 0.0153 322 reg/s
+[train  5682.6s] ep 11 step 327/2343 loss 0.0149 303 reg/s
+[train  5692.8s] ep 11 step 377/2343 loss 0.0150 314 reg/s
+[train  5702.8s] ep 11 step 427/2343 loss 0.0148 318 reg/s
+[train  5713.6s] ep 11 step 477/2343 loss 0.0155 298 reg/s
+[train  5723.8s] ep 11 step 527/2343 loss 0.0153 312 reg/s
+[train  5734.0s] ep 11 step 577/2343 loss 0.0148 314 reg/s
+[train  5744.8s] ep 11 step 627/2343 loss 0.0152 298 reg/s
+[train  5754.1s] ep 11 step 677/2343 loss 0.0147 341 reg/s
+[train  5764.8s] ep 11 step 727/2343 loss 0.0161 301 reg/s
+[train  5774.5s] ep 11 step 777/2343 loss 0.0158 328 reg/s
+[train  5785.1s] ep 11 step 827/2343 loss 0.0149 303 reg/s
+[train  5795.6s] ep 11 step 877/2343 loss 0.0148 304 reg/s
+[train  5806.2s] ep 11 step 927/2343 loss 0.0148 303 reg/s
+[train  5816.3s] ep 11 step 977/2343 loss 0.0160 318 reg/s
+[train  5827.2s] ep 11 step 1027/2343 loss 0.0160 293 reg/s
+[train  5837.4s] ep 11 step 1077/2343 loss 0.0161 314 reg/s
+[train  5846.7s] ep 11 step 1127/2343 loss 0.0164 341 reg/s
+[train  5856.9s] ep 11 step 1177/2343 loss 0.0148 315 reg/s
+[train  5868.2s] ep 11 step 1227/2343 loss 0.0161 285 reg/s
+[train  5879.0s] ep 11 step 1277/2343 loss 0.0160 295 reg/s
+[train  5890.5s] ep 11 step 1327/2343 loss 0.0148 279 reg/s
+[train  5902.0s] ep 11 step 1377/2343 loss 0.0152 280 reg/s
+[train  5912.6s] ep 11 step 1427/2343 loss 0.0149 301 reg/s
+[train  5923.4s] ep 11 step 1477/2343 loss 0.0145 294 reg/s
+[train  5933.4s] ep 11 step 1527/2343 loss 0.0150 324 reg/s
+[train  5943.6s] ep 11 step 1577/2343 loss 0.0157 313 reg/s
+[train  5953.8s] ep 11 step 1627/2343 loss 0.0157 315 reg/s
+[train  5961.9s] ep 11 step 1677/2343 loss 0.0158 392 reg/s
+[train  5968.7s] ep 11 step 1727/2343 loss 0.0148 474 reg/s
+[train  5975.2s] ep 11 step 1777/2343 loss 0.0162 487 reg/s
+[train  5981.9s] ep 11 step 1827/2343 loss 0.0149 484 reg/s
+[train  5988.4s] ep 11 step 1877/2343 loss 0.0145 486 reg/s
+[train  5995.0s] ep 11 step 1927/2343 loss 0.0153 486 reg/s
+[train  6001.6s] ep 11 step 1977/2343 loss 0.0143 485 reg/s
+[train  6008.2s] ep 11 step 2027/2343 loss 0.0151 487 reg/s
+[train  6014.8s] ep 11 step 2077/2343 loss 0.0155 484 reg/s
+[train  6021.4s] ep 11 step 2127/2343 loss 0.0159 484 reg/s
+[train  6028.0s] ep 11 step 2177/2343 loss 0.0146 485 reg/s
+[train  6034.6s] ep 11 step 2227/2343 loss 0.0158 484 reg/s
+[train  6041.2s] ep 11 step 2277/2343 loss 0.0160 486 reg/s
+[train  6047.8s] ep 11 step 2327/2343 loss 0.0141 487 reg/s
+[train  6049.8s] ep 11 step 2343/2343 loss 0.0159 500 reg/s
+[train  6062.2s] epoch 11: train loss 0.0153, val Spearman 0.9831, AUROC@0.1 0.992
+[train  6062.6s] finished (max_epochs): best epoch 10, val Spearman 0.9831
+[session 07:11:54] end train:0: exit 0
+[session 07:11:54] all steps done

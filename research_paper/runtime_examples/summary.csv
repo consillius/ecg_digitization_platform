@@ -1,0 +1,4 @@
+example,regions,accepted,flagged,accepted_but_bad,flagged_and_bad,bound_covers,orientation_deg,seconds_on_mac
+scans__D1_000861_04,16,16,0,0,0,16,0,2.35
+scans__D1_000121_05,16,14,2,1,2,13,0,2.42
+photos__D1_000121_06,16,10,6,5,6,16,180,12.9

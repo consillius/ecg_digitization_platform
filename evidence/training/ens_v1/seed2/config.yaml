@@ -1,0 +1,86 @@
+model:
+  name: ens_v1
+  model:
+    backbone: convnext_tiny.fb_in22k_ft_in1k
+    pretrained: true
+    head_hidden: 256
+    dropout: 0.1
+    map_len: 24
+  input:
+    channels:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    size:
+    - 384
+    - 768
+  loss:
+    huber_delta: 0.5
+    map_weight: 0.5
+  optim:
+    batch: 64
+    lr_backbone: 0.0002
+    lr_heads: 0.001
+    weight_decay: 0.05
+    decay_norm_and_bias: false
+    warmup_steps: 500
+    final_lr_fraction: 0.01
+    grad_clip: 1.0
+  schedule:
+    epoch_regions: 150000
+    max_epochs: 12
+    max_hours: 3.0
+    patience: 3
+    overfit_regions: 0
+  sampling:
+    hard_tau_mv: 0.1
+    hard_share: 0.3
+  augment:
+    brightness: 0.15
+    contrast: 0.15
+    blur_p: 0.2
+    blur_sigma_max: 1.0
+    jpeg_p: 0.3
+    jpeg_quality:
+    - 60
+    - 95
+    translate_px: 8
+  validation:
+    taus_mv:
+    - 0.05
+    - 0.1
+    - 0.2
+    localisation_tau_mv: 0.1
+  ensemble:
+    members: 5
+    seeds:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+  data:
+    shards: data/build/shards
+machine:
+  name: cuda
+  device: cuda
+  amp_dtype: bf16
+  micro_batch: 32
+  eval_batch: 64
+  channels_last: true
+  compile: true
+  tf32: true
+  cudnn_benchmark: true
+  fused_optimizer: true
+  loader_workers: 10
+  loader_threads: null
+  prefetch_factor: 4
+  pin_memory: true
+  verify_shards: true
+  checkpoint_every_min: 30.0
+  log_every_steps: 50
+  empty_cache_after_eval: false
+seed: 2

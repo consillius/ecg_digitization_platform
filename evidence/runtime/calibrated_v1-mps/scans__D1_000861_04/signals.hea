@@ -1,0 +1,14 @@
+signals 13 500 5000
+signals.dat 16 1000.0(0)/mV 16 0 -32768 46827 0 I
+signals.dat 16 1000.0(0)/mV 16 0 6 13197 0 II
+signals.dat 16 1000.0(0)/mV 16 0 -32768 35922 0 III
+signals.dat 16 1000.0(0)/mV 16 0 -32768 53697 0 aVR
+signals.dat 16 1000.0(0)/mV 16 0 -32768 52421 0 aVL
+signals.dat 16 1000.0(0)/mV 16 0 -32768 58869 0 aVF
+signals.dat 16 1000.0(0)/mV 16 0 -32768 59637 0 V1
+signals.dat 16 1000.0(0)/mV 16 0 -32768 61227 0 V2
+signals.dat 16 1000.0(0)/mV 16 0 -32768 59682 0 V3
+signals.dat 16 1000.0(0)/mV 16 0 -32768 3602 0 V4
+signals.dat 16 1000.0(0)/mV 16 0 -32768 4226 0 V5
+signals.dat 16 1000.0(0)/mV 16 0 -32768 42064 0 V6
+signals.dat 16 1000.0(0)/mV 16 0 -3 32804 0 II-rhythm

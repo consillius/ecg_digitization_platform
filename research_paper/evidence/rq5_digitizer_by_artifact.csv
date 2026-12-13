@@ -1,0 +1,11 @@
+tags,pages,failed,rotated,median_s,failure_rate
+(none),1977,0,5,1.345,0.0
+generated,977,0,0,1.327,0.0
+"generated,green_grid",977,0,0,1.389,0.0
+grayscale,1977,0,8,1.353,0.0
+mould,977,0,0,1.247,0.0
+"mould,grayscale",977,0,0,1.365,0.0
+"mould,perspective",977,0,6,2.176,0.0
+"perspective,rotation",1977,0,582,2.581,0.0
+"screen,perspective",1977,179,133,2.594,0.09054122407688417
+"stain,wrinkle,perspective,rotation",977,0,3,2.169,0.0

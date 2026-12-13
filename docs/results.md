@@ -892,7 +892,7 @@ All six are in `data/eval/results/figures/`, each with its numbers in `tables/`:
 1. `fig1_yield_vs_tau.png`: yield against τ at α 0.10.
 2. `fig2_far_realised_vs_target.png`: realised against target FAR, one panel per scorer, with intervals.
 3. `fig3_breakdown.png`: yield and FAR per acquisition type and artifact tag.
-4. `fig4_overlays.png`: an accepted scan, a page with one flagged chest lead and its suspect spans, and a page with aVR rebuilt from aVF and the rhythm strip (0.219 → 0.031 mV).
+4. `fig4_overlays.png`: an accepted scan, a page with one flagged chest lead and its suspect spans, and a page with aVR rebuilt from aVF and  the rhythm strip (0.219 → 0.031 mV).
 5. `fig5_ablations.png`: Spearman and headline yield for every scorer.
 6. `fig6_pred_vs_true.png`: predicted against true log-error.
 
@@ -928,3 +928,28 @@ The Figure 4 pages are chosen by a fixed rule (ADR-045), not by hand.
 scripts/evaluate_all.sh
 make test                                     # 242 passed, 1 skipped
 ```
+
+## Release format: safetensors bundles, self-describing runtime.yaml, demo check (2026-12-13)
+
+ADR-046. This prepares the bundles for public download.
+
+### What was built
+
+- **Bundle schema 1.1.** Members are `.safetensors`. `runtime.yaml` has a `model` section (architecture, input, normalisation, outputs, ensemble rule), and `load_bundle` rebuilds the members from it alone (`src/ecgqg/learn/bundle.py`).
+- **`ecgqg bundle-convert`** rewrites a schema 1.0 bundle. It produced `data/bundles/v1.1-cuda` and `data/bundles/v1.1-mps` from `v1-cuda` and `v1-mps`, which are kept.
+- **`demo/`**: five inputs and `expected/v1.1-mps.json`. `make demo` runs and checks them (`scripts/demo_check.py`).
+- **`tests/test_release_pins.py`**: the fetch script and the adapter pin the same digitizer commit and weights, and every inference package is pinned in both locks.
+- **`evidence/`** (`scripts/collect_evidence.py`): run reports, evaluation, training curves, bundle metadata and telemetry, about 8 MB. It is git-tracked, with private paths removed.
+
+### How it was verified
+
+- **Conversion is exact.** For each of the 5 members × 2 bundles, every tensor read back from safetensors equals the `.pt` tensor (`torch.equal`). `calibration.json` and its report are byte-identical. The two v1.1 bundles share the same five member hashes, as the v1 bundles did.
+- **Same behaviour end to end.** `ecgqg run` with `v1.1-mps` on the 5 demo inputs (53 s on the M5 Pro) gives the same statuses, the same decisions for all 65 leads, and the same u for every lead as the `v1-mps` run of 2026-12-11, compared at zero tolerance.
+- **The checker separates the cases.** `demo_check.py check` on that run prints MATCH. On the old uncalibrated `v1-cuda` run it reports the other bundle, and marks lead III of `photos/D1_000121_06` as borderline: u −1.9875 sits between the two bundles' thresholds, −1.9906 and −1.9672.
+- **Full suite:** `make test` gives 271 passed, 1 skipped (was 242 passed, 1 skipped; the 29 new tests are the release-format and pin tests).
+- **Refusals are tested.** Load refuses schema 1.0 bundles (naming the conversion command), changed normalisation, another ensemble rule and a missing model section. A wrong architecture fails when the weights are loaded.
+
+### Open
+
+- `demo/expected/v1.1-cuda.json`: one `make demo BUNDLE=data/bundles/v1.1-cuda` on the RTX 5090, then `scripts/demo_check.py record`.
+- **Hosting the bundles.** A Hugging Face model repository is proposed. Before publishing, check the licences: the digitizer (CC BY-SA 4.0), ECG-Image-Database (also for the demo images), and the pretrained ConvNeXt weights.

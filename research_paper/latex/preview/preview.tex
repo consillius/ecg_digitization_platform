@@ -1,0 +1,133 @@
+\documentclass[conference]{IEEEtran}
+% ---------------------------------------------------------------- packages (same set the paper will use)
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}  % Latin Modern (LaTeX's classic typeface); remove this line for the standard IEEE Times look
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\preview}[1]{\textcolor{gray}{#1}}
+
+\begin{document}
+
+% Abstract and keywords as one centred block across the full page width, under the author block.
+% Built in a box first, because \IEEEaftertitletext cannot hold paragraph breaks.
+\newsavebox{\abstractbox}
+\sbox{\abstractbox}{%
+  \begin{minipage}{0.78\textwidth}
+    \centering{\large\bfseries Abstract}\par\vspace{0.5\baselineskip}
+    \small\justifying
+    \preview{[Layout preview. The abstract of 150 to 250 words goes here: the problem, the method, the key quantitative result and the conclusion. This placeholder is long enough to show how the centred block wraps across its width, which is narrower than the page so that the abstract reads as a separate unit above the two columns of the paper.]}\par\vspace{0.6\baselineskip}
+    \noindent\textbf{Index Terms}---ECG digitization, quality control, conformal prediction, Learn-then-Test, risk control, deep learning, deployment.
+  \end{minipage}}
+
+
+\title{From Paper to Trusted Signal: A Deployable Pipeline for Error-Certified ECG Digitization}
+
+\author{\IEEEauthorblockN{Salahiddin Ruziev}
+\IEEEauthorblockA{\textit{Department of Computer Science, School of Engineering} \\
+\textit{Central Asian University}\\
+Tashkent, Uzbekistan \\
+230535@centralasian.uz}
+\\[1.6\baselineskip]\usebox{\abstractbox}\vspace{0.4\baselineskip}}
+
+\maketitle
+
+\section{Introduction}
+\preview{[Layout preview. Body text of the Introduction goes here, at 10 pt across two columns. This placeholder shows the column width, the paragraph indent and how citations look in running text, for example the PhysioNet Challenge 2024~\cite{reyna2024challenge}, the dataset~\cite{reyna2024database} and Learn-then-Test~\cite{angelopoulos2025ltt}.]}
+
+\preview{[A second paragraph shows paragraph spacing. Research questions will be set in the text like this: \textbf{RQ1} (error prediction), \textbf{RQ2} (certified acceptance), \textbf{RQ3} (what the inspector relies on), \textbf{RQ4} (lead recovery) and \textbf{RQ5} (deployment and robustness).]}
+
+\section{Methodology}
+\subsection{System architecture}
+\preview{[Text referring to the architecture in Fig.~\ref{fig:arch}. Full-width figures sit at the top of a page.]}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig1_architecture.pdf}
+  \caption{Architecture of the platform at build time: planes, stages, artifact stores, data flow and the machine each stage ran on.}
+  \label{fig:arch}
+\end{figure*}
+
+\subsection{Problem formulation}
+\preview{[Equations are numbered on the right, as here.]} The gate accepts a lead region when its score is below a calibrated threshold, and the guarantee it must satisfy is
+\begin{equation}
+  \Pr\big(\mathrm{FAR}_\tau(\hat\lambda) \le \alpha\big) \ge 1-\delta,
+  \label{eq:guarantee}
+\end{equation}
+where $\mathrm{FAR}_\tau$ is the share of accepted regions whose error exceeds $\tau$. \preview{[Inline mathematics such as $\hat q\,e^{u}-0.01$\,mV sits in the line like this.]}
+
+\subsection{Calibration algorithm}
+\preview{[Pseudocode blocks look like Algorithm~\ref{alg:ltt}.]}
+
+\begin{algorithm}[t]
+\caption{Learn-then-Test threshold search}
+\label{alg:ltt}
+\begin{algorithmic}[1]
+\Require calibration scores $u_{1..n}$, errors $e_{1..n}$; tolerance $\tau$, rate $\alpha$, confidence $\delta$
+\Ensure threshold $\hat\lambda$, or \textsc{AcceptNone}
+\State $\Lambda \gets$ percentiles 1--100 of $u$, strictest first
+\State $j \gets 0$
+\For{$\lambda_k \in \Lambda$}
+  \State $A_k \gets |\{i : u_i \le \lambda_k\}|$
+  \State $B_k \gets |\{i : u_i \le \lambda_k,\ e_i > \tau\}|$
+  \State $p_k \gets \mathrm{BinomCDF}(B_k;\, A_k,\, \alpha)$
+  \If{$p_k > \delta$} \textbf{break} \EndIf
+  \State $j \gets k$
+\EndFor
+\State \Return $\lambda_j$ if $j > 0$, else \textsc{AcceptNone}
+\end{algorithmic}
+\end{algorithm}
+
+\section{Results}
+\preview{[Tables put their caption above, as Table~\ref{tab:ranking} shows. Numbers here are the real test-split values.]}
+
+\begin{table}[t]
+\caption{Error ranking on the test split (30,864 regions, 297 records); single members as mean $\pm$ SD}
+\label{tab:ranking}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Scorer & Spearman $\rho$ & AUROC, $\tau=0.1$\,mV \\
+\midrule
+Inspector, ensemble of 5 & 0.987 & 0.995 \\
+Single member ($n=5$) & $0.9856 \pm 0.0003$ & $0.9943 \pm 0.0002$ \\
+B1, digitizer internals & 0.761 & 0.864 \\
+B2, render-and-compare & $-0.099$ & 0.507 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig4_far_validity_rq2.pdf}
+  \caption{Realised false-accept rate on the test split against the target $\alpha$ at all nine operating points. Bars: 90\,\% record-level bootstrap intervals.}
+  \label{fig:far}
+\end{figure}
+
+\preview{[A single-column chart looks like Fig.~\ref{fig:far}; a full-width chart like Fig.~\ref{fig:ranking}.]}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_ranking_rq1_rq3.pdf}
+  \caption{Error ranking of every scorer on the test split, with 90\,\% record-level bootstrap intervals.}
+  \label{fig:ranking}
+\end{figure*}
+
+\section{Discussion}
+\preview{[Discussion text.]}
+
+\section{Conclusion and Future Work}
+\preview{[Conclusion text.]}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

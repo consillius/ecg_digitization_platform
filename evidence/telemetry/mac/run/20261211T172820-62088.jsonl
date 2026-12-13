@@ -1,0 +1,17 @@
+{"t": "2026-12-11T17:28:23Z", "service": "run", "event": "info", "message": "WARNING: uncalibrated run: scorer device class: bundle 'cuda', this machine 'mps'; digitizer device class: bundle 'cuda', this machine 'mps'"}
+{"t": "2026-12-11T17:28:23Z", "service": "run", "event": "info", "message": "bundle v1-cuda (ens_v1, 5 members), point headline, scorer mps bf16, digitizer mps"}
+{"t": "2026-12-11T17:28:23Z", "service": "run", "event": "info", "message": "[1/14] D1_000121_01.pdf: rejected (UNREADABLE: D1_000121_01.pdf: not a JPEG, PNG or TIFF file) in 0.0 s -> D1_000121_01"}
+{"t": "2026-12-11T17:28:48Z", "service": "run", "event": "info", "message": "[2/14] photos/D1_000121_06.jpeg: 6 accepted, 0 repaired, 7 flagged in 25.7 s -> photos__D1_000121_06"}
+{"t": "2026-12-11T17:29:01Z", "service": "run", "event": "info", "message": "[3/14] photos/D1_000121_07.jpeg: 13 accepted, 0 repaired, 0 flagged in 12.8 s -> photos__D1_000121_07"}
+{"t": "2026-12-11T17:29:21Z", "service": "run", "event": "info", "message": "[4/14] photos/D1_000800_06.jpeg: 9 accepted, 0 repaired, 4 flagged in 19.8 s -> photos__D1_000800_06"}
+{"t": "2026-12-11T17:29:28Z", "service": "run", "event": "info", "message": "[5/14] photos/D1_000800_07.jpeg: 13 accepted, 0 repaired, 0 flagged in 6.8 s -> photos__D1_000800_07"}
+{"t": "2026-12-11T17:29:38Z", "service": "run", "event": "info", "message": "[6/14] photos/D1_000861_06.jpeg: 13 accepted, 0 repaired, 0 flagged in 10.4 s -> photos__D1_000861_06"}
+{"t": "2026-12-11T17:29:43Z", "service": "run", "event": "info", "message": "[7/14] photos/D1_000861_07.jpeg: 13 accepted, 0 repaired, 0 flagged in 5.3 s -> photos__D1_000861_07"}
+{"t": "2026-12-11T17:29:46Z", "service": "run", "event": "info", "message": "[8/14] scans/D1_000121_04.jpeg: 12 accepted, 0 repaired, 1 flagged in 2.5 s -> scans__D1_000121_04"}
+{"t": "2026-12-11T17:29:48Z", "service": "run", "event": "info", "message": "[9/14] scans/D1_000121_05.jpeg: 11 accepted, 0 repaired, 2 flagged in 2.5 s -> scans__D1_000121_05"}
+{"t": "2026-12-11T17:29:51Z", "service": "run", "event": "info", "message": "[10/14] scans/D1_000800_04.jpeg: 13 accepted, 0 repaired, 0 flagged in 2.5 s -> scans__D1_000800_04"}
+{"t": "2026-12-11T17:29:53Z", "service": "run", "event": "info", "message": "[11/14] scans/D1_000800_05.jpeg: 12 accepted, 0 repaired, 1 flagged in 2.4 s -> scans__D1_000800_05"}
+{"t": "2026-12-11T17:29:56Z", "service": "run", "event": "info", "message": "[12/14] scans/D1_000861_04.jpeg: 13 accepted, 0 repaired, 0 flagged in 2.5 s -> scans__D1_000861_04"}
+{"t": "2026-12-11T17:29:58Z", "service": "run", "event": "info", "message": "[13/14] scans/D1_000861_05.jpeg: 13 accepted, 0 repaired, 0 flagged in 2.4 s -> scans__D1_000861_05"}
+{"t": "2026-12-11T17:29:58Z", "service": "run", "event": "info", "message": "[14/14] thumbnail_small.jpg: rejected (LOW_RESOLUTION: 800x620 px; the short side must be at least 1000 px) in 0.0 s -> thumbnail_small"}
+{"t": "2026-12-11T17:29:58Z", "service": "run", "event": "info", "message": "14 image(s): {'processed': 12, 'rejected': 2}; 15 flagged lead(s) -> data/runtime_demo/out"}

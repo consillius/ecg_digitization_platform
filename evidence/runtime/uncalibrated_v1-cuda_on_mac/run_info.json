@@ -1,0 +1,55 @@
+{
+ "bundle": {
+  "dir": "data/bundles/v1-cuda",
+  "version": "v1-cuda",
+  "model_id": "ens_v1",
+  "members": 5,
+  "calibrated_on": {
+   "scorer": {
+    "device_class": "cuda",
+    "amp_dtype": "bf16",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "torch": "2.15.0+cu132",
+    "batch": 64
+   },
+   "digitizer": {
+    "device_class": "cuda",
+    "placement": "gpu",
+    "timeout_s": 60.0
+   }
+  }
+ },
+ "operating_point": {
+  "name": "headline",
+  "tau_mv": 0.1,
+  "alpha": 0.1,
+  "delta": 0.1,
+  "threshold_u": -1.990625,
+  "accept_none": false,
+  "q_hat": 1.1131501346815693
+ },
+ "machine": {
+  "scorer": {
+   "device": "mps",
+   "device_class": "mps",
+   "amp_dtype": "bf16",
+   "torch": "2.15.0"
+  },
+  "digitizer": {
+   "device": "mps",
+   "placement": "hybrid",
+   "device_class": "mps"
+  }
+ },
+ "calibration": {
+  "mismatch": [
+   "scorer device class: bundle 'cuda', this machine 'mps'",
+   "digitizer device class: bundle 'cuda', this machine 'mps'"
+  ],
+  "calibrated": false,
+  "allow_uncalibrated": true
+ },
+ "startup_s": 2.59,
+ "run_s": 95.7,
+ "n_files": 14
+}

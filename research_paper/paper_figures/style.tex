@@ -1,0 +1,67 @@
+% Shared look of the paper's diagrams. Colours from docs/structurizer-style.md:
+% container #1f4e79, component #2e75b6, person #08427b, external system #8c8c8c.
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage[none]{hyphenat}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,calc,shapes.geometric,arrows.meta,backgrounds}
+
+\definecolor{ccontainer}{HTML}{1F4E79}
+\definecolor{ccomponent}{HTML}{2E75B6}
+\definecolor{cperson}{HTML}{08427B}
+\definecolor{cexternal}{HTML}{8C8C8C}
+\definecolor{cedge}{HTML}{6B6B6B}
+\definecolor{cedgetext}{HTML}{3F3F3F}
+\definecolor{cgroup}{HTML}{8F8F8F}
+\definecolor{caccept}{HTML}{E8F1FB}
+
+\tikzset{
+  box/.style={rectangle, rounded corners=3pt, align=center, text=white, inner sep=3pt,
+              minimum height=1.25cm, text width=#1, font=\scriptsize},
+  box/.default=3.3cm,
+  container/.style={box=#1, fill=ccontainer},
+  container/.default=3.3cm,
+  component/.style={box=#1, fill=ccomponent},
+  component/.default=3.3cm,
+  external/.style={box=#1, fill=cexternal},
+  external/.default=3.3cm,
+  person/.style={box=#1, fill=cperson},
+  person/.default=3.3cm,
+  % stores: cylinder for tables, folder (tab drawn on top) for file stores
+  table/.style={cylinder, shape border rotate=90, aspect=0.18, fill=ccontainer, text=white,
+                align=center, text width=#1, inner sep=2pt, minimum height=1.25cm, font=\scriptsize},
+  table/.default=2.7cm,
+  folder/.style={rectangle, fill=ccontainer, text=white, align=center, text width=#1,
+                 inner sep=3pt, minimum height=1.15cm, font=\scriptsize,
+                 append after command={
+                   \pgfextra{\fill[ccontainer] ($(\tikzlastnode.north west)+(0,-0.02)$) -- ++(0,0.16)
+                     -- ++(0.75,0) -- ++(0.12,-0.16) -- cycle;}}},
+  folder/.default=2.7cm,
+  group/.style={draw=cgroup, dashed, rounded corners=4pt, inner sep=7pt, line width=0.5pt},
+  boundary/.style={draw=cgroup, rounded corners=5pt, inner sep=9pt, line width=0.6pt},
+  grouplabel/.style={text=cgroup, font=\scriptsize, anchor=north west, inner sep=2.5pt},
+  % a group whose fit leaves room for its label above the boxes
+  pad/.style={label={}},
+  flow/.style={-{Stealth[length=4pt,width=3pt]}, draw=cedge, dashed, line width=0.55pt},
+  strong/.style={-{Stealth[length=5pt,width=4pt]}, draw=cedge, line width=1.1pt},
+  lbl/.style={font=\tiny, text=cedgetext, fill=white, inner sep=1pt, align=center},
+  % flowchart
+  step/.style={rectangle, rounded corners=2pt, draw=ccontainer, line width=0.6pt, fill=white,
+               align=center, text width=#1, inner sep=3pt, minimum height=0.7cm, font=\scriptsize},
+  step/.default=3.6cm,
+  decision/.style={diamond, aspect=2.3, draw=ccontainer, line width=0.6pt, fill=white,
+                   align=center, text width=#1, inner sep=0.5pt, font=\scriptsize},
+  decision/.default=2.6cm,
+  terminal/.style={rectangle, rounded corners=0.35cm, fill=ccontainer, text=white, align=center,
+                   text width=#1, inner sep=3pt, minimum height=0.7cm, font=\scriptsize},
+  terminal/.default=3.6cm,
+  outcome/.style={rectangle, rounded corners=2pt, fill=#1, text=white, align=center,
+                  text width=3.0cm, inner sep=3pt, minimum height=0.7cm, font=\scriptsize},
+  arrow/.style={-{Stealth[length=4pt,width=3pt]}, draw=cedge, line width=0.6pt},
+  yes/.style={font=\tiny\bfseries, text=cedgetext, inner sep=1pt},
+}
+
+% name, [technology], description
+\newcommand{\unit}[3]{\textbf{\footnotesize #1}\\[-0.5pt]{\fontsize{5.4}{6}\selectfont [#2]}\\[0.5pt]#3}

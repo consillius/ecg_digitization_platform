@@ -1,0 +1,10 @@
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.05_alpha0.05: u <= -2.8031, yield 0.501, FAR 0.048 (strict: yield on all 0.478)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.05_alpha0.10: u <= -2.7406, yield 0.531, FAR 0.084 (strict: yield on all 0.540)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.05_alpha0.20: u <= -2.5656, yield 0.611, FAR 0.193 (strict: yield on all 0.611)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.10_alpha0.05: u <= -2.1219, yield 0.780, FAR 0.046 (strict: yield on all 0.753)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": "          headline: u <= -1.9906, yield 0.820, FAR 0.088 (strict: yield on all 0.806)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.10_alpha0.20: u <= -1.5141, yield 0.930, FAR 0.194 (strict: yield on all 0.905)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.20_alpha0.05: u <= -1.2875, yield 0.960, FAR 0.045 (strict: yield on all 0.958)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.20_alpha0.10: u <= 0.1797, yield 1.000, FAR 0.083 (strict: yield on all 0.997)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": " tau0.20_alpha0.20: u <= 0.1797, yield 1.000, FAR 0.083 (strict: yield on all 0.997)"}
+{"t": "2026-12-11T13:08:28Z", "service": "calibrate", "event": "info", "message": "ens_v1: 30912 regions units, q_hat 1.113 -> ../calibration/cuda/calibration.json"}

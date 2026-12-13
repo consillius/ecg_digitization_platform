@@ -133,6 +133,12 @@ def _bundle(a: argparse.Namespace) -> int:
                       a.timeout, a.operating_point)
 
 
+def _bundle_convert(a: argparse.Namespace) -> int:
+    from ecgqg.learn import bundle
+
+    return bundle.convert(a.src, a.out, a.version)
+
+
 def _run(a: argparse.Namespace) -> int:
     from ecgqg.runtime import runner
 
@@ -148,7 +154,8 @@ def _evaluate(a: argparse.Namespace) -> int:
 
 
 BUILD = {"index": _index, "split": _split, "digitize-all": _digitize_all, "labels": _labels, "shards": _shards,
-         "train": _train, "score": _score, "calibrate": _calibrate, "bundle": _bundle, "baselines": _baselines,
+         "train": _train, "score": _score, "calibrate": _calibrate, "bundle": _bundle,
+         "bundle-convert": _bundle_convert, "baselines": _baselines,
          "run": _run, "evaluate": _evaluate}
 
 
@@ -245,6 +252,11 @@ def _build_parsers(sub) -> None:  # type: ignore[no-untyped-def]
     p.add_argument("--version", help="bundle version (default: the --out directory's name)")
     p.add_argument("--timeout", type=float, default=60.0, help="digitizer time limit per image for the runner, s")
     p.add_argument("--operating-point", default="headline", help="the runner's default operating point")
+
+    p = sub.add_parser("bundle-convert", help="C4: rewrite a schema 1.0 bundle (.pt members) as 1.1 (safetensors)")
+    p.add_argument("--src", required=True, help="the schema 1.0 bundle")
+    p.add_argument("--out", required=True, help="new bundle directory (never overwritten)")
+    p.add_argument("--version", help="bundle version (default: the --out directory's name)")
 
 
 def _runtime_parsers(sub) -> None:  # type: ignore[no-untyped-def]

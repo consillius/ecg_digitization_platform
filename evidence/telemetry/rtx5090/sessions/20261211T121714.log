@@ -1,0 +1,134 @@
+[session 12:17:14] commit a955c7d, steps: score:ens_v1:calib score:ens_v1:test score:abl_image_only:calib score:abl_image_only:test score:abl_no_grid:calib score:abl_no_grid:test, deadline 2026-12-11 13:12
+[session 12:17:14] start score:ens_v1:calib: .venv/bin/python -m ecgqg.cli score --runs runs/ens_v1/seed0 runs/ens_v1/seed1 runs/ens_v1/seed2 runs/ens_v1/seed3 runs/ens_v1/seed4 --split calib --shards data/build/shards --out data/build/predictions/calib_ens_v1.parquet --workers 8
+[score     6.2s] ens_v1: 5 member(s) on 30912 calib regions, cuda bf16, batch 64, 8 loader workers
+[score   211.9s] ens_v1 calib: Spearman 0.9855, AUROC@0.1 0.991133521194592, 30912 regions in 203 s -> data/build/predictions/calib_ens_v1.parquet
+{
+ "model_id": "ens_v1",
+ "split": "calib",
+ "n": 30912,
+ "ensemble": {
+  "spearman": 0.9854688512290524,
+  "mae_log": 0.07730956004333041,
+  "map_mae_log": 0.15919366716198666,
+  "n": 30912,
+  "auroc@0.05": 0.9925838617480237,
+  "bad_share@0.05": 0.5058553312629399,
+  "auroc@0.1": 0.991133521194592,
+  "bad_share@0.1": 0.24993530020703933,
+  "auroc@0.2": 0.9909558749005098,
+  "bad_share@0.2": 0.08300983436853002,
+  "hit@0.1": 0.9883510225213564
+ }
+}
+[session 12:20:54] end score:ens_v1:calib: exit 0
+[session 12:20:54] start score:ens_v1:test: .venv/bin/python -m ecgqg.cli score --runs runs/ens_v1/seed0 runs/ens_v1/seed1 runs/ens_v1/seed2 runs/ens_v1/seed3 runs/ens_v1/seed4 --split test --shards data/build/shards --out data/build/predictions/test_ens_v1.parquet --workers 8
+[score     8.3s] ens_v1: 5 member(s) on 30864 test regions, cuda bf16, batch 64, 8 loader workers
+[score   219.5s] ens_v1 test: Spearman 0.9872, AUROC@0.1 0.9949329773369032, 30864 regions in 211 s -> data/build/predictions/test_ens_v1.parquet
+{
+ "model_id": "ens_v1",
+ "split": "test",
+ "n": 30864,
+ "ensemble": {
+  "spearman": 0.9872374916253551,
+  "mae_log": 0.07224968016349967,
+  "map_mae_log": 0.14916499758770269,
+  "n": 30864,
+  "auroc@0.05": 0.9932128488226887,
+  "bad_share@0.05": 0.48130508035251424,
+  "auroc@0.1": 0.9949329773369032,
+  "bad_share@0.1": 0.23266588906169,
+  "auroc@0.2": 0.9962531319396936,
+  "bad_share@0.2": 0.06690642820114048,
+  "hit@0.1": 0.9855173374181869
+ }
+}
+[session 12:24:39] end score:ens_v1:test: exit 0
+[session 12:24:39] start score:abl_image_only:calib: .venv/bin/python -m ecgqg.cli score --runs runs/abl_image_only/seed0 --split calib --shards data/build/shards --out data/build/predictions/calib_abl_image_only.parquet --workers 8
+[score     5.5s] abl_image_only: 1 member(s) on 30912 calib regions, cuda bf16, batch 64, 8 loader workers
+[score    50.4s] abl_image_only calib: Spearman 0.9694, AUROC@0.1 0.982977414312184, 30912 regions in 44 s -> data/build/predictions/calib_abl_image_only.parquet
+{
+ "model_id": "abl_image_only",
+ "split": "calib",
+ "n": 30912,
+ "ensemble": {
+  "spearman": 0.9693564707485399,
+  "mae_log": 0.1099333543360337,
+  "map_mae_log": 0.20380137956661915,
+  "n": 30912,
+  "auroc@0.05": 0.9844385891995013,
+  "bad_share@0.05": 0.5058553312629399,
+  "auroc@0.1": 0.982977414312184,
+  "bad_share@0.1": 0.24993530020703933,
+  "auroc@0.2": 0.9804799177670825,
+  "bad_share@0.2": 0.08300983436853002,
+  "hit@0.1": 0.983691431529899
+ }
+}
+[session 12:25:34] end score:abl_image_only:calib: exit 0
+[session 12:25:34] start score:abl_image_only:test: .venv/bin/python -m ecgqg.cli score --runs runs/abl_image_only/seed0 --split test --shards data/build/shards --out data/build/predictions/test_abl_image_only.parquet --workers 8
+[score     5.3s] abl_image_only: 1 member(s) on 30864 test regions, cuda bf16, batch 64, 8 loader workers
+[score    49.4s] abl_image_only test: Spearman 0.9714, AUROC@0.1 0.9867586024883761, 30864 regions in 43 s -> data/build/predictions/test_abl_image_only.parquet
+{
+ "model_id": "abl_image_only",
+ "split": "test",
+ "n": 30864,
+ "ensemble": {
+  "spearman": 0.971389875367068,
+  "mae_log": 0.10311507520558515,
+  "map_mae_log": 0.19096548611773517,
+  "n": 30864,
+  "auroc@0.05": 0.9852303312473236,
+  "bad_share@0.05": 0.48130508035251424,
+  "auroc@0.1": 0.9867586024883761,
+  "bad_share@0.1": 0.23266588906169,
+  "auroc@0.2": 0.9870456811496431,
+  "bad_share@0.2": 0.06690642820114048,
+  "hit@0.1": 0.9792508007241332
+ }
+}
+[session 12:26:29] end score:abl_image_only:test: exit 0
+[session 12:26:29] start score:abl_no_grid:calib: .venv/bin/python -m ecgqg.cli score --runs runs/abl_no_grid/seed0 --split calib --shards data/build/shards --out data/build/predictions/calib_abl_no_grid.parquet --workers 8
+[score     5.6s] abl_no_grid: 1 member(s) on 30912 calib regions, cuda bf16, batch 64, 8 loader workers
+[score    50.4s] abl_no_grid calib: Spearman 0.9819, AUROC@0.1 0.9896099359368203, 30912 regions in 44 s -> data/build/predictions/calib_abl_no_grid.parquet
+{
+ "model_id": "abl_no_grid",
+ "split": "calib",
+ "n": 30912,
+ "ensemble": {
+  "spearman": 0.9818907620849879,
+  "mae_log": 0.08724959150606937,
+  "map_mae_log": 0.17963701605096344,
+  "n": 30912,
+  "auroc@0.05": 0.99064434756333,
+  "bad_share@0.05": 0.5058553312629399,
+  "auroc@0.1": 0.9896099359368203,
+  "bad_share@0.1": 0.24993530020703933,
+  "auroc@0.2": 0.9895133535001921,
+  "bad_share@0.2": 0.08300983436853002,
+  "hit@0.1": 0.9879627232720684
+ }
+}
+[session 12:27:24] end score:abl_no_grid:calib: exit 0
+[session 12:27:24] start score:abl_no_grid:test: .venv/bin/python -m ecgqg.cli score --runs runs/abl_no_grid/seed0 --split test --shards data/build/shards --out data/build/predictions/test_abl_no_grid.parquet --workers 8
+[score     5.1s] abl_no_grid: 1 member(s) on 30864 test regions, cuda bf16, batch 64, 8 loader workers
+[score    51.7s] abl_no_grid test: Spearman 0.9836, AUROC@0.1 0.9936286402968071, 30864 regions in 46 s -> data/build/predictions/test_abl_no_grid.parquet
+{
+ "model_id": "abl_no_grid",
+ "split": "test",
+ "n": 30864,
+ "ensemble": {
+  "spearman": 0.9835589514243377,
+  "mae_log": 0.08342209967224595,
+  "map_mae_log": 0.16943066297362996,
+  "n": 30864,
+  "auroc@0.05": 0.9911226895490607,
+  "bad_share@0.05": 0.48130508035251424,
+  "auroc@0.1": 0.9936286402968071,
+  "bad_share@0.1": 0.23266588906169,
+  "auroc@0.2": 0.9950027186005836,
+  "bad_share@0.2": 0.06690642820114048,
+  "hit@0.1": 0.9844032864503551
+ }
+}
+[session 12:28:19] end score:abl_no_grid:test: exit 0
+[session 12:28:19] all steps done

@@ -1,0 +1,19 @@
+{
+  "seed": 0,
+  "split_hash": "7450143591f64f41a98bb3337d10576310e5982e7da529839256bb8a4cab2699",
+  "digitizer_commit": "345f44e3f94769be6c7eef43d30ec71a887d5fca",
+  "renderer_version": "1.1",
+  "codec_version": "1.0",
+  "labels_sha256": "b3c4b52ce7b8a7b8e5e29a51519b2e212b3b5008c77a55073fc52ce6851542a2",
+  "shards": "data/build/shards",
+  "n_train": 130288,
+  "n_val": 14448,
+  "train_hard_share": 0.23921619796143928,
+  "code_commit": "c4335875b1279e074c4409c21a49c60b923baab4",
+  "timm": "1.0.31",
+  "device": "cuda",
+  "device_class": "cuda",
+  "amp_dtype": "bf16",
+  "torch": "2.15.0+cu132",
+  "gpu": "NVIDIA GeForce RTX 5090"
+}

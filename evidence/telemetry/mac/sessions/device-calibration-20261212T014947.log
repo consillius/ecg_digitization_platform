@@ -1,0 +1,46 @@
+[device-calibration 01:49:47] commit 04599c0, device mps (auto), work data/calib_mps, steps: labels shards score calibrate bundle
+[device-calibration 01:49:47] start labels: caffeinate -i nice -n 10 .venv/bin/python -m ecgqg.cli labels --cache data/calib_mps/cache --index data/calib_mps/index.parquet --splits data/calib_mps/splits.json --out data/calib_mps/labels.parquet --workers 4
+[labels    12.1s] 9244 regions from {'done': 587, 'failed': 4} images: 8848 ok, unlabelable {'non_standard_layout': 332, 'image_failed:NO_LAYOUT': 64}; median error 0.050 mV, share > 0.1 mV 0.244
+[device-calibration 01:49:59] end labels: exit 0 after 12 s
+[device-calibration 01:49:59] start shards: caffeinate -i nice -n 10 .venv/bin/python -m ecgqg.cli shards --split calib --labels data/calib_mps/labels.parquet --splits data/calib_mps/splits.json --cache data/calib_mps/cache --out data/calib_mps/shards --workers 4
+[shards     0.3s] calib: rendering 8848 regions from 553 images with 4 workers
+[shards    58.0s] calib: 8848 samples, 2 shard(s), 1638.2 MB (185 kB/sample), 0 skipped
+[device-calibration 01:50:58] end shards: exit 0 after 59 s
+[device-calibration 01:50:58] start score: caffeinate -i nice -n 10 .venv/bin/python -m ecgqg.cli score --runs data/rtx/runs/ens_v1/seed* --split calib --shards data/calib_mps/shards --out data/calib_mps/predictions/calib_ens_v1.parquet --model-id ens_v1
+[score     1.1s] ens_v1: 5 member(s) on 8848 calib regions, mps bf16, batch 32, 5 loader workers
+[score   699.6s] ens_v1 calib: Spearman 0.9839, AUROC@0.1 0.9893984884994296, 8848 regions in 698 s -> data/calib_mps/predictions/calib_ens_v1.parquet
+{
+ "model_id": "ens_v1",
+ "split": "calib",
+ "n": 8848,
+ "ensemble": {
+  "spearman": 0.9839070043041761,
+  "mae_log": 0.0776945363817747,
+  "map_mae_log": 0.15884110079235103,
+  "n": 8848,
+  "auroc@0.05": 0.9917804930227553,
+  "bad_share@0.05": 0.5016952983725136,
+  "auroc@0.1": 0.9893984884994296,
+  "bad_share@0.1": 0.24355786618444847,
+  "auroc@0.2": 0.9896026835152938,
+  "bad_share@0.2": 0.08092224231464738,
+  "hit@0.1": 0.9870069605568446
+ }
+}
+[device-calibration 02:24:16] end score: exit 0 after 1998 s
+[device-calibration 02:24:16] start calibrate: caffeinate -i nice -n 10 .venv/bin/python -m ecgqg.cli calibrate --pred data/calib_mps/predictions/calib_ens_v1.parquet --labels data/calib_mps/labels.parquet --splits data/calib_mps/splits.json --out data/calib_mps/calibration/calibration.json
+[calibrate     0.8s]  tau0.05_alpha0.05: u <= -2.8094, yield 0.501, FAR 0.044 (strict: yield on all 0.488)
+[calibrate     0.8s]  tau0.05_alpha0.10: u <= -2.7313, yield 0.540, FAR 0.090 (strict: yield on all 0.513)
+[calibrate     0.8s]  tau0.05_alpha0.20: u <= -2.5812, yield 0.611, FAR 0.186 (strict: yield on all 0.599)
+[calibrate     0.8s]  tau0.10_alpha0.05: u <= -2.1375, yield 0.781, FAR 0.039 (strict: yield on all 0.759)
+[calibrate     0.8s]           headline: u <= -1.9672, yield 0.830, FAR 0.091 (strict: yield on all 0.845)
+[calibrate     0.8s]  tau0.10_alpha0.20: u <= -1.5203, yield 0.930, FAR 0.187 (strict: yield on all 0.924)
+[calibrate     0.8s]  tau0.20_alpha0.05: u <= -1.3047, yield 0.960, FAR 0.043 (strict: yield on all 0.947)
+[calibrate     0.8s]  tau0.20_alpha0.10: u <= 0.1300, yield 1.000, FAR 0.081 (strict: yield on all 1.000)
+[calibrate     0.8s]  tau0.20_alpha0.20: u <= 0.1300, yield 1.000, FAR 0.081 (strict: yield on all 1.000)
+[calibrate     0.8s] ens_v1: 8848 regions units, q_hat 1.113 -> data/calib_mps/calibration/calibration.json
+[device-calibration 02:24:17] end calibrate: exit 0 after 1 s
+[device-calibration 02:24:17] start bundle: caffeinate -i nice -n 10 .venv/bin/python -m ecgqg.cli bundle --runs data/rtx/runs/ens_v1/seed* --calibration data/calib_mps/calibration/calibration.json --digitizer-device mps --digitizer-placement auto --out data/bundles/v1-mps
+[bundle     1.7s] bundle v1-mps: 5 member(s), ens_v1, scorer mps/bf16, digitizer mps (hybrid) -> data/bundles/v1-mps
+[device-calibration 02:24:19] end bundle: exit 0 after 2 s
+[device-calibration 02:24:19] all steps done

@@ -17,6 +17,7 @@ predictions/
 bundles/
 results/
 logs/
+project_documentation/
 
 # secrets
 .env

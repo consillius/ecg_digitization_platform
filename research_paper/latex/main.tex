@@ -1,0 +1,470 @@
+\documentclass[conference]{IEEEtran}
+% ============================================================================ packages
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}  % Latin Modern typeface; delete this line for the standard IEEE Times look
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.5}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.7}
+\setcounter{dbltopnumber}{2}
+\setcounter{topnumber}{3}
+\raggedbottom
+
+\newcommand{\FAR}{\mathrm{FAR}}
+\newcommand{\ecgqg}{\texttt{ecgqg}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ============================================================================ title, author, abstract
+\newsavebox{\abstractbox}
+\sbox{\abstractbox}{%
+  \begin{minipage}{0.80\textwidth}
+    \centering{\large\bfseries Abstract}\par\vspace{0.5\baselineskip}
+    \small\justifying
+    Paper electrocardiograms (ECGs) hold decades of clinical history, but deep-learning diagnostics need digital signals, and current digitizers do not report which of the leads they reconstruct are wrong. We present a deployable pipeline that leaves an off-the-shelf digitizer unchanged and certifies its output lead by lead. A ConvNeXt inspector reads each lead region together with the digitizer's own trace and grid redrawn onto it, and predicts the digitization error without ground truth. Learn-then-Test calibration turns its score into an accept rule with a finite-sample guarantee: with confidence $1-\delta$, at most a fraction $\alpha$ of accepted leads deviates from the true signal by more than a tolerance $\tau$. Flagged limb leads are rebuilt from accepted ones through the Einthoven--Goldberger relations, and the whole pipeline runs as one command on CUDA and Apple-silicon machines. On 30{,}864 lead regions from 297 held-out records of ECG-Image-Database, the inspector ranks errors with Spearman $\rho = 0.987$ against 0.761 for a model on digitizer internals. At $\tau = 0.1$\,mV and $\alpha = \delta = 0.1$ it accepts 83.4\,\% of leads with a realised false-accept rate of 8.2\,\% (90\,\% CI 7.7--8.7\,\%), where 23.3\,\% of leads are bad before gating; the stronger baseline accepts 69.6\,\%. The guarantee holds at all nine operating points tested, recalibration on a second device class moves the threshold by 0.02, and rebuilt limb leads improve but do not earn the same guarantee. Certified acceptance makes digitized ECG archives usable at scale, with the share of untrustworthy leads bounded in advance.
+    \par\vspace{0.6\baselineskip}
+    \noindent\textbf{Index Terms}---ECG digitization, quality control, distribution-free uncertainty quantification, Learn-then-Test, risk control, deep learning, deployment.
+  \end{minipage}}
+
+\title{From Paper to Trusted Signal: A Deployable Pipeline for Error-Certified ECG Digitization}
+
+\author{\IEEEauthorblockN{Salahiddin Ruziev}
+\IEEEauthorblockA{\textit{Department of Computer Science, School of Engineering} \\
+\textit{Central Asian University}\\
+Tashkent, Uzbekistan \\
+230535@centralasian.uz}
+\\[1.6\baselineskip]\usebox{\abstractbox}\vspace{0.4\baselineskip}}
+
+\maketitle
+
+% ============================================================================ I. INTRODUCTION
+\section{Introduction}
+\label{sec:intro}
+
+The 12-lead electrocardiogram is the most widely recorded cardiac test, and for most of its history it was printed on paper. Deep networks now detect arrhythmias and structural disease from digital ECG signals at specialist level~\cite{hannun2019cardiologist,ribeiro2020automatic}, but they cannot read a scan or a photograph of a printout. Turning paper ECGs back into signals would open decades of archived recordings to these methods, which is why digitization was the theme of the 2024 George B. Moody PhysioNet Challenge~\cite{reyna2024challenge}.
+
+Digitizers have improved quickly, from semi-automatic tools~\cite{baydoun2019high,santamonica2024ecgminer} to fully automatic deep-learning pipelines~\cite{wu2022fully,krones2024hough,stenhede2026digitizing}. Their accuracy is reported against ground truth, as mean signal-to-noise ratio or correlation over a benchmark. A user digitizing an archive has no ground truth, and an average says nothing about the particular lead in front of them. Errors are not rare: on ECG-Image-Database~\cite{reyna2024database}, 23\,\% of the lead regions reconstructed by a state-of-the-art open-source digitizer~\cite{stenhede2026digitizing} deviate from the true signal by more than 0.1\,mV (Section~\ref{sec:results}). On real clinical archives the same digitizer has been reported to return only 2.5 valid leads per image~\cite{li2026vlm}. The research problem is therefore not another digitizer, but a way to tell, for every reconstructed lead, whether it can be trusted, with a promise about how often that judgement is wrong.
+
+\subsection{Related work}
+\label{sec:related}
+
+\textit{ECG digitization.} Classical tools remove the grid by colour thresholding and trace the curve, often with manual steps~\cite{baydoun2019high}; ECGMiner automates layout detection and extraction~\cite{santamonica2024ecgminer}. Deep-learning pipelines segment the trace with convolutional networks and vectorise it~\cite{wu2022fully}. The Challenge winner combined Hough-transform deskewing with a U-Net~\cite{krones2024hough}, and Open-ECG-Digitizer added perspective correction and layout identification and was validated on scans and phone photos~\cite{stenhede2026digitizing}. Training data come from ECG-Image-Kit, which renders realistic paper images from PTB-XL and other signals~\cite{shivashankara2024kit,wagner2020ptbxl,goldberger2000physionet}, and ECG-Image-Database adds physically degraded prints with ground truth~\cite{reyna2024database}. None of these methods reports a per-lead reliability estimate. Open-ECG-Digitizer marks only hard failures, such as an invisible lead~\cite{stenhede2026digitizing}.
+
+\textit{Quality control of automated outputs.} The closest work is \mbox{VLM-in-the-Loop}~\cite{li2026vlm}. It wraps existing digitizers, including Open-ECG-Digitizer, with a vision--language model that assigns each lead a pass, borderline or fail verdict and triggers corrections. It predicts no numeric error, separates good from poor reconstructions with an AUROC of 0.64, and gives no statistical guarantee. In medical imaging, predicting the quality of a segmentation without ground truth has been shown to work at scale~\cite{robinson2019qc}, which motivates learning the error directly. Selective prediction lets a model abstain to control risk~\cite{geifman2017selective}, and deep ensembles give stable uncertainty scores~\cite{lakshminarayanan2017ensembles}. Neither makes the abstention rule carry a guarantee.
+
+\textit{Distribution-free guarantees.} Conformal prediction guarantees finite-sample coverage for any model, assuming only that the data are exchangeable~\cite{vovk2005algorithmic,angelopoulos2023gentle}. Two frameworks extend this guarantee to arbitrary risks: risk-controlling prediction sets~\cite{bates2021rcps} and Learn-then-Test~\cite{angelopoulos2025ltt}, which treats each candidate threshold as a hypothesis to be tested, and per-pixel bounds have been derived for image-to-image regression~\cite{angelopoulos2022im2im}. Our false-accept rate is a risk conditional on acceptance, which is not monotone in the threshold; Learn-then-Test handles exactly this case, which is why we use it rather than split conformal prediction.
+
+\textit{Gap and design choices.} No published method predicts the error of each digitized ECG lead and certifies the accepted ones. We therefore pair a learned error predictor with Learn-then-Test calibration. For the predictor we use a ConvNeXt~\cite{liu2022convnext} pretrained on ImageNet~\cite{deng2009imagenet}, a strong convolutional backbone that accepts extra input channels cheaply. We compare it with two baselines that represent the alternatives: a gradient-boosted model~\cite{ke2017lightgbm} on the digitizer's internal uncertainty signals, and a render-and-compare rule that uses our overlay idea without learning.
+
+\begin{figure*}[!p]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_architecture.pdf}
+  \caption{Architecture of \ecgqg{} at build time. Dashed groups are planes; boxes are the stages, each with its command, technology and the machine it ran on; cylinders and folders are the artifact stores between stages. Arrows show data flow.}
+  \label{fig:arch}
+\end{figure*}
+
+\subsection{Research questions and objective}
+
+Our objective is to determine whether a learned, statistically calibrated quality gate can make the output of an unmodified paper-ECG digitizer trustworthy at the level of individual leads, and whether its guarantee survives deployment across hardware. Five research questions follow from it.
+
+\textbf{RQ1} (error prediction): how well can a deep model, given the page image and the digitizer's interpretation redrawn onto it, predict per-lead digitization error, compared with digitizer-internal features and render-and-compare?\par
+\textbf{RQ2} (certified acceptance): does Learn-then-Test calibration yield an accept rule whose false-accept rate on held-out records stays at or below $\alpha$, and how many leads does it accept compared with identically calibrated baselines?\par
+\textbf{RQ3} (diagnostic): how much of the inspector's skill comes from the redrawn trace, the redrawn grid and ensembling?\par
+\textbf{RQ4} (lead recovery): can flagged limb leads be rebuilt from accepted leads, and do rebuilt leads keep the guarantee?\par
+\textbf{RQ5} (deployment and robustness): does the guarantee transfer to a second device class, and how does the system degrade, fail and recover?
+
+\subsection{Contributions}
+
+This paper makes four contributions. (i) A learned per-lead error inspector that predicts digitization error without ground truth by comparing the page with the digitizer's redrawn trace and grid, with ablations that show where its skill comes from (RQ1, RQ3). (ii) A Learn-then-Test accept rule with a finite-sample guarantee on the false-accept rate of accepted leads and a per-lead error bound, validated on held-out records at nine operating points (RQ2). (iii) Bounded limb-lead recovery with an honest evaluation of where rebuilt leads do and do not earn the guarantee (RQ4). (iv) A deployable, device-aware pipeline that ties each calibration to the hardware it was measured on, recalibrates on a second device class, and isolates faults (RQ5).
+
+Section~\ref{sec:method} describes the system, the formulation, the algorithms and the experimental setup; Section~\ref{sec:results} reports the measurements; Section~\ref{sec:discussion} interprets them and discusses validity; Section~\ref{sec:conclusion} concludes.
+
+% ============================================================================ II. METHODOLOGY
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Problem formulation}
+\label{sec:formulation}
+
+A standard page shows twelve leads as three rows of four 2.5\,s regions, plus a 10\,s rhythm strip of lead II split into four tiles: 16 \emph{lead regions} in all. For region $r$, let $x$ be the true signal and $\hat x$ the digitizer's, both at 500\,Hz in mV over the region's window. The \emph{error} tolerates a time shift of up to 40\,ms and a constant offset, because a region's start on paper is approximate and clinical measurements are taken relative to the baseline:
+\begin{equation}
+  e_r = \min_{|s|\le 20,\ c\in\mathbb{R}} \sqrt{\frac{1}{|T_s|}\sum_{t\in T_s}\big(\hat x_t - x_{t+s} - c\big)^2},
+  \label{eq:error}
+\end{equation}
+where $T_s$ is the set of samples defined in both signals after the shift. Gain, shape errors, jumps and gaps all remain in $e_r$. A region is \emph{bad} at tolerance $\tau$ when $e_r>\tau$.
+
+An inspector maps each region to a score $u_r$, its predicted $\log(e_r + 0.01)$. The gate accepts region $r$ when $u_r \le \lambda$. For a population of regions, the \emph{yield} and the \emph{false-accept rate} of threshold $\lambda$ are
+\begin{equation}
+  Y(\lambda) = \Pr(u \le \lambda),\quad
+  \FAR_\tau(\lambda) = \Pr\big(e > \tau \mid u \le \lambda\big).
+  \label{eq:yieldfar}
+\end{equation}
+Given $n$ calibration regions, the task is to choose $\hat\lambda$ from data so that
+\begin{equation}
+  \Pr\big(\FAR_\tau(\hat\lambda) \le \alpha\big) \ge 1-\delta,
+  \label{eq:guarantee}
+\end{equation}
+where the outer probability is over the draw of the calibration set, and among thresholds that satisfy~\eqref{eq:guarantee} to maximise $Y(\hat\lambda)$. The headline operating point is $\tau = 0.1$\,mV and $\alpha = \delta = 0.1$; we also report the grid $\tau \in \{0.05, 0.1, 0.2\}$\,mV $\times$ $\alpha \in \{0.05, 0.1, 0.2\}$.
+
+\subsection{System architecture and deployment}
+\label{sec:architecture}
+
+Fig.~\ref{fig:arch} shows the platform, \ecgqg{}, as five planes around one shared core. The \emph{shared core} holds the data contracts, an adapter that runs Open-ECG-Digitizer~\cite{stenhede2026digitizing} unchanged and pinned by commit, the overlay renderer and the lead algebra. Build time and run time use the same core, so the inputs scored in deployment are rendered by exactly the code that rendered the training data. The \emph{build plane} indexes the dataset, splits it by record, digitizes every page in supervised worker processes with an atomic per-page cache, computes labels and writes training shards. The \emph{learning plane} trains and scores the inspector, calibrates it and packs a release bundle. The \emph{evaluation plane} computes the baselines and every reported metric on the test split. The \emph{runtime plane} is the product: \texttt{ecgqg run --input --output} turns a folder of images into one package per image.
+
+Code reaches both machines only through git, so they always run the same commit. GPU stages (digitization, training and scoring) ran on a shared workstation with an NVIDIA RTX~5090. After scoring, runs, prediction tables, labels and the calibration and test caches were copied to an Apple-silicon MacBook Pro with checksums verified. Calibration, bundling and evaluation ran there on the CPU, and the runtime ran there with the digitizer's networks on MPS. A bundle records the device class and numeric precision of the scores it was calibrated on. The runtime refuses a bundle from another device class unless explicitly overridden, and then marks every output as uncalibrated (Fig.~\ref{fig:flow}).
+
+
+
+\begin{figure*}[!tp]
+  \centering
+  \includegraphics[width=0.94\textwidth]{figures/fig2_runtime_flowchart.pdf}
+  \caption{Critical runtime path of \texttt{ecgqg run}. Left: one image, from the bundle check to the atomically written package. Right: the decision for each lead region, from rendering to accepted, flagged or repaired. R and W connect the two lanes.}
+  \label{fig:flow}
+\end{figure*}
+
+\subsection{Data and splits}
+\label{sec:data}
+
+We use ECG-Image-Database~\cite{reyna2024database}: images of 1{,}977 records (977 from PTB-XL, 1{,}000 from Emory Healthcare) printed with ECG-Image-Kit~\cite{shivashankara2024kit} and then scanned, photographed or degraded physically. We index its 13{,}770 raster images (5{,}908 scans, 5{,}908 phone photos and 1{,}954 generated images). We exclude 2{,}954 PDFs and 1{,}596 files printed in a non-standard 50\,mm/s layout that the digitizer does not support. Records, not images, are assigned to splits (seed 17), so all images of a record share one split: 1{,}245 train, 138 validation, 297 calibration and 297 test records (8{,}670, 960, 2{,}070 and 2{,}070 images). Labels follow~\eqref{eq:error} against the WFDB ground truth. The full build yields 206{,}512 labelled regions. The test split holds 30{,}864 labelled regions from 1{,}929 pages, with median error 0.048\,mV; 48\,\%, 23\,\% and 7\,\% of its regions exceed 0.05, 0.1 and 0.2\,mV.
+
+\subsection{Error inspector}
+\label{sec:inspector}
+
+Each region is presented as a six-channel $384\times768$ input. Channels 0--2 are the RGB crop of the straightened page. Channel 3 is the digitized trace redrawn with the digitizer's own grid scale and baseline, channel 4 the digitizer's estimated grid redrawn, and channel 5 its trace-probability map. When the digitizer is right, channel 3 sits on the ink and channel 4 on the printed grid; when it is wrong they disagree, and that disagreement is what the network learns to measure.
+
+The backbone is ConvNeXt-Tiny~\cite{liu2022convnext} pretrained on ImageNet~\cite{deng2009imagenet} (28\,M parameters). Its stem is widened to six channels, with the new filters initialised to the mean of the RGB filters. A scalar head (pooling, LayerNorm, two linear layers) predicts $\hat y = u$, and a map head (two 1-D convolutions over the width) predicts $\hat y_1,\dots,\hat y_{24}$, the log-error of 24 equal time slices. With $y = \log(e+0.01)$ and its slice-wise counterparts $y_k$, the training objective is
+\begin{equation}
+  \mathcal{L} = H_{0.5}(\hat y, y) + \frac{0.5}{24}\sum_{k=1}^{24} H_{0.5}(\hat y_k, y_k),
+  \label{eq:loss}
+\end{equation}
+where $H_{0.5}$ is the Huber loss~\cite{huber1964robust} with threshold 0.5. Training uses AdamW~\cite{loshchilov2019adamw} (learning rate $2\times10^{-4}$ for the backbone and $10^{-3}$ for the heads, weight decay 0.05, 500 warm-up steps, cosine decay), batch 64 in bf16 in PyTorch~\cite{paszke2019pytorch}, and epochs of 150{,}000 regions drawn so that about 30\,\% exceed 0.1\,mV. Each member trains for at most 12 epochs, stops after 3 epochs without improvement in validation Spearman correlation, and keeps its best checkpoint. Augmentation changes the appearance of the RGB channels only (brightness, contrast, blur, JPEG) and translates all six channels together by up to 8\,px; flips, rotations and rescaling are excluded because they would change what the label means. Five members with seeds 0--4 form an ensemble~\cite{lakshminarayanan2017ensembles}: $u$ is the mean of their scores, and the error map the mean of their maps.
+
+\subsection{Calibration and error bound}
+\label{sec:calibration}
+
+Algorithm~\ref{alg:ltt} sets the threshold on the calibration split only. Each candidate $\lambda_j$ tests the null hypothesis $\FAR_\tau(\lambda_j) > \alpha$ with the binomial p-value
+\begin{equation}
+  p_j = \sum_{b=0}^{B_j}\binom{A_j}{b}\alpha^{b}(1-\alpha)^{A_j-b},
+  \label{eq:pvalue}
+\end{equation}
+where $A_j$ regions are accepted and $B_j$ of them are bad. Candidates are tested from the strictest; the search stops at the first $p_j>\delta$. This fixed-sequence procedure needs no multiplicity correction and gives~\eqref{eq:guarantee}~\cite{angelopoulos2025ltt}. Because the oversampling in training never touches the calibration split, it cannot bias the guarantee.
+
+\begin{algorithm}[t]
+\caption{Learn-then-Test threshold for one operating point}
+\label{alg:ltt}
+\begin{algorithmic}[1]
+\Require calibration scores $u_{1..n}$ and errors $e_{1..n}$; tolerance $\tau$, rate $\alpha$, confidence $\delta$; minimum accepted count $m=50$
+\Ensure threshold $\hat\lambda$, or \textsc{AcceptNone}
+\State $\Lambda \gets$ distinct 1st--100th percentiles of $u$, ascending, keeping those that accept $\ge m$ regions
+\State sort regions by $u$; prefix counts of bad regions $\mathbb{1}[e_i>\tau]$
+\State $J \gets 0$
+\For{$j = 1,\dots,|\Lambda|$}
+  \State $A_j \gets |\{i: u_i\le\lambda_j\}|$, \ $B_j \gets |\{i: u_i\le\lambda_j,\ e_i>\tau\}|$ \Comment{binary search}
+  \State $p_j \gets \mathrm{BinomCDF}(B_j;\,A_j,\,\alpha)$
+  \If{$p_j > \delta$} \textbf{break} \EndIf
+  \State $J \gets j$
+\EndFor
+\State \Return $\lambda_J$ if $J>0$, otherwise \textsc{AcceptNone}
+\end{algorithmic}
+\textit{Complexity:} $O(n\log n)$ for the sort; then $O(\log n)$ per candidate, at most 100 candidates.
+\end{algorithm}
+
+A second, independent step turns each score into an error bound by split conformal prediction~\cite{angelopoulos2023gentle}. With normalised calibration scores $s_i = (e_i + 0.01)/\exp(u_i)$ and $\hat q$ their $\lceil (n+1)(1-\alpha_b)\rceil$-th smallest value, $\alpha_b = 0.1$, a region's bound is
+\begin{equation}
+  b_r = \max\!\big(\hat q\, e^{u_r} - 0.01,\ 0\big)\ \text{mV},
+  \label{eq:bound}
+\end{equation}
+which covers the true error with probability at least 0.9 on average over regions. The bound is informative; accept decisions come only from $\hat\lambda$. Regions of one record are not independent, so we also calibrate a strict variant with one region drawn per record.
+
+\subsection{Runtime gate and limb-lead repair}
+\label{sec:gate}
+
+Fig.~\ref{fig:flow} shows the critical runtime path, and Algorithm~\ref{alg:gate} the per-page decision. Intake rejects files that do not decode and images whose short side is under 1{,}000\,px. The digitizer retries an upside-down page turned by 180\textdegree. A page without a recognisable layout fails with a stated reason, and a region that cannot be rendered receives $u = +\infty$. One bad image never stops a run; a disk error stops it before anything is half-written.
+
+
+
+The six limb leads derive from three electrodes, so any two of them determine the rest~\cite{malmivuo1995bioelectromagnetism}:
+\begin{equation}
+  \mathrm{III}=\mathrm{II}-\mathrm{I},\
+  \mathrm{aVR}=-\tfrac{\mathrm{I}+\mathrm{II}}{2},\
+  \mathrm{aVL}=\mathrm{I}-\tfrac{\mathrm{II}}{2},\
+  \mathrm{aVF}=\mathrm{II}-\tfrac{\mathrm{I}}{2}.
+  \label{eq:einthoven}
+\end{equation}
+On the standard page, I, II and III share the first 2.5\,s window and aVR, aVL and aVF the second, while the rhythm strip adds an independent reading of II in each. For each window, the repairer solves for I and II by weighted least squares from the accepted measurements, with weights $1/b^2$, and rebuilds every flagged limb lead in that window. A rebuilt lead $\tilde x_\ell = \sum_m w_{\ell m}\hat x_m$ is a linear combination of accepted measurements, so the triangle inequality for RMS error bounds its error by $\tilde b_\ell = \sum_m |w_{\ell m}|\, b_m$ whenever the source bounds hold. A rebuild is applied only if $\tilde b_\ell \le \tau$, and the lead is then reported as \emph{repaired}, a category separate from accepted. Chest leads have no such redundancy and are never rebuilt.
+
+\begin{algorithm}[t]
+\caption{Gate and repair for one page}
+\label{alg:gate}
+\begin{algorithmic}[1]
+\Require region scores $u_r$ and error maps $\hat y_{r,1..24}$; bundle threshold $\hat\lambda$ and factor $\hat q$; tolerance $\tau$
+\Ensure status, bound and suspect spans per lead
+\For{each region $r$}
+  \If{$u_r \le \hat\lambda$} \State status$_r \gets$ accepted; $b_r \gets$ \eqref{eq:bound}
+  \Else \State status$_r \gets$ flagged; spans$_r \gets \{k : \hat y_{r,k} > \log(\tau+0.01)\}$
+  \EndIf
+\EndFor
+\State rhythm lead takes the status of its worst tile
+\For{each window $w \in \{[0, 2.5), [2.5, 5)\}$\,s}
+  \State $M \gets$ accepted limb leads in $w$, plus the accepted rhythm tile of $w$ as lead II
+  \If{$M$ spans two independent directions}
+    \State solve for (I, II) by least squares on $M$, weights $1/b_m^2$
+    \For{each flagged limb lead $\ell$ in $w$}
+      \State $\tilde x_\ell \gets$ \eqref{eq:einthoven}; \ $\tilde b_\ell \gets \sum_m |w_{\ell m}|\,b_m$
+      \If{$\tilde b_\ell \le \tau$} status$_\ell \gets$ repaired \EndIf
+    \EndFor
+  \EndIf
+\EndFor
+\end{algorithmic}
+\textit{Complexity:} $O(R)$ for $R=16$ regions, plus two $2\times2$ least-squares solves.
+\end{algorithm}
+
+\begin{table*}[!t]
+\caption{Research questions mapped to metric, experiment and baseline}
+\label{tab:rqmap}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}P{2.9cm}P{4.0cm}P{5.6cm}P{4.2cm}@{}}
+\toprule
+Research question & Metric & Experiment & Baseline \\
+\midrule
+RQ1 Error prediction & Spearman $\rho$; AUROC at 0.05, 0.1, 0.2\,mV & Test split, 5 seeds (mean $\pm$ SD) and ensemble, record bootstrap & B1, B2 \\
+RQ2 Certified acceptance & Test FAR and yield with 90\,\% CI; bound coverage & Headline point and $3\times3$ sensitivity sweep over $(\tau,\alpha)$; per-member calibration; strict variant & B1, B2 through identical calibration \\
+RQ3 Diagnostic & RQ1 metrics; yield at fixed guarantee; localisation hit rate & Ablations: image only, no grid; single member vs.\ ensemble & Full 6-channel ensemble \\
+RQ4 Lead recovery & Share within $\tau$; bound holds; error change & All rebuildable flagged limb leads on test, headline point & Leaving the lead flagged; FAR of accepted leads \\
+RQ5 Deployment, robustness & Threshold drift; decision agreement; throughput; FAR and yield by subgroup; failure rates & Mac recalibration on its own digitization; breakdown by acquisition and artifact; rejection and interruption tests & RTX calibration; clean scans \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Baselines and ablations}
+\label{sec:baselines}
+
+\emph{Baseline~1} (B1) represents hand-crafted uncertainty signals. A LightGBM regressor~\cite{ke2017lightgbm}, trained on the train split, predicts log-error from the digitizer's internals for each region: the mean entropy of the trace probability along the traced path, the share of columns without confident trace near it, the largest column-to-column jump and the padded fraction. \emph{Baseline~2} (B2) is render-and-compare without learning: the log of the share of ink pixels farther than 2\,px from the redrawn trace plus the share of trace pixels farther than 2\,px from any ink. It uses our overlay idea with a fixed rule in place of a network. Both baselines pass through the identical calibration. The diagnostic experiment (RQ3) trains an \emph{image-only} model (channels 0--2) and a \emph{no-grid} model (channel 4 removed), each for 6 epochs with seed 0, and compares a single member with the ensemble.
+
+\subsection{Metrics}
+\label{sec:metrics}
+
+Ranking is measured by Spearman's $\rho$ between $u$ and $\log e$, and detection by the AUROC for $e>\tau$ at $\tau\in\{0.05,0.1,0.2\}$\,mV. The gate is measured on the test split by its yield and realised false-accept rate~\eqref{eq:yieldfar}, which the guarantee requires to be at most $\alpha$, and the bound by its coverage $\frac{1}{n}\sum_r \mathbb{1}[e_r\le b_r]$. Repair is measured by the share of applied rebuilds within $\tau$, the share whose bound $\tilde b_\ell$ holds, and the change in error from the digitizer's reading. Deployment is measured by threshold drift and decision agreement between device classes, by throughput, and by failure rates per acquisition type.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_ranking_rq1_rq3.pdf}
+  \caption{Error ranking of every scorer on the test split. Bars are 90\,\% record-level bootstrap intervals (2{,}000 draws); the single member is shown as mean $\pm$ SD over five seeds.}
+  \label{fig:ranking}
+\end{figure*}
+
+\subsection{Experimental setup}
+\label{sec:setup}
+
+Table~\ref{tab:rqmap} maps each research question to its metric, experiment and baseline, and Table~\ref{tab:setup} lists the testbed. Every reported number is computed on the test split, whose records were used neither in training, model selection nor calibration. Model-quality metrics are reported as mean $\pm$ SD over the five seeds ($n=5$) and for the ensemble. Gate, bound and repair metrics come from one calibrated ensemble on one test set; their uncertainty is a 90\,\% interval from a record-level bootstrap~\cite{efron1993bootstrap,field2007bootstrapping}, which resamples whole records because regions of one page share its image quality. The evaluator draws 1{,}000 bootstrap samples, and our supplementary analyses draw 2{,}000. Each member was also calibrated on its own, which gives gate metrics an $n=5$ spread. The stress plan measures degradation by acquisition type and artifact, the breaking point by the inputs the system rejects or fails on, and recovery by interrupting runs. Device transfer is measured by recalibrating on the Mac with its own digitizer and scorer on 591 calibration pages (8{,}848 regions, 284 records).
+
+\begin{table}[t]
+\caption{Testbed}
+\label{tab:setup}
+\centering\footnotesize
+\begin{tabular}{@{}P{1.45cm}P{3.25cm}P{3.0cm}@{}}
+\toprule
+ & Build (GPU) & Calibration, evaluation, runtime \\
+\midrule
+Machine & RTX~5090 (33.6\,GB), 24 cores, 32\,GB RAM, shared & MacBook Pro, Apple silicon, 18 cores, 26\,GB RAM \\
+Software & Ubuntu x86-64, Python 3.12, PyTorch 2.15, CUDA 13.2, bf16 & macOS arm64, Python 3.12, PyTorch 2.15, MPS, bf16 \\
+Workload & 13{,}770 pages digitized; 5 members $\times$ 12 epochs; 2 ablations $\times$ 6 epochs & calibration on 30{,}912 regions; evaluation on 30{,}864 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+% ============================================================================ III. RESULTS
+\section{Results}
+\label{sec:results}
+
+\subsection{RQ1: Error prediction}
+
+Table~\ref{tab:ranking} and Fig.~\ref{fig:ranking} report ranking and detection on the test split. The ensemble reaches Spearman $\rho = 0.987$ (90\,\% CI 0.985--0.989) and an AUROC of 0.995 at 0.1\,mV. Single members reach $\rho = 0.9856 \pm 0.0003$ ($n=5$; range 0.9852--0.9859). B1 reaches $\rho = 0.761$ (0.750--0.772) and B2 $-0.099$ ($-0.128$ to $-0.071$). On validation, the members' best epochs reached $\rho = 0.9835 \pm 0.0005$, at epoch $10.6 \pm 0.5$ of 12; a member trained in 64--101 minutes at 350--490 regions per second.
+
+\begin{table}[t]
+\caption{Error ranking and detection on the test split (30{,}864 regions, 297 records); intervals are 90\,\% record-bootstrap; single members are mean $\pm$ SD, $n=5$}
+\label{tab:ranking}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Scorer & Spearman $\rho$ & \multicolumn{3}{c}{AUROC at $\tau$ (mV)} \\
+\cmidrule(l){3-5}
+ & & 0.05 & 0.1 & 0.2 \\
+\midrule
+Ensemble & 0.987 [0.985, 0.989] & 0.993 & 0.995 & 0.996 \\
+Single member & $0.9856\pm0.0003$ & 0.992 & 0.994 & 0.996 \\
+No grid & 0.984 [0.981, 0.985] & 0.991 & 0.994 & 0.995 \\
+Image only & 0.971 [0.968, 0.975] & 0.985 & 0.987 & 0.987 \\
+B1 & 0.761 [0.750, 0.772] & 0.860 & 0.864 & 0.919 \\
+B2 & $-0.099$ [$-0.128$, $-0.071$] & 0.452 & 0.507 & 0.590 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+
+
+\subsection{RQ2: Certified acceptance}
+
+At the headline point the calibrated threshold is $\hat\lambda = -1.991$. Table~\ref{tab:gate} gives the test yield and realised false-accept rate of every scorer. The ensemble accepts 83.4\,\% of regions (82.1--84.8\,\%) with a false-accept rate of 8.2\,\% (7.7--8.7\,\%), where 23.3\,\% of regions are bad before gating. B1 accepts 69.6\,\% with 9.5\,\%, and B2 passes no candidate threshold and accepts nothing. Calibrating each member alone gives a yield of $83.6 \pm 0.1\,\%$ and a false-accept rate of $8.4 \pm 0.1\,\%$ ($n=5$). The strict one-region-per-record variant gives $\hat\lambda = -2.044$, a yield of 82.0\,\% and a false-accept rate of 6.6\,\%.
+
+\begin{table}[t]
+\caption{Test yield and realised false-accept rate (FAR) at $\tau=0.1$\,mV; 90\,\% record-bootstrap intervals}
+\label{tab:gate}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Scorer & $\alpha$ & Yield & FAR \\
+\midrule
+Ensemble & 0.05 & 0.796 [0.781, 0.810] & 0.040 [0.037, 0.043] \\
+Ensemble & 0.10 & 0.834 [0.821, 0.848] & 0.082 [0.077, 0.087] \\
+Ensemble & 0.20 & 0.940 [0.931, 0.949] & 0.184 [0.174, 0.194] \\
+B1 & 0.05 & 0.516 [0.495, 0.539] & 0.047 [0.041, 0.053] \\
+B1 & 0.10 & 0.696 [0.676, 0.716] & 0.095 [0.087, 0.103] \\
+B1 & 0.20 & 0.922 [0.912, 0.932] & 0.183 [0.172, 0.193] \\
+B2 & any & 0 (no threshold passes) & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:far} shows the full sensitivity sweep. The realised false-accept rate stays at or below $\alpha$ at all nine operating points for the ensemble and for every single member. At $\tau = 0.05$\,mV the ensemble accepts 52.5, 55.6 and 63.2\,\% at $\alpha = 0.05$, 0.1 and 0.2, against 17.8, 26.0 and 44.8\,\% for B1. At $\tau = 0.2$\,mV, where only 6.7\,\% of regions are bad, both accept nearly everything at $\alpha \ge 0.1$. The error bound~\eqref{eq:bound}, with $\hat q = 1.113$, covers the true error for 90.8\,\% of test regions (target 90\,\%); its median is 0.054\,mV against a median error of 0.048\,mV. The median signal-to-noise ratio is 9.98\,dB over accepted regions and 1.20\,dB over flagged ones, against 8.48\,dB before gating.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig4_far_validity_rq2.pdf}
+  \caption{Realised false-accept rate on the test split against the target $\alpha$ at all nine operating points. Markers: ensemble with 90\,\% record-bootstrap intervals; grey bars: range of the five single members.}
+  \label{fig:far}
+\end{figure}
+
+\subsection{RQ3: What the inspector relies on}
+
+Removing the redrawn trace and grid (image only) lowers $\rho$ from 0.987 to 0.971 and the AUROC at 0.1\,mV from 0.995 to 0.987; removing only the grid lowers $\rho$ to 0.984 (Table~\ref{tab:ranking}). On the 25{,}468 regions whose best-fit gain is off by more than 5\,\%, the no-grid model reaches 0.983 against 0.987 for the ensemble. At the headline point, image only, no grid, a single member and the ensemble accept 83.4, 83.6, 83.5 and 83.4\,\% respectively. At $\tau = \alpha = 0.05$ they accept 49.3, 51.7, 52.0 and 52.5\,\%. Among regions above 0.1\,mV, the slice with the highest predicted error is truly bad for 98.6\,\% (ensemble) and 97.9\,\% (image only), against 24.5\,\% for a random slice. The ablations trained for 6 epochs, the members for 12.
+
+
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_device_transfer_rq5.pdf}
+  \caption{Device transfer. Left: thresholds of the seven non-trivial operating points calibrated on the RTX~5090 (CUDA) and on the Mac (MPS). Right: scores of the same 8{,}848 calibration regions digitized and scored on each machine.}
+  \label{fig:transfer}
+\end{figure*}
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_subgroups_rq5.pdf}
+  \caption{Headline operating point by subgroup. Left: false-accept rate after gating (with 90\,\% record-bootstrap intervals) and share of bad regions before gating. Right: yield. The guarantee is marginal over the test population, not per subgroup.}
+  \label{fig:subgroups}
+\end{figure*}
+
+\subsection{RQ4: Lead recovery}
+
+At the headline point, 623 test limb regions were flagged and 262 of them could be rebuilt. The bound rule applied 35 rebuilds. Table~\ref{tab:repair} reports their outcome against the true signal.
+
+\begin{table}[t]
+\caption{Limb-lead repair on the test split at $\tau = 0.1$\,mV; 90\,\% record-bootstrap intervals in brackets; error is the median, digitizer $\to$ rebuilt}
+\label{tab:repair}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Group & $n$ & Within $\tau$ & Bound holds & Error (mV) \\
+\midrule
+Applied & 35 & 0.71 & 0.57 & 0.164 $\to$ 0.061 \\
+ & & {\scriptsize[0.55, 0.84]} & {\scriptsize[0.41, 0.70]} & \\
+Not applied & 227 & 0.14 & 0.95 & 0.147 $\to$ 0.139 \\
+ & & {\scriptsize[0.10, 0.19]} & {\scriptsize[0.92, 0.97]} & \\
+All rebuildable & 262 & 0.22 & 0.90 & 0.148 $\to$ 0.136 \\
+ & & {\scriptsize[0.16, 0.28]} & {\scriptsize[0.86, 0.93]} & \\
+\midrule
+\multicolumn{2}{@{}l}{Accepted leads (reference)} & 0.92 & 0.91 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Rebuilding lowered the error of 77\,\% of applied and 68\,\% of all rebuildable leads. Applied rebuilds are bad in 29\,\% of cases, against 8.2\,\% for directly accepted leads. Of the 35 applied rebuilds, 20 were lead aVR.
+
+
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_runtime_examples.pdf}
+  \caption{Three held-out test pages processed by \texttt{ecgqg run} with the calibrated Mac bundle. Left: input; centre: the product's overlay (green accepted, red flagged, shaded spans suspect); right: each region's decision with its true error $e$ and bound $b$ in mV.}
+  \label{fig:examples}
+\end{figure*}
+
+\subsection{RQ5: Deployment and robustness}
+
+\textit{Device transfer.} Fig.~\ref{fig:transfer} compares the calibration on the Mac, with its own digitization and scoring, against the RTX calibration. The headline threshold is $-1.967$ on the Mac against $-1.991$, and $\hat q$ is 1.1129 against 1.1132. On the 8{,}848 regions that both machines processed, the scores correlate with $\rho = 0.998$ and 98.9\,\% of headline decisions agree; of the 94 that differ, 86 are accepted only on the Mac. The false-accept rate on these regions is 9.1\,\% with the Mac calibration and 8.2\,\% with the RTX calibration. Running \texttt{ecgqg run} on 12 test pages with either bundle reproduced the evaluator's decisions for 156 of 156 leads.
+
+
+
+\textit{Throughput.} The digitizer took a median of 1.68\,s per page on the RTX~5090 (90th percentile 3.31\,s) with two workers, which digitized all 13{,}770 pages at 3{,}173 pages per hour. Batched scoring took 0.022\,s per page. On the Mac, \texttt{ecgqg run} took a median of 3.64\,s per page end to end (90th percentile 9.76\,s), of which the inspector took about 1.2\,s.
+
+\textit{Degradation.} Fig.~\ref{fig:subgroups} breaks the headline result down by acquisition type and artifact. Before gating, 4.2\,\% of generated, 26.4\,\% of photographed and 26.9\,\% of scanned regions are bad. After gating, the false-accept rate is 1.0\,\% for generated images, 9.4\,\% (8.8--10.1\,\%) for photos and 10.0\,\% (9.3--10.8\,\%) for scans, with yields of 0.97, 0.81 and 0.81. Among artifacts it reaches 12.2\,\% (11.0--13.4\,\%) for mould and 12.7\,\% (11.8--13.8\,\%) for rotated photos, with yields of 0.76.
+
+
+
+\textit{Breaking point.} The digitizer failed on 179 of 13{,}770 pages (1.3\,\%), all without a recognisable layout. Every failure was a photograph of a screen taken at an angle: 179 of 1{,}977 such pages (9.1\,\%), against none of any other type. It turned 737 upside-down pages by 180\textdegree, 25 of which still failed. Of the test regions, 1{,}448 could not be labelled, 1{,}064 because their page used a non-standard layout and 384 because the page failed. In the end-to-end run, intake rejected a PDF as unreadable and a 900\,px thumbnail as low resolution, and wrote a package for each.
+
+\textit{Recovery.} A data engine killed with SIGKILL mid-run resumed without repeating any page (40 skipped, 2 recovered, 140 completed). A training run killed with SIGKILL resumed bit-identical to an uninterrupted run, and an interrupted CUDA run ended within $6.4\times10^{-5}$ relative difference of the uninterrupted weights. Out-of-memory errors in the digitizer were retried and never recorded as page failures.
+
+\textit{Runtime examples.} Fig.~\ref{fig:examples} shows three held-out pages processed by \texttt{ecgqg run} with the calibrated Mac bundle, checked against ground truth. On a clean scan all 16 regions are accepted and within 0.1\,mV. On a second scan, leads I and III are flagged and are truly bad (0.288 and 0.279\,mV), and V2 is accepted at 0.150\,mV. On an upside-down phone photo, the page is turned automatically, the six chest leads are flagged and all six are bad (0.158--0.421\,mV), and five limb leads are accepted at 0.112--0.124\,mV, each within its bound.
+
+
+
+% ============================================================================ IV. DISCUSSION
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Answers to the research questions}
+
+\textit{RQ1.} A learned inspector predicts per-lead digitization error far better than the alternatives: $\rho$ rises from 0.761 for digitizer internals to 0.987. The reason lies in what each scorer can see. B1 sees only the digitizer's confidence, which reflects how hard the image was to segment, not how far the trace ended up from the ink. The inspector compares the redrawn trace with the printed ink at sub-millimetre resolution, and on these pages the ink is the true signal. B2 performs the same comparison with a fixed 2\,px rule. Because the median error of 0.048\,mV is about half a millimetre on paper, almost every trace passes that rule, and B2 carries no signal. Learning is what turns the overlay into a measurement.
+
+\textit{RQ2.} The guarantee holds: the realised false-accept rate stays below $\alpha$ at every operating point, for the ensemble and for each member, and the strict variant confirms it with a tighter threshold. Finite-sample calibration costs little yield: at the headline point the gate accepts 23{,}644 of the 23{,}683 truly good test leads (99.8\,\%), and the price of that is the 2{,}112 bad leads that $\alpha$ allows among the 25{,}756 accepted. The comparison with B1 shows why a better ranking matters. At the same guarantee, the inspector accepts 14 percentage points more leads at $\tau = 0.1$\,mV and up to three times as many at $\tau = 0.05$\,mV. A weak ranking forces the calibrated threshold down to protect the guarantee.
+
+\textit{RQ3.} Most of the skill comes from comparing the redrawn trace with the page: without the overlays, ranking drops by 0.016 in $\rho$, more than any other change. The grid adds little overall, even where the digitizer's gain is off, because the redrawn trace already carries the digitizer's scale. The ensemble improves ranking only slightly over a single member, so in this setting it buys stability rather than accuracy. These differences barely move the headline yield, because at $\tau = 0.1$\,mV every variant ranks well enough. They appear at the strict operating point, where the full model accepts 3.2 points more than the image-only model.
+
+\textit{RQ4.} Rebuilding usually improves a flagged limb lead, but it does not reliably produce a good one. Applied rebuilds are within $\tau$ 71\,\% of the time, against 92\,\% for accepted leads, and their propagated bound held for only 57\,\%. The bound assumes that all source bounds hold at once. Each holds about 90\,\% of the time on its own, and errors on one page are correlated through shared timing, scale and image quality, so joint failures are far more common than independence would suggest. The product therefore reports repaired leads as their own category, rebuilt but not verified, and never counts them as accepted.
+
+\textit{RQ5.} The guarantee travels with the bundle: a calibration repeated on another device class, with its own digitization and scores, lands within 0.024 of the original threshold, and 98.9\,\% of decisions agree. Tying each bundle to its device class turns a silent accuracy risk into an explicit check. Robustness is gradual for degraded photos and scans and abrupt for one input type, angled photos of screens, which the digitizer cannot lay out. These failures are reported with their reason instead of producing a wrong signal. Interruptions are recovered without repeated work.
+
+\subsection{Trade-offs}
+
+The operating point trades yield against risk: tightening $\alpha$ from 0.2 to 0.05 at $\tau = 0.1$\,mV lowers yield from 94.0 to 79.6\,\%, and tightening $\tau$ to 0.05\,mV halves it. The choice belongs to the application: research on archives may accept $\alpha = 0.2$, whereas measuring intervals for clinical use calls for a strict $\tau$. The ensemble costs five forward passes for a small gain in ranking. On a CPU-bound runtime a single member would give nearly the same yield, at the price of a slightly noisier score. Repair adds recovered signal, but it would weaken the guarantee if repaired leads were counted as accepted.
+
+\subsection{Threats to validity}
+
+\textit{Internal validity.} Model selection used only the validation split, and calibration and evaluation used disjoint record sets, so no test record influenced any choice. The inspector's score could have reflected page type rather than error. On validation, a model given only the page's group, variant and lead reached a Spearman correlation of 0.863, but within single pages it fell to 0.767 while the inspector held 0.948. After subtracting the mean error of each group, variant and lead, the inspector kept 0.970 against 0.723 for the context model, and 0.952 in the hardest variant. The ablations ran on a shorter schedule than the members, so part of their gap is schedule rather than input. We did not verify whether the digitizer's own development data overlap ECG-Image-Database. Overlap would make its errors smaller on these pages than on new sources, but it would not invalidate the guarantee, which is calibrated on the same population.
+
+\textit{External validity.} All pages come from one dataset and one image generator: the training, calibration and test records differ, but their page variants do not. The guarantee assumes that deployment pages are exchangeable with calibration pages. It is not established for real clinical archives, which are reported to be much harder for the same digitizer~\cite{li2026vlm}. Our results hold on ECG-Image-Database, and external validation is the main open question. The end-to-end check against ground truth covers only 12 pages from 3 records, and the runtime was tested on the machine that built the bundle.
+
+\textit{Construct validity.} The error~\eqref{eq:error} forgives a 40\,ms shift and a constant offset by design. It may therefore rate as good a lead whose timing matters for a specific measurement, and other measures of clinical fidelity could rank leads differently. The guarantee is marginal over leads, not conditional on a page, a patient or a subgroup. Fig.~\ref{fig:subgroups} shows that rotated and mouldy photos exceed $\alpha$ while generated images fall far below it. Regions of one record are not independent; the strict variant, which removes this dependence, gave a tighter threshold and a lower false-accept rate, so the main calibration did not overstate the guarantee here.
+
+% ============================================================================ V. CONCLUSION
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+We set out to make an unmodified paper-ECG digitizer trustworthy lead by lead, and the answer on ECG-Image-Database is positive. A learned inspector predicts each lead's digitization error with Spearman $\rho = 0.987$, far above digitizer internals (RQ1). Learn-then-Test calibration turns its score into an accept rule that keeps the false-accept rate below $\alpha$ at every operating point tested, while accepting 83.4\,\% of leads at the headline point, against 69.6\,\% for the best baseline (RQ2). The inspector's skill comes from comparing the digitizer's redrawn trace with the page (RQ3). Limb-lead repair improves most flagged leads but does not earn the guarantee, so repaired leads stay a separate category (RQ4). The calibration transfers to a second device class within 0.024 in threshold, and the pipeline degrades gradually, reports its failures and recovers from interruptions (RQ5). The result is a deployable pipeline, \ecgqg{}, in which every reconstructed lead arrives either certified or flagged.
+
+Four directions follow. First, external validation on real clinical archives, together with recalibration on a small labelled sample from each new source. Second, calibration conditional on acquisition type, so that the guarantee holds per subgroup and not only on average. Third, calibrating the repair cut-off on the calibration split in the same way as the gate, so that a repaired lead can carry a guarantee of its own. Fourth, support for further page layouts and thin web and API front ends over the same runtime.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

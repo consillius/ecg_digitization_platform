@@ -1,0 +1,239 @@
+{
+  "image_id": "c42b3236d9453e6c",
+  "source_path": "scans/D1_000121_05.jpeg",
+  "bundle_version": "v1-mps",
+  "operating_point": "headline",
+  "status": "processed",
+  "reason": null,
+  "leads": {
+    "I": {
+      "status": "flagged",
+      "u": -1.23125,
+      "error_bound_mv": 0.3148816215823393,
+      "suspect_spans_s": [
+        [
+          0.3125,
+          0.4167
+        ],
+        [
+          0.8333,
+          0.9375
+        ],
+        [
+          1.5625,
+          1.7708
+        ],
+        [
+          2.0833,
+          2.2917
+        ],
+        [
+          2.3958,
+          2.5
+        ]
+      ],
+      "repaired_from": null
+    },
+    "II": {
+      "status": "accepted",
+      "u": -2.6125,
+      "error_bound_mv": 0.0716311455405532,
+      "suspect_spans_s": [
+        [
+          0.3125,
+          0.4167
+        ],
+        [
+          1.5625,
+          1.6667
+        ],
+        [
+          2.0833,
+          2.1875
+        ]
+      ],
+      "repaired_from": null
+    },
+    "III": {
+      "status": "flagged",
+      "u": -1.28125,
+      "error_bound_mv": 0.29903695792862733,
+      "suspect_spans_s": [
+        [
+          0.3125,
+          0.5208
+        ],
+        [
+          0.8333,
+          0.9375
+        ],
+        [
+          1.5625,
+          1.7708
+        ],
+        [
+          2.0833,
+          2.2917
+        ]
+      ],
+      "repaired_from": null
+    },
+    "aVR": {
+      "status": "accepted",
+      "u": -2.896875,
+      "error_bound_mv": 0.051426164400867946,
+      "suspect_spans_s": [
+        [
+          2.9167,
+          3.0208
+        ]
+      ],
+      "repaired_from": null
+    },
+    "aVL": {
+      "status": "accepted",
+      "u": -2.565625,
+      "error_bound_mv": 0.07554870601080994,
+      "suspect_spans_s": [
+        [
+          2.9167,
+          3.0208
+        ],
+        [
+          4.8958,
+          5.0
+        ]
+      ],
+      "repaired_from": null
+    },
+    "aVF": {
+      "status": "accepted",
+      "u": -2.971875,
+      "error_bound_mv": 0.04698772391305209,
+      "suspect_spans_s": [
+        [
+          2.9167,
+          3.0208
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V1": {
+      "status": "accepted",
+      "u": -2.565625,
+      "error_bound_mv": 0.07554870601080994,
+      "suspect_spans_s": [
+        [
+          5.5208,
+          5.625
+        ],
+        [
+          7.3958,
+          7.5
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V2": {
+      "status": "accepted",
+      "u": -2.140625,
+      "error_bound_mv": 0.12085448112873375,
+      "suspect_spans_s": [
+        [
+          5.5208,
+          5.625
+        ],
+        [
+          6.0417,
+          6.1458
+        ],
+        [
+          6.875,
+          6.9792
+        ],
+        [
+          7.2917,
+          7.5
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V3": {
+      "status": "accepted",
+      "u": -2.9875,
+      "error_bound_mv": 0.046104211145447695,
+      "suspect_spans_s": [
+        [
+          7.3958,
+          7.5
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V4": {
+      "status": "accepted",
+      "u": -2.678125,
+      "error_bound_mv": 0.06644609673982606,
+      "suspect_spans_s": [
+        [
+          8.125,
+          8.2292
+        ],
+        [
+          9.4792,
+          9.5833
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V5": {
+      "status": "accepted",
+      "u": -2.75625,
+      "error_bound_mv": 0.06070108184483932,
+      "suspect_spans_s": [
+        [
+          8.125,
+          8.2292
+        ],
+        [
+          9.4792,
+          9.5833
+        ]
+      ],
+      "repaired_from": null
+    },
+    "V6": {
+      "status": "accepted",
+      "u": -2.6625,
+      "error_bound_mv": 0.06764994759387444,
+      "suspect_spans_s": [
+        [
+          8.125,
+          8.2292
+        ],
+        [
+          9.4792,
+          9.5833
+        ]
+      ],
+      "repaired_from": null
+    },
+    "II-rhythm": {
+      "status": "accepted",
+      "u": -2.640625,
+      "error_bound_mv": 0.06936725476536523,
+      "suspect_spans_s": [
+        [
+          0.3125,
+          0.4167
+        ]
+      ],
+      "repaired_from": null
+    }
+  },
+  "counts": {
+    "accepted": 11,
+    "repaired": 0,
+    "flagged": 2
+  }
+}

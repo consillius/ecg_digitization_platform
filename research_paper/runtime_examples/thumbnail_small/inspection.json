@@ -1,0 +1,16 @@
+{
+ "image_id": "3412de5f48187620",
+ "source_path": "thumbnail_small.jpg",
+ "status": "rejected",
+ "reason": "LOW_RESOLUTION",
+ "message": "800x620 px; the short side must be at least 1000 px",
+ "stage": "intake",
+ "timings": {
+  "intake_s": 0.0020444999972824007,
+  "total_s": 0.0032120830001076683
+ },
+ "calibration": {
+  "calibrated": true,
+  "mismatch": []
+ }
+}

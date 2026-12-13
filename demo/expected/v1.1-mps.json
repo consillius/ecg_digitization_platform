@@ -1,0 +1,307 @@
+{
+ "bundle_version": "v1.1-mps",
+ "operating_point": "headline",
+ "threshold_u": -1.9671875,
+ "calibrated": true,
+ "device_class": {
+  "scorer": "mps",
+  "digitizer": "mps"
+ },
+ "images": {
+  "D1_000121_01.pdf": {
+   "status": "rejected",
+   "reason": "UNREADABLE",
+   "orientation_deg": null,
+   "leads": {
+    "I": {
+     "status": "flagged",
+     "u": null
+    },
+    "II": {
+     "status": "flagged",
+     "u": null
+    },
+    "III": {
+     "status": "flagged",
+     "u": null
+    },
+    "aVR": {
+     "status": "flagged",
+     "u": null
+    },
+    "aVL": {
+     "status": "flagged",
+     "u": null
+    },
+    "aVF": {
+     "status": "flagged",
+     "u": null
+    },
+    "V1": {
+     "status": "flagged",
+     "u": null
+    },
+    "V2": {
+     "status": "flagged",
+     "u": null
+    },
+    "V3": {
+     "status": "flagged",
+     "u": null
+    },
+    "V4": {
+     "status": "flagged",
+     "u": null
+    },
+    "V5": {
+     "status": "flagged",
+     "u": null
+    },
+    "V6": {
+     "status": "flagged",
+     "u": null
+    },
+    "II-rhythm": {
+     "status": "flagged",
+     "u": null
+    }
+   }
+  },
+  "photos/D1_000121_06.jpeg": {
+   "status": "processed",
+   "reason": null,
+   "orientation_deg": 180,
+   "leads": {
+    "I": {
+     "status": "accepted",
+     "u": -2.1
+    },
+    "II": {
+     "status": "accepted",
+     "u": -3.05
+    },
+    "III": {
+     "status": "accepted",
+     "u": -1.9875
+    },
+    "aVR": {
+     "status": "accepted",
+     "u": -2.05625
+    },
+    "aVL": {
+     "status": "accepted",
+     "u": -2.19375
+    },
+    "aVF": {
+     "status": "accepted",
+     "u": -2.18125
+    },
+    "V1": {
+     "status": "flagged",
+     "u": -1.4515625
+    },
+    "V2": {
+     "status": "flagged",
+     "u": -0.803125
+    },
+    "V3": {
+     "status": "flagged",
+     "u": -1.7203125
+    },
+    "V4": {
+     "status": "flagged",
+     "u": -1.5671875
+    },
+    "V5": {
+     "status": "flagged",
+     "u": -1.7265625
+    },
+    "V6": {
+     "status": "flagged",
+     "u": -1.6359375
+    },
+    "II-rhythm": {
+     "status": "accepted",
+     "u": -2.259375
+    }
+   }
+  },
+  "photos/D1_000800_06.jpeg": {
+   "status": "processed",
+   "reason": null,
+   "orientation_deg": 180,
+   "leads": {
+    "I": {
+     "status": "accepted",
+     "u": -3.115625
+    },
+    "II": {
+     "status": "accepted",
+     "u": -2.846875
+    },
+    "III": {
+     "status": "accepted",
+     "u": -3.028125
+    },
+    "aVR": {
+     "status": "accepted",
+     "u": -2.478125
+    },
+    "aVL": {
+     "status": "accepted",
+     "u": -3.4125
+    },
+    "aVF": {
+     "status": "accepted",
+     "u": -3.55
+    },
+    "V1": {
+     "status": "accepted",
+     "u": -2.234375
+    },
+    "V2": {
+     "status": "flagged",
+     "u": -1.9484375
+    },
+    "V3": {
+     "status": "flagged",
+     "u": -1.7078125
+    },
+    "V4": {
+     "status": "flagged",
+     "u": -1.3203125
+    },
+    "V5": {
+     "status": "accepted",
+     "u": -2.0125
+    },
+    "V6": {
+     "status": "accepted",
+     "u": -2.1
+    },
+    "II-rhythm": {
+     "status": "flagged",
+     "u": -1.946875
+    }
+   }
+  },
+  "scans/D1_000861_04.jpeg": {
+   "status": "processed",
+   "reason": null,
+   "orientation_deg": 0,
+   "leads": {
+    "I": {
+     "status": "accepted",
+     "u": -2.828125
+    },
+    "II": {
+     "status": "accepted",
+     "u": -2.984375
+    },
+    "III": {
+     "status": "accepted",
+     "u": -3.078125
+    },
+    "aVR": {
+     "status": "accepted",
+     "u": -3.096875
+    },
+    "aVL": {
+     "status": "accepted",
+     "u": -3.678125
+    },
+    "aVF": {
+     "status": "accepted",
+     "u": -3.6375
+    },
+    "V1": {
+     "status": "accepted",
+     "u": -3.378125
+    },
+    "V2": {
+     "status": "accepted",
+     "u": -3.74375
+    },
+    "V3": {
+     "status": "accepted",
+     "u": -3.646875
+    },
+    "V4": {
+     "status": "accepted",
+     "u": -3.19375
+    },
+    "V5": {
+     "status": "accepted",
+     "u": -3.078125
+    },
+    "V6": {
+     "status": "accepted",
+     "u": -2.909375
+    },
+    "II-rhythm": {
+     "status": "accepted",
+     "u": -2.621875
+    }
+   }
+  },
+  "thumbnail_small.jpg": {
+   "status": "rejected",
+   "reason": "LOW_RESOLUTION",
+   "orientation_deg": null,
+   "leads": {
+    "I": {
+     "status": "flagged",
+     "u": null
+    },
+    "II": {
+     "status": "flagged",
+     "u": null
+    },
+    "III": {
+     "status": "flagged",
+     "u": null
+    },
+    "aVR": {
+     "status": "flagged",
+     "u": null
+    },
+    "aVL": {
+     "status": "flagged",
+     "u": null
+    },
+    "aVF": {
+     "status": "flagged",
+     "u": null
+    },
+    "V1": {
+     "status": "flagged",
+     "u": null
+    },
+    "V2": {
+     "status": "flagged",
+     "u": null
+    },
+    "V3": {
+     "status": "flagged",
+     "u": null
+    },
+    "V4": {
+     "status": "flagged",
+     "u": null
+    },
+    "V5": {
+     "status": "flagged",
+     "u": null
+    },
+    "V6": {
+     "status": "flagged",
+     "u": null
+    },
+    "II-rhythm": {
+     "status": "flagged",
+     "u": null
+    }
+   }
+  }
+ }
+}

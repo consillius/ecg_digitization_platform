@@ -1,0 +1,77 @@
+[device-calibration 00:59:20] commit 68703cb, device mps (auto), work data/calib_mps, steps: digitize
+[device-calibration 00:59:20] start digitize: nice -n 10 .venv/bin/python -m ecgqg.cli digitize-all --index data/calib_mps/index.parquet --splits data/calib_mps/splits.json --cache data/calib_mps/cache --only calib --device mps --placement auto --workers 1
+[digitize-all     0.2s] 591 images planned ({'calib': 591}); skipping {}; 591 to digitize with 1 worker(s) on mps, gpu_slots=0
+[digitize-all     0.7s] 0/591 this run (0 failed), 0 img/h, ETA nan min, {}
+[digitize-all     1.9s] worker 0 (pid 65834) loaded in 1.6 s
+[digitize-all    31.0s] 5/591 this run (0 failed), 586 img/h, ETA 59.9 min, {'calib': '5+0f'}
+[digitize-all    61.2s] 12/591 this run (0 failed), 708 img/h, ETA 49.0 min, {'calib': '12+0f'}
+[digitize-all    91.5s] 19/591 this run (0 failed), 749 img/h, ETA 45.7 min, {'calib': '19+0f'}
+[digitize-all   121.5s] 31/591 this run (0 failed), 920 img/h, ETA 36.5 min, {'calib': '31+0f'}
+[digitize-all   152.0s] 39/591 this run (0 failed), 925 img/h, ETA 35.7 min, {'calib': '39+0f'}
+[digitize-all   182.3s] 45/591 this run (0 failed), 890 img/h, ETA 36.8 min, {'calib': '45+0f'}
+[digitize-all   212.6s] 54/591 this run (1 failed), 915 img/h, ETA 35.1 min, {'calib': '53+1f'}
+[digitize-all   242.8s] 61/591 this run (1 failed), 905 img/h, ETA 35.1 min, {'calib': '60+1f'}
+[digitize-all   272.7s] 68/591 this run (1 failed), 898 img/h, ETA 34.9 min, {'calib': '67+1f'}
+[digitize-all   303.2s] 78/591 this run (1 failed), 927 img/h, ETA 33.1 min, {'calib': '77+1f'}
+[digitize-all   333.5s] 86/591 this run (1 failed), 929 img/h, ETA 32.6 min, {'calib': '85+1f'}
+[digitize-all   363.6s] 94/591 this run (1 failed), 931 img/h, ETA 32.0 min, {'calib': '93+1f'}
+[digitize-all   394.0s] 101/591 this run (1 failed), 923 img/h, ETA 31.8 min, {'calib': '100+1f'}
+[digitize-all   424.3s] 111/591 this run (1 failed), 942 img/h, ETA 30.6 min, {'calib': '110+1f'}
+[digitize-all   454.7s] 121/591 this run (1 failed), 958 img/h, ETA 29.4 min, {'calib': '120+1f'}
+[digitize-all   484.9s] 130/591 this run (1 failed), 965 img/h, ETA 28.6 min, {'calib': '129+1f'}
+[digitize-all   515.2s] 142/591 this run (1 failed), 993 img/h, ETA 27.1 min, {'calib': '141+1f'}
+[digitize-all   545.5s] 152/591 this run (1 failed), 1003 img/h, ETA 26.2 min, {'calib': '151+1f'}
+[digitize-all   575.6s] 159/591 this run (1 failed), 995 img/h, ETA 26.0 min, {'calib': '158+1f'}
+[digitize-all   605.7s] 169/591 this run (1 failed), 1005 img/h, ETA 25.1 min, {'calib': '168+1f'}
+[digitize-all   635.7s] 177/591 this run (1 failed), 1003 img/h, ETA 24.8 min, {'calib': '176+1f'}
+[digitize-all   665.8s] 185/591 this run (1 failed), 1001 img/h, ETA 24.3 min, {'calib': '184+1f'}
+[digitize-all   695.8s] 194/591 this run (1 failed), 1004 img/h, ETA 23.7 min, {'calib': '193+1f'}
+[digitize-all   726.1s] 206/591 this run (1 failed), 1022 img/h, ETA 22.6 min, {'calib': '205+1f'}
+[digitize-all   756.4s] 216/591 this run (1 failed), 1028 img/h, ETA 21.8 min, {'calib': '215+1f'}
+[digitize-all   786.8s] 226/591 this run (1 failed), 1034 img/h, ETA 21.1 min, {'calib': '225+1f'}
+[digitize-all   817.0s] 233/591 this run (1 failed), 1027 img/h, ETA 20.9 min, {'calib': '232+1f'}
+[digitize-all   847.1s] 241/591 this run (1 failed), 1024 img/h, ETA 20.4 min, {'calib': '240+1f'}
+[digitize-all   877.1s] 252/591 this run (1 failed), 1035 img/h, ETA 19.6 min, {'calib': '251+1f'}
+[digitize-all   907.4s] 257/591 this run (1 failed), 1020 img/h, ETA 19.6 min, {'calib': '256+1f'}
+[digitize-all   937.7s] 272/591 this run (1 failed), 1044 img/h, ETA 18.3 min, {'calib': '271+1f'}
+[digitize-all   967.7s] 281/591 this run (1 failed), 1046 img/h, ETA 17.7 min, {'calib': '280+1f'}
+[digitize-all   998.2s] 288/591 this run (1 failed), 1039 img/h, ETA 17.4 min, {'calib': '287+1f'}
+[digitize-all  1028.6s] 298/591 this run (1 failed), 1043 img/h, ETA 16.8 min, {'calib': '297+1f'}
+[digitize-all  1059.1s] 308/591 this run (2 failed), 1047 img/h, ETA 16.2 min, {'calib': '306+2f'}
+[digitize-all  1089.6s] 321/591 this run (3 failed), 1061 img/h, ETA 15.2 min, {'calib': '318+3f'}
+[digitize-all  1119.7s] 330/591 this run (3 failed), 1061 img/h, ETA 14.7 min, {'calib': '327+3f'}
+[digitize-all  1150.2s] 341/591 this run (3 failed), 1067 img/h, ETA 14.0 min, {'calib': '338+3f'}
+[digitize-all  1180.5s] 352/591 this run (3 failed), 1074 img/h, ETA 13.4 min, {'calib': '349+3f'}
+[digitize-all  1210.6s] 360/591 this run (3 failed), 1071 img/h, ETA 12.9 min, {'calib': '357+3f'}
+[digitize-all  1240.7s] 369/591 this run (3 failed), 1071 img/h, ETA 12.4 min, {'calib': '366+3f'}
+[digitize-all  1271.0s] 381/591 this run (3 failed), 1079 img/h, ETA 11.6 min, {'calib': '378+3f'}
+[digitize-all  1301.4s] 391/591 this run (3 failed), 1082 img/h, ETA 11.0 min, {'calib': '388+3f'}
+[digitize-all  1331.7s] 405/591 this run (3 failed), 1095 img/h, ETA 10.1 min, {'calib': '402+3f'}
+[digitize-all  1362.1s] 415/591 this run (3 failed), 1097 img/h, ETA 9.6 min, {'calib': '412+3f'}
+[digitize-all  1392.2s] 426/591 this run (3 failed), 1102 img/h, ETA 8.9 min, {'calib': '423+3f'}
+[digitize-all  1422.2s] 437/591 this run (3 failed), 1106 img/h, ETA 8.4 min, {'calib': '434+3f'}
+[digitize-all  1452.5s] 447/591 this run (3 failed), 1108 img/h, ETA 7.7 min, {'calib': '444+3f'}
+[digitize-all  1482.7s] 457/591 this run (3 failed), 1110 img/h, ETA 7.2 min, {'calib': '454+3f'}
+[digitize-all  1512.8s] 467/591 this run (3 failed), 1111 img/h, ETA 6.6 min, {'calib': '464+3f'}
+[digitize-all  1542.9s] 477/591 this run (3 failed), 1113 img/h, ETA 6.1 min, {'calib': '474+3f'}
+[digitize-all  1573.0s] 488/591 this run (3 failed), 1117 img/h, ETA 5.5 min, {'calib': '485+3f'}
+[digitize-all  1603.1s] 502/591 this run (4 failed), 1127 img/h, ETA 4.7 min, {'calib': '498+4f'}
+[digitize-all  1633.3s] 511/591 this run (4 failed), 1126 img/h, ETA 4.2 min, {'calib': '507+4f'}
+[digitize-all  1663.7s] 516/591 this run (4 failed), 1117 img/h, ETA 4.0 min, {'calib': '512+4f'}
+[digitize-all  1694.9s] 520/591 this run (4 failed), 1105 img/h, ETA 3.8 min, {'calib': '516+4f'}
+[digitize-all  1724.2s] 520/591 this run (4 failed), 1086 img/h, ETA 3.9 min, {'calib': '516+4f'}
+[digitize-all  1754.3s] 527/591 this run (4 failed), 1082 img/h, ETA 3.5 min, {'calib': '523+4f'}
+[digitize-all  1784.6s] 538/591 this run (4 failed), 1085 img/h, ETA 2.9 min, {'calib': '534+4f'}
+[digitize-all  1815.0s] 544/591 this run (4 failed), 1079 img/h, ETA 2.6 min, {'calib': '540+4f'}
+[digitize-all  1845.5s] 551/591 this run (4 failed), 1075 img/h, ETA 2.2 min, {'calib': '547+4f'}
+[digitize-all  1875.6s] 556/591 this run (4 failed), 1067 img/h, ETA 1.9 min, {'calib': '552+4f'}
+[digitize-all  1905.8s] 560/591 this run (4 failed), 1058 img/h, ETA 1.7 min, {'calib': '556+4f'}
+[digitize-all  1935.9s] 566/591 this run (4 failed), 1053 img/h, ETA 1.4 min, {'calib': '562+4f'}
+[digitize-all  1966.2s] 571/591 this run (4 failed), 1046 img/h, ETA 1.1 min, {'calib': '567+4f'}
+[digitize-all  1996.3s] 577/591 this run (4 failed), 1041 img/h, ETA 0.7 min, {'calib': '573+4f'}
+[digitize-all  2026.6s] 582/591 this run (4 failed), 1034 img/h, ETA 0.5 min, {'calib': '578+4f'}
+[digitize-all  2056.7s] 590/591 this run (4 failed), 1033 img/h, ETA 0.1 min, {'calib': '586+4f'}
+[digitize-all  2060.6s] FINAL 591/591 this run (4 failed), 1033 img/h, ETA 0.0 min, {'calib': '587+4f'}
+[digitize-all  2060.6s] run 20261212T005920-65830: {'calib:done': 587, 'done': 587, 'calib:failed': 4, 'failed': 4, 'not_started': 0}
+[device-calibration 01:49:10] end digitize: exit 0 after 2990 s
+[device-calibration 01:49:11] all steps done

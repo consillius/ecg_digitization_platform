@@ -1,0 +1,163 @@
+{
+ "pages": [
+  {
+   "page": "D1_000121_01.pdf",
+   "status": "rejected",
+   "reason": "UNREADABLE"
+  },
+  {
+   "page": "photos/D1_000121_06.jpeg",
+   "status": "processed",
+   "accepted": 7,
+   "repaired": 0,
+   "flagged": 6,
+   "digitize_s": 11.0,
+   "inspect_s": 1.84,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 180
+  },
+  {
+   "page": "photos/D1_000121_07.jpeg",
+   "status": "processed",
+   "accepted": 13,
+   "repaired": 0,
+   "flagged": 0,
+   "digitize_s": 3.9,
+   "inspect_s": 1.8,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 0
+  },
+  {
+   "page": "photos/D1_000800_06.jpeg",
+   "status": "processed",
+   "accepted": 9,
+   "repaired": 0,
+   "flagged": 4,
+   "digitize_s": 8.1,
+   "inspect_s": 1.64,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 180
+  },
+  {
+   "page": "photos/D1_000800_07.jpeg",
+   "status": "processed",
+   "accepted": 13,
+   "repaired": 0,
+   "flagged": 0,
+   "digitize_s": 4.3,
+   "inspect_s": 1.7,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 0
+  },
+  {
+   "page": "photos/D1_000861_06.jpeg",
+   "status": "processed",
+   "accepted": 13,
+   "repaired": 0,
+   "flagged": 0,
+   "digitize_s": 7.7,
+   "inspect_s": 1.79,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 180
+  },
+  {
+   "page": "photos/D1_000861_07.jpeg",
+   "status": "processed",
+   "accepted": 13,
+   "repaired": 0,
+   "flagged": 0,
+   "digitize_s": 3.5,
+   "inspect_s": 1.36,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0016,
+   "orientation_deg": 0
+  },
+  {
+   "page": "scans/D1_000121_04.jpeg",
+   "status": "processed",
+   "accepted": 12,
+   "repaired": 0,
+   "flagged": 1,
+   "digitize_s": 1.4,
+   "inspect_s": 0.95,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 0
+  },
+  {
+   "page": "scans/D1_000121_05.jpeg",
+   "status": "processed",
+   "accepted": 11,
+   "repaired": 0,
+   "flagged": 2,
+   "digitize_s": 1.5,
+   "inspect_s": 0.95,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0062,
+   "orientation_deg": 0
+  },
+  {
+   "page": "scans/D1_000800_04.jpeg",
+   "status": "processed",
+   "accepted": 13,
+   "repaired": 0,
+   "flagged": 0,
+   "digitize_s": 1.4,
+   "inspect_s": 0.95,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 0
+  },
+  {
+   "page": "scans/D1_000800_05.jpeg",
+   "status": "processed",
+   "accepted": 12,
+   "repaired": 0,
+   "flagged": 1,
+   "digitize_s": 1.4,
+   "inspect_s": 0.94,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 0
+  },
+  {
+   "page": "scans/D1_000861_04.jpeg",
+   "status": "processed",
+   "accepted": 13,
+   "repaired": 0,
+   "flagged": 0,
+   "digitize_s": 1.4,
+   "inspect_s": 0.94,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 0
+  },
+  {
+   "page": "scans/D1_000861_05.jpeg",
+   "status": "processed",
+   "accepted": 13,
+   "repaired": 0,
+   "flagged": 0,
+   "digitize_s": 1.4,
+   "inspect_s": 0.94,
+   "mac_vs_rtx_digitizer_mean_abs_mv": 0.0,
+   "orientation_deg": 0
+  },
+  {
+   "page": "thumbnail_small.jpg",
+   "status": "rejected",
+   "reason": "LOW_RESOLUTION"
+  }
+ ],
+ "accepted_regions": 178,
+ "accepted_true_error_median_mv": 0.0348,
+ "accepted_bad_share": 0.0674,
+ "repaired_regions": 0,
+ "repaired_true_error_median_mv": null,
+ "repaired_bad_share": null,
+ "flagged_regions": 14,
+ "flagged_true_error_median_mv": 0.1832,
+ "flagged_bad_share": 1.0,
+ "bound_covers_share (accepted+repaired)": 0.9551,
+ "all_regions_bad_share": 0.1354,
+ "mac_vs_rtx_u": {
+  "regions": 192,
+  "mean_abs": 0.0043,
+  "max_abs": 0.0781,
+  "decisions_differ": 0
+ }
+}

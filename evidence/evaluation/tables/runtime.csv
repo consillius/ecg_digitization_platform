@@ -1,0 +1,9 @@
+stage,machine,placement,workers,images,median_s,p90_s,mean_s,source
+digitizer,cuda,gpu,2,2046,1.6755,3.31,2.23925,data/rtx/data/build/cache/ledger.jsonl
+inspector (batched scoring),NVIDIA GeForce RTX 5090,bf16,,1929,0.0218311,,0.109176,data/rtx/data/build/predictions/test_ens_v1.parquet.report.json
+digitizer,mps (ecgqg run),hybrid,1,12,2.74415,15.8822,6.13137,data/runtime_demo/out
+inspector (one page),mps (ecgqg run),hybrid,1,12,0.992998,2.61116,1.50151,data/runtime_demo/out
+whole page,mps (ecgqg run),hybrid,1,12,3.77192,18.7307,7.69487,data/runtime_demo/out
+digitizer,mps (ecgqg run),hybrid,1,12,2.45692,8.06505,3.92369,data/runtime_demo/out_mps
+inspector (one page),mps (ecgqg run),hybrid,1,12,1.15571,1.80247,1.31635,data/runtime_demo/out_mps
+whole page,mps (ecgqg run),hybrid,1,12,3.64446,9.76095,5.2684,data/runtime_demo/out_mps

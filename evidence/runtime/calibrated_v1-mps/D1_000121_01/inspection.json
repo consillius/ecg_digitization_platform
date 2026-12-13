@@ -1,0 +1,16 @@
+{
+ "image_id": "1b3e1c88277d6e51",
+ "source_path": "D1_000121_01.pdf",
+ "status": "rejected",
+ "reason": "UNREADABLE",
+ "message": "D1_000121_01.pdf: not a JPEG, PNG or TIFF file",
+ "stage": "intake",
+ "timings": {
+  "intake_s": 7.962500239955261e-05,
+  "total_s": 0.0057383329985896125
+ },
+ "calibration": {
+  "calibrated": true,
+  "mismatch": []
+ }
+}
